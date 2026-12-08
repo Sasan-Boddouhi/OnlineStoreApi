@@ -75,8 +75,10 @@ public class OrderServiceTests
                 _uowMock.Object,
                 _inventoryMock.Object,
                 _auditMock.Object,
+                Mock.Of<ILedgerService>(), // Batch 51: در این تست مسیر ثبت دفتر سنجیده نمی‌شود
                 TimeProvider.System,
                 Mock.Of<ILogger<OrderReversalService>>()),
+            Mock.Of<ILedgerService>(),
             Options.Create(new CommissionSettings { DefaultRate = 10m }));
     }
 

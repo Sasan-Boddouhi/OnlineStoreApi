@@ -70,6 +70,9 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/EmployeeTypes/{id:int}"] = AdminOnly,
         ["GET api/v{version:apiVersion}/Employees"] = AdminOnly,
         ["GET api/v{version:apiVersion}/Employees/me"] = Authenticated,
+        // Batch 51 (FIN-07): گزارش‌های دفتر مالی فقط ادمین.
+        ["GET api/v{version:apiVersion}/finance/ledger"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/finance/trial-balance"] = AdminOnly,
         ["GET api/v{version:apiVersion}/Employees/{id:int}"] = AdminOnly,
         ["GET api/v{version:apiVersion}/Inventory/available/{listingId:int}"] = Anonymous,
         ["GET api/v{version:apiVersion}/Invoices/by-order/{orderId:int}"] = Authenticated,

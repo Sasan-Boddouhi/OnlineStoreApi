@@ -427,6 +427,7 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
             // Batch 41: دو وابستگی تازهٔ سازنده. این تست‌ها فقط verify/webhook را می‌سنجند و به برگشت وجه نمی‌رسند،
             // پس روال برگرداندن سفارشِ همان scope کافی است؛ ساعت، ساعت تست کارخانه است.
             sp.GetRequiredService<IOrderReversalService>(),
+            sp.GetRequiredService<ILedgerService>(), // Batch 51: سند دفتر در همان تراکنش
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<PaymentGatewaySettings>>(),
             NullLogger<PaymentService>.Instance);

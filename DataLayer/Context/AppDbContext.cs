@@ -80,6 +80,10 @@ namespace DataLayer.Context
         // M7.12 — بدهی و مطالبات فروشنده
         public DbSet<SellerDebt> SellerDebt { get; set; }
 
+        // Batch 51 — دفتر مالی الحاقی
+        public DbSet<LedgerTransaction> LedgerTransaction { get; set; }
+        public DbSet<LedgerLine> LedgerLine { get; set; }
+
         // Batch 46 — کدهای یک‌بار مصرف پیامکی
         public DbSet<OtpCode> OtpCode { get; set; }
 
@@ -787,6 +791,55 @@ namespace DataLayer.Context
                 entity.HasIndex(o => o.CreatedAtUtc);
                 entity.HasIndex(o => o.ExpiresAtUtc);
             });
+
+            // Batch 51 (FIN-07): دفتر مالی. یک رویداد (نوع + شناسهٔ منبع) حداکثر یک بار ثبت می‌شود؛
+            // ایندکس‌های یکتای فیلترشده این را در سطح پایگاه داده تضمین می‌کنند.
+            modelBuilder.Entity<LedgerLine>(entity =>
+            {
+                entity.HasOne(l => l.Transaction)
+                    .WithMany(t => t.Lines)
+                    .HasForeignKey(l => l.LedgerTransactionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(l => new { l.Account, l.SellerId });
+                entity.HasIndex(l => l.OrderId);
+                entity.HasIndex(l => l.OccurredAtUtc);
+            });
+
+            modelBuilder.Entity<LedgerTransaction>(entity =>
+            {
+                entity.HasIndex(t => new { t.Kind, t.PaymentId }).IsUnique().HasFilter("[PaymentId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.SellerPayoutId }).IsUnique().HasFilter("[SellerPayoutId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.SellerDebtId }).IsUnique().HasFilter("[SellerDebtId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.OrderSellerGroupId }).IsUnique().HasFilter("[OrderSellerGroupId] IS NOT NULL");
+                entity.HasIndex(t => t.OrderId);
+                entity.HasIndex(t => t.OccurredAtUtc);
+            });
+        }
+
+        /// <summary>Batch 51: دفتر مالی فقط الحاقی است؛ هیچ ردیفی به‌روزرسانی یا حذف نمی‌شود.</summary>
+        private void EnsureLedgerIsAppendOnly()
+        {
+            foreach (var entry in ChangeTracker.Entries())
+            {
+                if ((entry.Entity is Application.Entities.LedgerTransaction or Application.Entities.LedgerLine)
+                    && (entry.State is EntityState.Modified or EntityState.Deleted))
+                {
+                    throw new InvalidOperationException("Ledger entries are append-only and cannot be updated or deleted.");
+                }
+            }
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            EnsureLedgerIsAppendOnly();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            EnsureLedgerIsAppendOnly();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
     }
 }

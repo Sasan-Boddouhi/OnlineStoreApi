@@ -30,17 +30,20 @@ public sealed class SellerDashboardService : ISellerDashboardService
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<SellerDashboardService> _logger;
     private readonly PayoutSettings _payoutSettings;
+    private readonly ILedgerService? _ledgerService;
 
     public SellerDashboardService(
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
         ILogger<SellerDashboardService> logger,
-        IOptions<PayoutSettings>? payoutSettings = null)
+        IOptions<PayoutSettings>? payoutSettings = null,
+        ILedgerService? ledgerService = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _logger = logger;
         _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
+        _ledgerService = ledgerService;
     }
 
     public async Task<SellerSalesSummaryDto> GetSalesSummaryAsync(
@@ -491,6 +494,10 @@ public sealed class SellerDashboardService : ISellerDashboardService
         var now = DateTime.UtcNow;
         group.MarkDelivered(now);
         _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+
+        // Batch 51 (FIN-07): انتقال سهم فروشنده به «آمادهٔ تسویه» در همان تراکنش تحویل.
+        if (_ledgerService is not null)
+            await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
 
         var payoutAdded = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
             _unitOfWork, group, group.Order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);

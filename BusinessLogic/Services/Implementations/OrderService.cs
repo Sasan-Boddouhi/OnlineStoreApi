@@ -26,6 +26,7 @@ public sealed class OrderService : IOrderService
     private readonly ICurrentUserService _currentUserService;
     private readonly IInventoryService _inventoryService;
     private readonly IOrderReversalService _orderReversalService;
+    private readonly ILedgerService _ledgerService;
     private readonly CommissionSettings _commissionSettings;
     private readonly PayoutSettings _payoutSettings;
 
@@ -79,12 +80,14 @@ public sealed class OrderService : IOrderService
         ICurrentUserService currentUserService,
         IInventoryService inventoryService,
         IOrderReversalService orderReversalService,
+        ILedgerService ledgerService,
         IOptions<CommissionSettings> commissionSettings,
         IOptions<PayoutSettings>? payoutSettings = null)
     {
         _unitOfWork = unitOfWork;
         _inventoryService = inventoryService;
         _orderReversalService = orderReversalService;
+        _ledgerService = ledgerService;
         _commissionSettings = commissionSettings.Value;
         _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
         _mapper = mapper;
@@ -523,6 +526,10 @@ public sealed class OrderService : IOrderService
 
         foreach (var group in openGroups)
             group.MarkDelivered(now);
+
+        // Batch 51 (FIN-07): سهم فروشندهٔ هر بستهٔ تازه‌تحویل‌شده از «قابل پرداخت» به «آمادهٔ تسویه» می‌رود.
+        foreach (var group in openGroups)
+            await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
 
         var payoutGroupIds = new List<int>();
 

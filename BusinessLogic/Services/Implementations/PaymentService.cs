@@ -41,6 +41,7 @@ public sealed class PaymentService : IPaymentService
     private readonly ICurrentUserService _currentUser;
     private readonly IAuditService _auditService;
     private readonly IOrderReversalService _orderReversalService;
+    private readonly ILedgerService _ledgerService;
     private readonly TimeProvider _timeProvider;
     private readonly PaymentGatewaySettings _settings;
     private readonly ILogger<PaymentService> _logger;
@@ -53,6 +54,7 @@ public sealed class PaymentService : IPaymentService
         ICurrentUserService currentUser,
         IAuditService auditService,
         IOrderReversalService orderReversalService,
+        ILedgerService ledgerService,
         TimeProvider timeProvider,
         IOptions<PaymentGatewaySettings> settings,
         ILogger<PaymentService> logger)
@@ -64,6 +66,7 @@ public sealed class PaymentService : IPaymentService
         _currentUser = currentUser;
         _auditService = auditService;
         _orderReversalService = orderReversalService;
+        _ledgerService = ledgerService;
         _timeProvider = timeProvider;
         _settings = settings.Value;
         _logger = logger;
@@ -867,6 +870,11 @@ public sealed class PaymentService : IPaymentService
                 _unitOfWork.Repository<Invoice>().Update(invoice);
             }
 
+            // Batch 51 (FIN-07): سند برداشت در همان تراکنش همگام‌سازی سفارش ثبت می‌شود.
+            // برداشت تکراری (سفارش از قبل پرداخت‌شده) اثر خودش را دارد و هنگام برگشت وجه با order=null معکوس می‌شود.
+            if (!otherSucceeded)
+                await _ledgerService.PostPaymentCapturedAsync(order, payment, ct);
+
             await _unitOfWork.SaveChangesAsync(ct);
             await _unitOfWork.CommitTransactionAsync(ct);
         }
@@ -1123,7 +1131,7 @@ public sealed class PaymentService : IPaymentService
 
         if (payment.OrderId is null)
         {
-            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken);
+            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken, _ledgerService);
             return new RefundReversalOutcome("no-order", 0, 0);
         }
 
@@ -1138,7 +1146,7 @@ public sealed class PaymentService : IPaymentService
 
         if (order is null)
         {
-            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken);
+            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken, _ledgerService);
             return new RefundReversalOutcome("order-missing", 0, 0);
         }
 
@@ -1154,7 +1162,8 @@ public sealed class PaymentService : IPaymentService
                 "Refund for payment {PaymentId}: order {OrderId} is still paid by another payment; the order is left untouched.",
                 payment.PaymentId, order.OrderId);
 
-            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken);
+            // برداشت تکراری: اثر خودِ این پرداخت با order=null معکوس می‌شود تا سهم فروشندهٔ سفارش دوباره معکوس نشود.
+            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken, _ledgerService);
             return new RefundReversalOutcome($"{order.Status}-kept (paid by another payment)", 0, 0);
         }
 
@@ -1163,7 +1172,7 @@ public sealed class PaymentService : IPaymentService
 
         // روال مشترک هر پرداخت موفق سفارش (از جمله همین پرداخت) را RefundPending کرده است؛ این فقط سد دوم است.
         if (payment.State == PaymentState.Succeeded)
-            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken);
+            await PaymentLifecycle.RequestRefundAsync(_unitOfWork, _auditService, payment, now, note, source, cancellationToken, _ledgerService, order);
 
         if (!result.OrderChanged)
         {
@@ -1228,6 +1237,9 @@ public sealed class PaymentService : IPaymentService
 
             payment.ConfirmRefund(now, reference, note is null ? "refund confirmed" : $"refund confirmed: {note}", refundedAt);
             _unitOfWork.Repository<Payment>().Update(payment);
+
+            // Batch 51 (FIN-07): تأیید برگشت وجه یعنی پول واقعاً از حساب پلتفرم خارج شده است.
+            await _ledgerService.PostRefundConfirmedAsync(payment, cancellationToken);
 
             await _auditService.RecordAsync(
                 PaymentLifecycle.RefundedAction,

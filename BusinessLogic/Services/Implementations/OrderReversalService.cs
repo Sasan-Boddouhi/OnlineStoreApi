@@ -33,6 +33,7 @@ public sealed class OrderReversalService : IOrderReversalService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IInventoryService _inventoryService;
     private readonly IAuditService _auditService;
+    private readonly ILedgerService _ledgerService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderReversalService> _logger;
 
@@ -40,12 +41,14 @@ public sealed class OrderReversalService : IOrderReversalService
         IUnitOfWork unitOfWork,
         IInventoryService inventoryService,
         IAuditService auditService,
+        ILedgerService ledgerService,
         TimeProvider timeProvider,
         ILogger<OrderReversalService> logger)
     {
         _unitOfWork = unitOfWork;
         _inventoryService = inventoryService;
         _auditService = auditService;
+        _ledgerService = ledgerService;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -185,7 +188,8 @@ public sealed class OrderReversalService : IOrderReversalService
         foreach (var payment in payments.Where(p => p.State == PaymentState.Succeeded).ToList())
         {
             await PaymentLifecycle.RequestRefundAsync(
-                _unitOfWork, _auditService, payment, now, reason, $"order reversal ({kind})", cancellationToken);
+                _unitOfWork, _auditService, payment, now, reason, $"order reversal ({kind})", cancellationToken,
+                _ledgerService, order);
             refundRequested.Add(payment.PaymentId);
         }
 
@@ -336,6 +340,9 @@ public sealed class OrderReversalService : IOrderReversalService
 
             foreach (var (debt, payout) in newDebts)
             {
+                // Batch 51 (FIN-07): بدهی بازپس‌گیری در همان تراکنش دفتر ثبت می‌شود (شناسهٔ بدهی پس از ذخیره معلوم است).
+                await _ledgerService.PostSellerDebtCreatedAsync(debt, cancellationToken);
+
                 await _auditService.RecordAsync(
                     "SellerDebt.Created",
                     nameof(SellerDebt),

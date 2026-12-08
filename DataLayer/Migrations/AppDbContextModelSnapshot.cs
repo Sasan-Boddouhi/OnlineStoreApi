@@ -631,6 +631,113 @@ namespace DataLayer.Migrations
                     b.ToTable("Invoice");
                 });
 
+            modelBuilder.Entity("Application.Entities.LedgerLine", b =>
+                {
+                    b.Property<int>("LedgerLineId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LedgerLineId"));
+
+                    b.Property<string>("Account")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("Credit")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("Debit")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("LedgerTransactionId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SellerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("LedgerLineId");
+
+                    b.HasIndex("LedgerTransactionId");
+
+                    b.HasIndex("OccurredAtUtc");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("Account", "SellerId");
+
+                    b.ToTable("LedgerLine");
+                });
+
+            modelBuilder.Entity("Application.Entities.LedgerTransaction", b =>
+                {
+                    b.Property<int>("LedgerTransactionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("LedgerTransactionId"));
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("OccurredAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OrderSellerGroupId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PaymentId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SellerDebtId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SellerId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("SellerPayoutId")
+                        .HasColumnType("int");
+
+                    b.HasKey("LedgerTransactionId");
+
+                    b.HasIndex("OccurredAtUtc");
+
+                    b.HasIndex("OrderId");
+
+                    b.HasIndex("Kind", "OrderSellerGroupId")
+                        .IsUnique()
+                        .HasFilter("[OrderSellerGroupId] IS NOT NULL");
+
+                    b.HasIndex("Kind", "PaymentId")
+                        .IsUnique()
+                        .HasFilter("[PaymentId] IS NOT NULL");
+
+                    b.HasIndex("Kind", "SellerDebtId")
+                        .IsUnique()
+                        .HasFilter("[SellerDebtId] IS NOT NULL");
+
+                    b.HasIndex("Kind", "SellerPayoutId")
+                        .IsUnique()
+                        .HasFilter("[SellerPayoutId] IS NOT NULL");
+
+                    b.ToTable("LedgerTransaction");
+                });
+
             modelBuilder.Entity("Application.Entities.Logs", b =>
                 {
                     b.Property<int>("Id")
@@ -2489,6 +2596,17 @@ namespace DataLayer.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("Application.Entities.LedgerLine", b =>
+                {
+                    b.HasOne("Application.Entities.LedgerTransaction", "Transaction")
+                        .WithMany("Lines")
+                        .HasForeignKey("LedgerTransactionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Transaction");
+                });
+
             modelBuilder.Entity("Application.Entities.Order", b =>
                 {
                     b.HasOne("Application.Entities.Coupon", "Coupon")
@@ -2919,6 +3037,11 @@ namespace DataLayer.Migrations
             modelBuilder.Entity("Application.Entities.Invoice", b =>
                 {
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("Application.Entities.LedgerTransaction", b =>
+                {
+                    b.Navigation("Lines");
                 });
 
             modelBuilder.Entity("Application.Entities.Order", b =>

@@ -27,6 +27,7 @@ namespace BusinessLogic.Services.Implementations
         private readonly IMapper _mapper;
         private readonly ILogger<SellerPayoutService> _logger;
         private readonly IAuditService? _auditService;
+        private readonly ILedgerService? _ledgerService;
         private readonly TimeProvider _timeProvider;
 
         public SellerPayoutService(
@@ -35,7 +36,8 @@ namespace BusinessLogic.Services.Implementations
             IMapper mapper,
             ILogger<SellerPayoutService> logger,
             IAuditService? auditService = null,
-            TimeProvider? timeProvider = null)
+            TimeProvider? timeProvider = null,
+            ILedgerService? ledgerService = null)
         {
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
@@ -43,6 +45,7 @@ namespace BusinessLogic.Services.Implementations
             _logger = logger;
             _auditService = auditService;
             _timeProvider = timeProvider ?? TimeProvider.System;
+            _ledgerService = ledgerService;
         }
 
         public async Task<IEnumerable<SellerPayoutDto>> GetMyPayoutsAsync(CancellationToken cancellationToken = default)
@@ -77,7 +80,10 @@ namespace BusinessLogic.Services.Implementations
             try
             {
                 var payout = await _unitOfWork.Repository<SellerPayout>().FirstOrDefaultAsync(
-                    new Spec<SellerPayout>().Where(p => p.SellerPayoutId == payoutId).AsTracking(),
+                    new Spec<SellerPayout>()
+                        .Where(p => p.SellerPayoutId == payoutId)
+                        .Include(p => p.OrderSellerGroup)
+                        .AsTracking(),
                     cancellationToken);
                 if (payout == null)
                     throw new NotFoundException("تسویه یافت نشد.", "PAYOUT_NOT_FOUND");
@@ -151,6 +157,10 @@ namespace BusinessLogic.Services.Implementations
 
                 payout.MarkPaid(reference, offset, now, seller.BankAccount.Sheba);
                 _unitOfWork.Repository<SellerPayout>().Update(payout);
+
+                // Batch 51 (FIN-07): پرداخت تسویه در همان تراکنش دفتر ثبت می‌شود (خالص از بانک، کسر از مطالبات).
+                if (_ledgerService is not null)
+                    await _ledgerService.PostPayoutPaidAsync(payout, cancellationToken);
 
                 if (_auditService != null)
                 {

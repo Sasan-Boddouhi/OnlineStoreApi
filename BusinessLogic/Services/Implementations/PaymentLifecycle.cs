@@ -81,7 +81,9 @@ public static class PaymentLifecycle
         DateTime nowUtc,
         string reason,
         string source,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        ILedgerService? ledgerService = null,
+        Order? order = null)
     {
         payment.RequestRefund(nowUtc, reason);
         unitOfWork.Repository<Payment>().Update(payment);
@@ -93,5 +95,9 @@ public static class PaymentLifecycle
             $"source={source} | order={payment.OrderId?.ToString() ?? "none"} | amount={payment.Amount} | reason={payment.RefundReason} " +
             "| MONEY_NOT_RETURNED_YET=true",
             cancellationToken);
+
+        // Batch 51 (FIN-07): اثر برداشت بر سهم فروشنده/کمیسیون/کوپن معکوس و بدهی به مشتری شناسایی می‌شود.
+        if (ledgerService is not null)
+            await ledgerService.PostRefundRequestedAsync(payment, order, cancellationToken);
     }
 }
