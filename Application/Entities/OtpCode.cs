@@ -61,9 +61,15 @@ public class OtpCode
     public int Version { get; set; }
 }
 
-/// <summary>Batch 46: هدف کد. Batch 47 «بازیابی رمز» را اضافه می‌کند.</summary>
+/// <summary>Batch 46: هدف کد. Batch 47 «بازیابی رمز» را اضافه کرد (ستون int است؛ migration لازم نیست).</summary>
 public enum OtpPurpose
 {
     /// <summary>ثبت‌نام (N9): ثبت‌نام فقط با توکن تأیید همین هدف کامل می‌شود.</summary>
-    Register = 1
+    Register = 1,
+
+    /// <summary>
+    /// Batch 47: بازیابی رمز (<c>auth/password/forgot</c> و <c>auth/password/reset</c>). کد فقط برای حساب فعال و غیرسیستمی
+    /// فرستاده می‌شود؛ پاسخ برای هر شماره یکسان است.
+    /// </summary>
+    PasswordReset = 2
 }

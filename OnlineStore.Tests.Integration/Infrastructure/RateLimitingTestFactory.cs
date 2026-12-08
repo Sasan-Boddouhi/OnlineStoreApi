@@ -20,7 +20,10 @@ public sealed class RateLimitingTestFactory : IntegrationTestFactory<Program>
     /// <summary>تنها پروکسی مورد اعتماد در این میزبان.</summary>
     public const string TrustedProxyIp = "10.10.0.5";
 
-    public const int LoginLimit = 5;
+    /// <summary>Batch 47: سقف هر (IP، شماره) برای ورود.</summary>
+    public const int LoginLimit = 3;
+    /// <summary>Batch 47: سقف کل هر IP برای ورود (همهٔ شماره‌ها با هم).</summary>
+    public const int LoginPerIpLimit = 6;
     public const int RegisterLimit = 5;
     public const int CheckoutLimit = 5;
     public const int PaymentVerifyLimit = 10;
@@ -36,6 +39,8 @@ public sealed class RateLimitingTestFactory : IntegrationTestFactory<Program>
         {
             ["RateLimiting:Login:PermitLimit"] = LoginLimit.ToString(),
             ["RateLimiting:Login:WindowSeconds"] = "60",
+            ["RateLimiting:LoginPerIp:PermitLimit"] = LoginPerIpLimit.ToString(),
+            ["RateLimiting:LoginPerIp:WindowSeconds"] = "60",
             ["RateLimiting:Register:PermitLimit"] = RegisterLimit.ToString(),
             ["RateLimiting:Register:WindowSeconds"] = "60",
             ["RateLimiting:Refresh:PermitLimit"] = "20",
@@ -58,23 +63,27 @@ public sealed class RateLimitingTestFactory : IntegrationTestFactory<Program>
             services.AddSingleton<IStartupFilter, PeerIpStartupFilter>());
     }
 
-    /// <summary>پیش از کل pipeline برنامه اجرا می‌شود؛ همان جایی که Kestrel آدرس واقعی اتصال را می‌گذارد.</summary>
-    private sealed class PeerIpStartupFilter : IStartupFilter
+}
+
+/// <summary>
+/// پیش از کل pipeline برنامه اجرا می‌شود؛ همان جایی که Kestrel آدرس واقعی اتصال را می‌گذارد.
+/// Batch 47: میزبان‌های دیگر (AuthPasswordTestFactory) هم برای شبیه‌سازی چند IP از آن استفاده می‌کنند.
+/// </summary>
+public sealed class PeerIpStartupFilter : IStartupFilter
+{
+    public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
     {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
+        app.Use(async (context, nextMiddleware) =>
         {
-            app.Use(async (context, nextMiddleware) =>
+            if (context.Request.Headers.TryGetValue(RateLimitingTestFactory.PeerIpHeader, out var value)
+                && IPAddress.TryParse(value.ToString(), out var peer))
             {
-                if (context.Request.Headers.TryGetValue(PeerIpHeader, out var value)
-                    && IPAddress.TryParse(value.ToString(), out var peer))
-                {
-                    context.Connection.RemoteIpAddress = peer;
-                }
+                context.Connection.RemoteIpAddress = peer;
+            }
 
-                await nextMiddleware();
-            });
+            await nextMiddleware();
+        });
 
-            next(app);
-        };
-    }
+        next(app);
+    };
 }

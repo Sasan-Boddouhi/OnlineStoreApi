@@ -42,6 +42,17 @@ public class CreateUserDtoValidatorTests
         result.ShouldHaveValidationErrorFor("Password");
     }
 
+    /// <summary>Batch 47 (SEC-03): کاربری که ادمین می‌سازد همان سیاست رمز ثبت‌نام را دارد (≥ ۸، حرف و رقم).</summary>
+    [Theory]
+    [InlineData("abc123")]
+    [InlineData("abcdefgh")]
+    [InlineData("12345678")]
+    public void Batch47_Should_Have_Error_When_Password_Breaks_The_Policy(string password)
+    {
+        var result = _validator.TestValidate(CreateDto(password: password));
+        result.ShouldHaveValidationErrorFor("Password");
+    }
+
     [Fact]
     public void Should_Have_Error_When_DateOfBirth_Invalid()
     {

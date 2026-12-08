@@ -290,10 +290,45 @@ public class OtpServiceTests : IDisposable
 
         result.ExpiresInSeconds.Should().Be(_options.CodeLifetimeSeconds, "same generic answer");
         _sms.Messages.Should().BeEmpty();
-        (await NewContext().OtpCode.AnyAsync()).Should().BeFalse();
+
+        // Batch 47 (changed, written reason: anti-enumeration): a refused request counts toward the per-phone limits exactly like a
+        // real one, so the second send gives the same 429 inside the cooldown and the answer never shows that the account is refused.
+        var stored = await NewContext().OtpCode.AsNoTracking().ToListAsync();
+        stored.Should().ContainSingle();
+        stored[0].VerificationTokenHash.Should().BeNull();
+        var second = () => NewService().SendAsync(new OtpSendDto { PhoneNumber = Phone }, null);
+        (await second.Should().ThrowAsync<TooManyRequestsException>()).Which.Code.Should().Be("RATE_LIMIT_EXCEEDED");
 
         var verify = () => NewService().VerifyAsync(new OtpVerifyDto { PhoneNumber = Phone, Code = "123456" });
         (await verify.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("OTP_INVALID");
+    }
+
+    /// <summary>
+    /// Batch 47 (owner answer for Batch 49b): verify itself refuses a system account. Before 47 the refusal relied only on
+    /// "a system account never receives a code"; a code issued before the account became a system account still verified.
+    /// </summary>
+    [Fact]
+    public async Task Batch47_Verify_ForASystemAccount_IsInvalid_EvenWithTheRightCode()
+    {
+        var code = await SendAndReadCodeAsync();
+
+        var context = NewContext();
+        context.User.Add(new User
+        {
+            FirstName = "System",
+            LastName = "Account",
+            PhoneNumber = Phone,
+            PasswordHash = "!",
+            UserType = UserType.Employee,
+            IsActive = false,
+            IsSystem = true
+        });
+        await context.SaveChangesAsync();
+
+        var act = () => NewService().VerifyAsync(new OtpVerifyDto { PhoneNumber = Phone, Code = code });
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("OTP_INVALID");
+        (await NewContext().OtpCode.AsNoTracking().SingleAsync()).VerificationTokenHash.Should().BeNull("no token is ever issued");
     }
 
     // ---------------- token ----------------

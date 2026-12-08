@@ -259,6 +259,13 @@ builder.Services.AddScoped<ICacheService, RedisCacheService>();
 // Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.
 builder.Services.AddUserSessionOptions(builder.Configuration);
 
+// Batch 47 (SEC-03): کندسازی ورود (LoginThrottle:*)؛ مقدار نامعتبر راه‌اندازی را متوقف می‌کند.
+builder.Services.AddOptions<LoginThrottleOptions>()
+    .Bind(builder.Configuration.GetSection(LoginThrottleOptions.SectionName))
+    .Validate(s => s.Validate().Count == 0, "LoginThrottle settings are invalid.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<LoginThrottleOptions>, LoginThrottleOptionsValidator>();
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -515,6 +522,9 @@ app.UseCors("ReactFrontend");
 app.UseMiddleware<QueryMetricsMiddleware>();
 
 app.UseAuthentication();
+
+// Batch 47 (SEC-03): کلید سقف ورود (IP، شماره) است؛ شماره پیش از limiter از بدنهٔ بافرشده خوانده می‌شود.
+app.UseMiddleware<LoginPhonePartitionMiddleware>();
 
 // F-03: پس از احراز هویت، تا سیاست‌های checkout و پرداخت بر اساس شناسهٔ کاربر کلید بخورند.
 app.UseRateLimiter();

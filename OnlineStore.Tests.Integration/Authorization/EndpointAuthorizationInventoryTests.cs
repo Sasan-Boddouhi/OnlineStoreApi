@@ -49,6 +49,8 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["DELETE api/v{version:apiVersion}/Users/me/addresses/{addressId:int}"] = Authenticated,
         ["DELETE api/v{version:apiVersion}/Users/{id:int}"] = AdminOnly,
         ["DELETE api/v{version:apiVersion}/Warehouses/{id:int}"] = Authenticated,
+        // Batch 47: a user revokes one of their own sessions.
+        ["DELETE api/v{version:apiVersion}/auth/sessions/{id:guid}"] = Authenticated,
         ["DELETE api/v{version:apiVersion}/brands/{id:int}"] = AdminOnly,
         ["DELETE api/v{version:apiVersion}/carts/current"] = Anonymous,
         ["DELETE api/v{version:apiVersion}/carts/items/{listingId:int}"] = Anonymous,
@@ -106,6 +108,7 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/Warehouses"] = Authenticated,
         ["GET api/v{version:apiVersion}/Warehouses/{id:int}"] = Authenticated,
         ["GET api/v{version:apiVersion}/auth/me"] = Authenticated,
+        ["GET api/v{version:apiVersion}/auth/sessions"] = Authenticated,
         ["GET api/v{version:apiVersion}/brands"] = Anonymous,
         ["GET api/v{version:apiVersion}/brands/{id:int}"] = Anonymous,
         ["GET api/v{version:apiVersion}/carts/current"] = Anonymous,
@@ -162,9 +165,14 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["POST api/v{version:apiVersion}/Warehouses"] = Authenticated,
         ["POST api/v{version:apiVersion}/auth/login"] = Anonymous,
         ["POST api/v{version:apiVersion}/auth/logout"] = Authenticated,
+        ["POST api/v{version:apiVersion}/auth/logout-all"] = Authenticated,
         // Batch 46: OTP send/verify are the first steps of registration, so they are public (rate-limited per IP and phone).
         ["POST api/v{version:apiVersion}/auth/otp/send"] = Anonymous,
         ["POST api/v{version:apiVersion}/auth/otp/verify"] = Anonymous,
+        // Batch 47: forgot/reset are used without a session (OTP, generic answer); change needs the current password.
+        ["POST api/v{version:apiVersion}/auth/password/change"] = Authenticated,
+        ["POST api/v{version:apiVersion}/auth/password/forgot"] = Anonymous,
+        ["POST api/v{version:apiVersion}/auth/password/reset"] = Anonymous,
         ["POST api/v{version:apiVersion}/auth/refresh"] = Anonymous,
         ["POST api/v{version:apiVersion}/auth/register"] = Anonymous,
         ["POST api/v{version:apiVersion}/brands"] = AdminOnly,

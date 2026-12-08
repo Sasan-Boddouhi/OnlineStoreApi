@@ -38,7 +38,7 @@ public static class OnlineStoreMetrics
 
     /// <summary>
     /// Failed logins with reason tag.
-    /// Reason: "invalid_password", "user_not_found", "account_locked"
+    /// Reason: "invalid_password", "user_not_found", "throttled" (Batch 47: the account lock is gone)
     /// </summary>
     public static readonly Counter<long> LoginFailure =
         AuthMeter.CreateCounter<long>(

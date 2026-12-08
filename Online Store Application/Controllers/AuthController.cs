@@ -80,13 +80,16 @@ namespace WebApi.Controllers
             return Ok(result);
         }
 
-        /// <summary>ورود کاربر و دریافت AccessToken و RefreshToken.</summary>
+        /// <summary>
+        /// ورود کاربر و دریافت AccessToken و RefreshToken. شماره یا رمز نادرست (یا حساب بدون اجازهٔ ورود) → همان 401 عمومی.
+        /// Batch 47: قفل ۱۵ دقیقه‌ای (403 ACCOUNT_LOCKED) حذف شد؛ پس از ۵ خطا از یک IP برای یک شماره، تلاش‌های بعدی همان
+        /// (IP، شماره) با تأخیر رو به رشد 429 TOO_MANY_ATTEMPTS با Retry-After می‌گیرند. limiter: هر (IP، شماره) و سقف کل هر IP.
+        /// </summary>
         [AllowAnonymous]
         [HttpPost("login")]
         [EnableRateLimiting(RateLimitPolicies.Login)]
         [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Login([FromBody] LoginDto dto)
@@ -159,5 +162,116 @@ namespace WebApi.Controllers
             return NoContent();
         }
 
+        /// <summary>
+        /// Batch 47: خروج از همهٔ نشست‌های کاربر جاری (همهٔ دستگاه‌ها)؛ همهٔ access و refresh tokenها در درخواست بعدی رد می‌شوند.
+        /// </summary>
+        [Authorize]
+        [HttpPost("logout-all")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> LogoutAll()
+        {
+            if (!TryGetUserId(out var userId))
+                return Unauthorized();
+
+            await _authService.LogoutAllAsync(userId);
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Batch 47: نشست‌های فعال کاربر جاری (دستگاه، IP، User-Agent، زمان ورود و آخرین فعالیت)؛ نشست همین درخواست
+        /// <c>isCurrent = true</c> دارد. نشست‌های کاربران دیگر هرگز دیده نمی‌شوند.
+        /// </summary>
+        [Authorize]
+        [HttpGet("sessions")]
+        [ProducesResponseType(typeof(IReadOnlyList<SessionDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        public async Task<IActionResult> GetSessions()
+        {
+            if (!TryGetUserId(out var userId))
+                return Unauthorized();
+
+            var current = Guid.TryParse(User.FindFirstValue("SessionId"), out var sid) ? sid : (Guid?)null;
+            return Ok(await _authService.GetSessionsAsync(userId, current));
+        }
+
+        /// <summary>
+        /// Batch 47: بستن یکی از نشست‌های خود کاربر (مثلاً دستگاه گم‌شده). نشست کاربر دیگر یا ناموجود → 404 SESSION_NOT_FOUND؛
+        /// نشستی که قبلاً بسته شده → همان 204.
+        /// </summary>
+        [Authorize]
+        [HttpDelete("sessions/{id:guid}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> RevokeSession(Guid id)
+        {
+            if (!TryGetUserId(out var userId))
+                return Unauthorized();
+
+            await _authService.RevokeSessionAsync(userId, id);
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Batch 47: درخواست کد بازیابی رمز با پیامک. پاسخ برای هر شمارهٔ معتبر یکسان است (200، همان بدنهٔ <c>otp/send</c>)؛
+        /// پیامک فقط به حساب فعال و غیرسیستمی می‌رود. سقف‌ها همان سقف‌های <c>otp/send</c> است (429 RATE_LIMIT_EXCEEDED،
+        /// 503 OTP_SEND_UNAVAILABLE)؛ شمارهٔ غیرموبایل ایران → 422 VALIDATION_ERROR.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("password/forgot")]
+        [EnableRateLimiting(RateLimitPolicies.OtpSend)]
+        [ProducesResponseType(typeof(OtpSendResultDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
+        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+        {
+            var result = await _otpService.SendAsync(
+                new OtpSendDto { PhoneNumber = dto.PhoneNumber, Purpose = Application.Entities.OtpPurpose.PasswordReset },
+                HttpContext.GetClientRequestInfo().IpAddress);
+            return Ok(result);
+        }
+
+        /// <summary>
+        /// Batch 47: رمز تازه با کد پیامکی. موفق → 204؛ همهٔ نشست‌ها و توکن‌های قبلی باطل می‌شوند و باید دوباره وارد شد.
+        /// کد نادرست، مصرف‌شده یا حساب بدون اجازهٔ ورود → 422 OTP_INVALID؛ منقضی → 422 OTP_EXPIRED؛ پس از ۵ تلاش نادرست
+        /// → 429 OTP_TOO_MANY_ATTEMPTS؛ رمز ضعیف → 422 VALIDATION_ERROR.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("password/reset")]
+        [EnableRateLimiting(RateLimitPolicies.OtpVerify)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+        {
+            await _authService.ResetPasswordAsync(dto, HttpContext.GetClientRequestInfo());
+            return NoContent();
+        }
+
+        /// <summary>
+        /// Batch 47: تغییر رمز کاربر واردشده. موفق → 204؛ همهٔ نشست‌ها (از جمله همین) باطل می‌شوند و باید با رمز تازه وارد شد.
+        /// رمز فعلی نادرست → 400 CURRENT_PASSWORD_INVALID؛ تلاش‌های نادرست زیاد → 429 TOO_MANY_ATTEMPTS با Retry-After؛
+        /// رمز تازهٔ ضعیف یا برابر رمز فعلی → 422 VALIDATION_ERROR.
+        /// </summary>
+        [Authorize]
+        [HttpPost("password/change")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        {
+            if (!TryGetUserId(out var userId))
+                return Unauthorized();
+
+            await _authService.ChangePasswordAsync(userId, dto, HttpContext.GetClientRequestInfo());
+            return NoContent();
+        }
+
+        private bool TryGetUserId(out int userId) =>
+            int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
     }
 }

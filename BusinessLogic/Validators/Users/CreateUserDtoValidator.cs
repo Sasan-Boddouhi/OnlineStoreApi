@@ -23,9 +23,9 @@ public class CreateUserDtoValidator : AbstractValidator<CreateUserDto>
             .NotEmpty().WithMessage("شماره تماس الزامی است")
             .MustBeIranianMobile(); // Batch 48b: همان قاعدهٔ مشترک؛ +98… هم پذیرفته و در سرویس نرمال می‌شود
 
+        // Batch 47 (SEC-03): همان سیاست ثبت‌نام (≥ ۸، حرف و رقم).
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("رمز عبور الزامی است")
-            .MinimumLength(6).WithMessage("رمز عبور باید حداقل 6 کاراکتر باشد");
+            .MustBeStrongPassword();
 
         RuleFor(x => x.Email)
             .EmailAddress().When(x => !string.IsNullOrEmpty(x.Email))

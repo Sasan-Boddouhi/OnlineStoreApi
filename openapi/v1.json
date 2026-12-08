@@ -70,7 +70,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -84,7 +85,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -133,7 +135,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -291,7 +294,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -343,7 +347,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -427,7 +432,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -441,7 +447,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -490,7 +497,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -574,7 +582,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -643,7 +652,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -851,7 +861,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -1032,7 +1043,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -1160,7 +1172,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -1209,7 +1222,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -1367,7 +1381,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -1419,7 +1434,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -1512,7 +1528,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -1526,7 +1543,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -1575,7 +1593,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -1659,7 +1678,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -1728,7 +1748,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -1936,7 +1957,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -2117,7 +2139,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -2285,7 +2308,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -2334,7 +2358,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -2492,7 +2517,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -2544,7 +2570,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -2628,7 +2655,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -2737,7 +2765,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -2945,7 +2974,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -3010,7 +3040,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -3119,7 +3150,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -3287,7 +3319,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -3336,7 +3369,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -3494,7 +3528,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -3546,7 +3581,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -3621,7 +3657,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -3723,7 +3760,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -3807,7 +3845,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -3916,7 +3955,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -4121,7 +4161,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -4186,7 +4227,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -4295,7 +4337,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -4403,7 +4446,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -4512,7 +4556,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -4672,7 +4717,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -4724,7 +4770,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -4893,7 +4940,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -4942,7 +4990,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -5009,7 +5058,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -5023,7 +5073,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -5072,7 +5123,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -5232,7 +5284,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -5281,7 +5334,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -5365,7 +5419,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -5467,7 +5522,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -5551,7 +5607,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -5598,7 +5655,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -5647,7 +5705,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -5731,7 +5790,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -5833,7 +5893,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6033,7 +6094,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6125,7 +6187,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -6139,7 +6202,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -6188,7 +6252,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6346,7 +6411,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -6395,7 +6461,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6488,7 +6555,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -6502,7 +6570,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -6551,7 +6620,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6635,7 +6705,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -6704,7 +6775,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6909,7 +6981,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -6974,7 +7047,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -7083,7 +7157,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -7307,7 +7382,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -7514,7 +7590,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -7675,7 +7752,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -7729,7 +7807,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -7816,7 +7895,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -7863,7 +7943,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -7912,7 +7993,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -8013,7 +8095,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -8067,7 +8150,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -8116,7 +8200,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -8217,7 +8302,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -8271,7 +8357,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -8320,7 +8407,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -8456,7 +8544,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -8615,7 +8704,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -8727,7 +8817,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -8806,7 +8897,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -8855,7 +8947,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -8963,7 +9056,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -9077,7 +9171,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -9185,7 +9280,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -9299,7 +9395,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -9407,7 +9504,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -9521,7 +9619,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -9701,7 +9800,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -9753,7 +9853,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -9911,7 +10012,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -9963,7 +10065,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -10047,7 +10150,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -10116,7 +10220,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -10341,7 +10446,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -10406,7 +10512,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -10515,7 +10622,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -10608,7 +10716,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -10622,7 +10731,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -10671,7 +10781,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -10838,7 +10949,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -10887,7 +10999,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -10980,7 +11093,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -10994,7 +11108,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -11043,7 +11158,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -11210,7 +11326,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -11262,7 +11379,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -11362,7 +11480,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -11471,7 +11590,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -11545,7 +11665,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -11654,7 +11775,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -11782,7 +11904,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -11831,7 +11954,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -11989,7 +12113,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -12041,7 +12166,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -12125,7 +12251,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -12194,7 +12321,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -12402,7 +12530,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -12583,7 +12712,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -12667,7 +12797,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -12721,7 +12852,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -12770,7 +12902,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -12928,7 +13061,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -12980,7 +13114,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -13063,7 +13198,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -13172,7 +13308,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -13256,7 +13393,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -13310,7 +13448,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -13359,7 +13498,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -13443,7 +13583,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -13552,7 +13693,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -13636,7 +13778,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -13745,7 +13888,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -13953,7 +14097,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -14018,7 +14163,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -14127,7 +14273,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -14211,7 +14358,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -14265,7 +14413,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -14314,7 +14463,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -14398,7 +14548,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -14445,7 +14596,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -14494,7 +14646,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -14694,7 +14847,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -14920,7 +15074,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -15073,7 +15228,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -15125,7 +15281,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -15207,7 +15364,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -15261,7 +15419,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -15310,7 +15469,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -15385,7 +15545,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -15487,7 +15648,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -15571,7 +15733,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -15640,7 +15803,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -15865,7 +16029,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -15930,7 +16095,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -16039,7 +16205,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -16266,7 +16433,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -16394,7 +16562,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -16443,7 +16612,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -16601,7 +16771,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -16653,7 +16824,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -16720,7 +16892,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -16734,7 +16907,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -16783,7 +16957,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -16867,7 +17042,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -16936,7 +17112,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -17144,7 +17321,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -17325,7 +17503,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -17493,7 +17672,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -17542,7 +17722,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -17700,7 +17881,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -17754,7 +17936,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -17962,7 +18145,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -18035,7 +18219,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -18137,7 +18322,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -18221,7 +18407,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -18268,7 +18455,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -18317,7 +18505,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -18468,7 +18657,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -18520,7 +18710,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -18740,7 +18931,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -18805,7 +18997,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -18907,7 +19100,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -18998,7 +19192,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -19052,7 +19247,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -19101,7 +19297,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -19193,7 +19390,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -19302,7 +19500,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -19512,7 +19711,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -19719,7 +19919,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -19784,7 +19985,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -19895,7 +20097,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -20047,7 +20250,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -20098,7 +20302,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -20190,7 +20395,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -20237,7 +20443,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -20286,7 +20493,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -20437,7 +20645,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -20489,7 +20698,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -20573,7 +20783,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -20682,7 +20893,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -20890,7 +21102,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -20955,7 +21168,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -21064,7 +21278,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -21088,7 +21303,7 @@
         "tags": [
           "Auth"
         ],
-        "summary": "ورود کاربر و دریافت AccessToken و RefreshToken.",
+        "summary": "ورود کاربر و دریافت AccessToken و RefreshToken. شماره یا رمز نادرست (یا حساب بدون اجازهٔ ورود) → همان 401 عمومی.\nBatch 47: قفل ۱۵ دقیقه‌ای (403 ACCOUNT_LOCKED) حذف شد؛ پس از ۵ خطا از یک IP برای یک شماره، تلاش‌های بعدی همان\n(IP، شماره) با تأخیر رو به رشد 429 TOO_MANY_ATTEMPTS با Retry-After می‌گیرند. limiter: هر (IP، شماره) و سقف کل هر IP.",
         "operationId": "Auth_Login",
         "parameters": [
           {
@@ -21163,31 +21378,12 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
             "description": "Unauthorized",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
             "content": {
               "text/plain": {
                 "schema": {
@@ -21217,7 +21413,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -21333,7 +21530,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -21380,7 +21578,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -21429,7 +21628,165 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout-all": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Batch 47: خروج از همهٔ نشست‌های کاربر جاری (همهٔ دستگاه‌ها)؛ همهٔ access و refresh tokenها در درخواست بعدی رد می‌شوند.",
+        "operationId": "Auth_LogoutAll",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -21504,7 +21861,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -21551,7 +21909,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -21600,7 +21959,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -21699,7 +22059,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -21713,7 +22074,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -21890,7 +22252,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -21904,7 +22267,552 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/change": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Batch 47: تغییر رمز کاربر واردشده. موفق → 204؛ همهٔ نشست‌ها (از جمله همین) باطل می‌شوند و باید با رمز تازه وارد شد.\nرمز فعلی نادرست → 400 CURRENT_PASSWORD_INVALID؛ تلاش‌های نادرست زیاد → 429 TOO_MANY_ATTEMPTS با Retry-After؛\nرمز تازهٔ ضعیف یا برابر رمز فعلی → 422 VALIDATION_ERROR.",
+        "operationId": "Auth_ChangePassword",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/forgot": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Batch 47: درخواست کد بازیابی رمز با پیامک. پاسخ برای هر شمارهٔ معتبر یکسان است (200، همان بدنهٔ `otp/send`)؛\nپیامک فقط به حساب فعال و غیرسیستمی می‌رود. سقف‌ها همان سقف‌های `otp/send` است (429 RATE_LIMIT_EXCEEDED،\n503 OTP_SEND_UNAVAILABLE)؛ شمارهٔ غیرموبایل ایران → 422 VALIDATION_ERROR.",
+        "operationId": "Auth_ForgotPassword",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForgotPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSendResultDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSendResultDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OtpSendResultDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password/reset": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Batch 47: رمز تازه با کد پیامکی. موفق → 204؛ همهٔ نشست‌ها و توکن‌های قبلی باطل می‌شوند و باید دوباره وارد شد.\nکد نادرست، مصرف‌شده یا حساب بدون اجازهٔ ورود → 422 OTP_INVALID؛ منقضی → 422 OTP_EXPIRED؛ پس از ۵ تلاش نادرست\n→ 429 OTP_TOO_MANY_ATTEMPTS؛ رمز ضعیف → 422 VALIDATION_ERROR.",
+        "operationId": "Auth_ResetPassword",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json-patch+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -22061,7 +22969,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -22095,7 +23004,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -22249,7 +23159,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -22263,7 +23174,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -22325,6 +23237,360 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Batch 47: نشست‌های فعال کاربر جاری (دستگاه، IP، User-Agent، زمان ورود و آخرین فعالیت)؛ نشست همین درخواست\n`isCurrent = true` دارد. نشست‌های کاربران دیگر هرگز دیده نمی‌شوند.",
+        "operationId": "Auth_GetSessions",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessionDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/auth/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Batch 47: بستن یکی از نشست‌های خود کاربر (مثلاً دستگاه گم‌شده). نشست کاربر دیگر یا ناموجود → 404 SESSION_NOT_FOUND؛\nنشستی که قبلاً بسته شده → همان 204.",
+        "operationId": "Auth_RevokeSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
           },
           "500": {
             "description": "Unexpected server error.",
@@ -22407,7 +23673,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -22421,7 +23688,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -22470,7 +23738,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -22628,7 +23897,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -22677,7 +23947,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -22761,7 +24032,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -22830,7 +24102,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -23052,7 +24325,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -23117,7 +24391,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -23226,7 +24501,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -23387,7 +24663,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -23439,7 +24716,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -23522,7 +24800,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -23536,7 +24815,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -23585,7 +24865,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -23649,7 +24930,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -23663,7 +24945,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -23712,7 +24995,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -23840,7 +25124,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -23892,7 +25177,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -24087,7 +25373,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -24177,7 +25464,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -24246,7 +25534,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -24329,7 +25618,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -24376,7 +25666,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -24425,7 +25716,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -24509,7 +25801,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -24563,7 +25856,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -24612,7 +25906,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -24770,7 +26065,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -24819,7 +26115,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -24903,7 +26200,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -25012,7 +26310,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -25234,7 +26533,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -25299,7 +26599,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -25408,7 +26709,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -25492,7 +26794,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -25539,7 +26842,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -25588,7 +26892,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -25688,7 +26993,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -25742,7 +27048,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -25791,7 +27098,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -25875,7 +27183,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -25977,7 +27286,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -26061,7 +27371,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -26165,7 +27476,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -26249,7 +27561,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -26360,7 +27673,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -26444,7 +27758,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -26555,7 +27870,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -26648,7 +27964,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -26662,7 +27979,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -26711,7 +28029,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -26886,7 +28205,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -26935,7 +28255,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -27104,7 +28425,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -27153,7 +28475,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -27229,7 +28552,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -27338,7 +28662,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -27422,7 +28747,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -27476,7 +28802,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -27525,7 +28852,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -27592,7 +28920,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -27701,7 +29030,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -27768,7 +29098,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -27877,7 +29208,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -27970,7 +29302,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -27984,7 +29317,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -28033,7 +29367,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -28193,7 +29528,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -28242,7 +29578,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -28309,7 +29646,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -28418,7 +29756,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -28502,7 +29841,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -28556,7 +29896,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -28605,7 +29946,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -28672,7 +30014,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -28781,7 +30124,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -28848,7 +30192,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -28957,7 +30302,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -29024,7 +30370,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -29133,7 +30480,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -29226,7 +30574,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -29240,7 +30589,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -29289,7 +30639,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -29449,7 +30800,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -29498,7 +30850,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -29582,7 +30935,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -29636,7 +30990,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -29685,7 +31040,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -29769,7 +31125,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -29816,7 +31173,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -29865,7 +31223,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -30065,7 +31424,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -30291,7 +31651,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -30375,7 +31736,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -30484,7 +31846,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -30693,7 +32056,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -30926,7 +32290,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -31028,7 +32393,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -31137,7 +32503,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -31237,7 +32604,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -31346,7 +32714,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -31448,7 +32817,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -31557,7 +32927,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -31641,7 +33012,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -31655,7 +33027,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -31704,7 +33077,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -31862,7 +33236,8 @@
             },
             "x-error-codes": [
               "NOT_FOUND",
-              "ROUTE_NOT_FOUND"
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
             ]
           },
           "409": {
@@ -31911,7 +33286,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -31995,7 +33371,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "404": {
@@ -32064,7 +33441,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -32286,7 +33664,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -32351,7 +33730,8 @@
               }
             },
             "x-error-codes": [
-              "INVALID_QUERY"
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
             ]
           },
           "401": {
@@ -32460,7 +33840,8 @@
             },
             "x-error-codes": [
               "RATE_LIMIT_EXCEEDED",
-              "OTP_TOO_MANY_ATTEMPTS"
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
             ]
           },
           "500": {
@@ -32796,6 +34177,24 @@
           }
         },
         "additionalProperties": false
+      },
+      "ChangePasswordDto": {
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "دست‌کم ۸ نویسه با حداقل یک حرف و یک رقم؛ نباید همان رمز فعلی باشد."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 47: تغییر رمز کاربر واردشده. موفق → 204 و همهٔ نشست‌ها (از جمله همین) بسته می‌شوند."
       },
       "CheckoutDto": {
         "required": [
@@ -33821,6 +35220,19 @@
         },
         "additionalProperties": false
       },
+      "ForgotPasswordDto": {
+        "required": [
+          "phoneNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "phoneNumber": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 47: درخواست کد بازیابی رمز. پاسخ برای هر شمارهٔ معتبر یکسان است (همان BusinessLogic.DTOs.Auth.OtpSendResultDto)؛\nپیامک فقط به حساب فعال و غیرسیستمی می‌رود. شماره با نرمال‌ساز مشترک (Batch 48b) پذیرفته می‌شود."
+      },
       "InitiatePaymentRequest": {
         "required": [
           "orderId"
@@ -34246,13 +35658,15 @@
       },
       "OtpPurpose": {
         "enum": [
-          1
+          1,
+          2
         ],
         "type": "integer",
-        "description": "Batch 46: هدف کد. Batch 47 «بازیابی رمز» را اضافه می‌کند.",
+        "description": "Batch 46: هدف کد. Batch 47 «بازیابی رمز» را اضافه کرد (ستون int است؛ migration لازم نیست).",
         "format": "int32",
         "x-enum-varnames": [
-          "Register"
+          "Register",
+          "PasswordReset"
         ]
       },
       "OtpSendDto": {
@@ -35266,6 +36680,29 @@
         },
         "additionalProperties": false
       },
+      "ResetPasswordDto": {
+        "required": [
+          "code",
+          "newPassword",
+          "phoneNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "phoneNumber": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "کد ۶ رقمی (ارقام فارسی و عربی هم پذیرفته می‌شوند)."
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "دست‌کم ۸ نویسه با حداقل یک حرف و یک رقم."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 47: رمز تازه با کد پیامکی `auth/password/forgot`. موفق → 204 و همهٔ نشست‌ها بسته می‌شوند."
+      },
       "ResolvePaymentReviewRequest": {
         "type": "object",
         "properties": {
@@ -35852,6 +37289,49 @@
           "Suspended",
           "Rejected"
         ]
+      },
+      "SessionDto": {
+        "required": [
+          "createdAtUtc",
+          "id",
+          "isCurrent",
+          "lastActivityUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceName": {
+            "type": "string",
+            "nullable": true
+          },
+          "ipAddress": {
+            "type": "string",
+            "description": "IP حل‌شدهٔ درخواست ورود (ForwardedHeaders).",
+            "nullable": true
+          },
+          "userAgent": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActivityUtc": {
+            "type": "string",
+            "description": "آخرین ورود یا refresh موفق.",
+            "format": "date-time"
+          },
+          "isCurrent": {
+            "type": "boolean",
+            "description": "نشستی که همین درخواست با آن آمده است."
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 47: یک نشست فعال کاربر جاری (`GET auth/sessions`)."
       },
       "ShipSellerGroupRequest": {
         "type": "object",

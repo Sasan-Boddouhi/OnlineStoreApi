@@ -16,5 +16,23 @@ namespace BusinessLogic.Services.Interfaces
         Task<AuthResultDto?> RefreshTokenAsync(string refreshToken, CancellationToken cancellationToken = default);
         Task LogoutSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
         Task LogoutAllAsync(int userId, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Batch 47: رمز تازه با کد بازیابی (<see cref="Application.Entities.OtpPurpose.PasswordReset"/>). کد نادرست، مصرف‌شده یا
+        /// حساب سیستمی/غیرفعال → 422 OTP_INVALID. موفق: SecurityStamp عوض و همهٔ نشست‌ها باطل می‌شوند.
+        /// </summary>
+        Task ResetPasswordAsync(ResetPasswordDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Batch 47: تغییر رمز با رمز فعلی. رمز فعلی نادرست → 400 CURRENT_PASSWORD_INVALID (و در کندسازی ورود شمرده می‌شود).
+        /// موفق: SecurityStamp عوض و همهٔ نشست‌ها (از جمله نشست جاری) باطل می‌شوند.
+        /// </summary>
+        Task ChangePasswordAsync(int userId, ChangePasswordDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
+
+        /// <summary>Batch 47: نشست‌های فعال (نه منقضی) همین کاربر؛ تازه‌ترین فعالیت اول.</summary>
+        Task<IReadOnlyList<SessionDto>> GetSessionsAsync(int userId, Guid? currentSessionId, CancellationToken cancellationToken = default);
+
+        /// <summary>Batch 47: یکی از نشست‌های خود کاربر را می‌بندد؛ نشست کاربر دیگر یا ناموجود → 404 SESSION_NOT_FOUND.</summary>
+        Task RevokeSessionAsync(int userId, Guid sessionId, CancellationToken cancellationToken = default);
     }
 }

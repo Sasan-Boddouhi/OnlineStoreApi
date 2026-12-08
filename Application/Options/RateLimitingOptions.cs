@@ -9,7 +9,11 @@ public sealed class RateLimitingOptions
 {
     public const string SectionName = "RateLimiting";
 
+    /// <summary>Batch 47 (SEC-03): سقف هر (IP، شماره)؛ کاربران پشت یک IP مشترک (CGNAT) سهمیهٔ یکدیگر را مصرف نمی‌کنند.</summary>
     public FixedWindowLimitOptions Login { get; set; } = new() { PermitLimit = 5, WindowSeconds = 60 };
+
+    /// <summary>Batch 47: سقف کل ورود هر IP (همهٔ شماره‌ها با هم)، تا یک IP نتواند شماره‌های زیادی را امتحان کند.</summary>
+    public FixedWindowLimitOptions LoginPerIp { get; set; } = new() { PermitLimit = 30, WindowSeconds = 60 };
 
     public FixedWindowLimitOptions Register { get; set; } = new() { PermitLimit = 5, WindowSeconds = 60 };
 

@@ -20,8 +20,9 @@ namespace OnlineStore.Tests.Integration.Infrastructure;
 /// شناسهٔ کاربر برای endpointهای احرازشده)، و پاسخ 429 باید Retry-After و بدنهٔ استاندارد خطا داشته باشد.
 /// F-20: IP کلاینت فقط از پروکسی‌های مورد اعتماد پذیرفته می‌شود و همان در نشست ذخیره می‌شود.
 /// هر تست آدرس‌های مخصوص خودش را دارد، چون وضعیت limiter در طول عمر factory باقی می‌ماند.
-/// ورود با شمارهٔ ناموجود عمداً استفاده می‌شود: پاسخ عادی آن 401 است و قفل حساب را فعال نمی‌کند،
-/// پس هر پاسخ دیگری (429، یا 503 پیش‌فرض قدیمی) یعنی limiter درخواست را رد کرده است.
+/// ورود با شمارهٔ ناموجود عمداً استفاده می‌شود: پاسخ عادی آن 401 است، و چون هیچ (IP، شماره) بیش از سه بار تلاش نمی‌کند
+/// کندسازی سرویس (Batch 47، پس از پنج خطا) هم فعال نمی‌شود؛ پس هر پاسخ دیگری (429) یعنی limiter درخواست را رد کرده است.
+/// Batch 47: کلید limiter ورود (IP، شماره) است و سقف کلی هر IP جداگانه (LoginPerIp) سنجیده می‌شود.
 /// </summary>
 public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>, IAsyncLifetime
 {
@@ -44,21 +45,52 @@ public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>
     public Task DisposeAsync() => Task.CompletedTask;
 
     [Fact]
-    public async Task Login_TwoClientIps_EachGetTheirOwnQuota()
+    public async Task Login_SamePhone_TwoClientIps_EachGetTheirOwnQuota()
     {
         const string clientA = "203.0.113.11";
         const string clientB = "203.0.113.12";
 
         for (var i = 0; i < RateLimitingTestFactory.LoginLimit; i++)
-            (await PostAsync(LoginUrl, UnknownLogin(i), clientA)).StatusCode
+            (await PostAsync(LoginUrl, UnknownLogin(1), clientA)).StatusCode
                 .Should().Be(HttpStatusCode.Unauthorized, $"درخواست {i + 1} هنوز در سهمیهٔ A است");
 
-        var fromB = await PostAsync(LoginUrl, UnknownLogin(100), clientB);
+        var fromB = await PostAsync(LoginUrl, UnknownLogin(1), clientB);
         fromB.StatusCode.Should().Be(HttpStatusCode.Unauthorized,
             "مصرف سهمیهٔ کلاینت A نباید کلاینت B را مسدود کند");
 
-        var aOverLimit = await PostAsync(LoginUrl, UnknownLogin(101), clientA);
+        var aOverLimit = await PostAsync(LoginUrl, UnknownLogin(1), clientA);
         aOverLimit.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+    }
+
+    /// <summary>
+    /// Batch 47 (SEC-03): کلید limiter ورود (IP، شماره) است؛ کاربران پشت یک IP مشترک (CGNAT) سهمیهٔ یکدیگر را مصرف نمی‌کنند.
+    /// یک سقف کلی‌تر برای هر IP (LoginPerIp) جلوی امتحان شماره‌های زیاد از یک IP را می‌گیرد.
+    /// </summary>
+    [Fact]
+    public async Task Batch47_Login_OneIp_EachPhoneHasItsOwnQuota_UpToThePerIpCeiling()
+    {
+        const string client = "203.0.113.15";
+
+        // شمارهٔ A سهمیهٔ خودش را تمام می‌کند: ۳ پاسخ عادی و پاسخ چهارم 429 از سهمیهٔ (IP، شماره).
+        for (var i = 0; i < RateLimitingTestFactory.LoginLimit; i++)
+            (await PostAsync(LoginUrl, UnknownLogin(10), client)).StatusCode
+                .Should().Be(HttpStatusCode.Unauthorized, $"تلاش {i + 1} شمارهٔ A هنوز در سهمیه است");
+
+        (await PostAsync(LoginUrl, UnknownLogin(10), client)).StatusCode
+            .Should().Be(HttpStatusCode.TooManyRequests, "سهمیهٔ هر (IP، شماره) پس از ۳ تلاش تمام می‌شود");
+
+        // شمارهٔ B پشت همان IP سهمیهٔ تازه دارد: چهار درخواست اول شمارهٔ A سقف IP را پر نکرده است.
+        var remainingBeforeCeiling = RateLimitingTestFactory.LoginPerIpLimit - RateLimitingTestFactory.LoginLimit - 1;
+        for (var i = 0; i < remainingBeforeCeiling; i++)
+            (await PostAsync(LoginUrl, UnknownLogin(11), client)).StatusCode
+                .Should().Be(HttpStatusCode.Unauthorized,
+                    $"تلاش {i + 1} شمارهٔ B هنوز زیر سقف کل IP است");
+
+        // شمارهٔ C حتی با سهمیهٔ خالی، به سقف کل IP می‌خورد.
+        var overCeiling = await PostAsync(LoginUrl, UnknownLogin(12), client);
+        overCeiling.StatusCode.Should().Be(HttpStatusCode.TooManyRequests,
+            "سقف کل هر IP همهٔ شماره‌ها را با هم می‌پوشاند");
+        overCeiling.Headers.RetryAfter.Should().NotBeNull();
     }
 
     [Fact]
@@ -67,10 +99,10 @@ public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>
         const string client = "203.0.113.21";
 
         for (var i = 0; i < RateLimitingTestFactory.LoginLimit; i++)
-            (await PostAsync(LoginUrl, UnknownLogin(i), client)).StatusCode
+            (await PostAsync(LoginUrl, UnknownLogin(2), client)).StatusCode
                 .Should().Be(HttpStatusCode.Unauthorized);
 
-        var rejected = await PostAsync(LoginUrl, UnknownLogin(99), client);
+        var rejected = await PostAsync(LoginUrl, UnknownLogin(2), client);
 
         rejected.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
         rejected.Headers.RetryAfter.Should().NotBeNull();
@@ -113,10 +145,10 @@ public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>
         const string untrustedPeer = "203.0.113.41";
 
         for (var i = 0; i < RateLimitingTestFactory.LoginLimit; i++)
-            (await PostAsync(LoginUrl, UnknownLogin(i), untrustedPeer, forwardedFor: $"198.51.100.{i + 1}"))
+            (await PostAsync(LoginUrl, UnknownLogin(3), untrustedPeer, forwardedFor: $"198.51.100.{i + 1}"))
                 .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        var spoofed = await PostAsync(LoginUrl, UnknownLogin(99), untrustedPeer, forwardedFor: "198.51.100.99");
+        var spoofed = await PostAsync(LoginUrl, UnknownLogin(3), untrustedPeer, forwardedFor: "198.51.100.99");
 
         spoofed.StatusCode.Should().Be(HttpStatusCode.TooManyRequests,
             "X-Forwarded-For از یک peer نامطمئن نباید سهمیهٔ تازه بدهد");
@@ -129,13 +161,13 @@ public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>
         const string clientB = "198.51.100.151";
 
         for (var i = 0; i < RateLimitingTestFactory.LoginLimit; i++)
-            (await PostAsync(LoginUrl, UnknownLogin(i), RateLimitingTestFactory.TrustedProxyIp, forwardedFor: clientA))
+            (await PostAsync(LoginUrl, UnknownLogin(4), RateLimitingTestFactory.TrustedProxyIp, forwardedFor: clientA))
                 .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
-        (await PostAsync(LoginUrl, UnknownLogin(98), RateLimitingTestFactory.TrustedProxyIp, forwardedFor: clientA))
+        (await PostAsync(LoginUrl, UnknownLogin(4), RateLimitingTestFactory.TrustedProxyIp, forwardedFor: clientA))
             .StatusCode.Should().Be(HttpStatusCode.TooManyRequests, "کلاینت A از پشت پروکسی سهمیه‌اش را تمام کرده است");
 
-        var fromB = await PostAsync(LoginUrl, UnknownLogin(99), RateLimitingTestFactory.TrustedProxyIp, forwardedFor: clientB);
+        var fromB = await PostAsync(LoginUrl, UnknownLogin(4), RateLimitingTestFactory.TrustedProxyIp, forwardedFor: clientB);
         fromB.StatusCode.Should().Be(HttpStatusCode.Unauthorized,
             "پشت پروکسی مورد اعتماد، کلید سهمیه IP واقعی کلاینت است نه IP پروکسی");
     }

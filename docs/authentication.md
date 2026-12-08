@@ -63,6 +63,12 @@ Base route:
 | GET | `/api/auth/me` | Required | Return the current user's profile from claims |
 | POST | `/api/auth/refresh` | Public | Rotate the refresh token and issue new tokens |
 | POST | `/api/auth/logout` | Required | Revoke the current session and its refresh tokens |
+| POST | `/api/auth/logout-all` | Required | Batch 47: revoke every active session of the caller (all devices) |
+| GET | `/api/auth/sessions` | Required | Batch 47: list the caller's sessions (current one flagged) |
+| DELETE | `/api/auth/sessions/{id}` | Required | Batch 47: revoke one of the caller's own sessions; another user's session answers 404 |
+| POST | `/api/auth/password/forgot` | Public | Batch 47: send an OTP code for a password reset (same answer for unknown phones) |
+| POST | `/api/auth/password/reset` | Public | Batch 47: set a new password with the OTP code; rotates the `SecurityStamp` and revokes every session |
+| POST | `/api/auth/password/change` | Required | Batch 47: change the password with the current one; rotates the `SecurityStamp` and revokes every session |
 
 ## 3. Registration
 
@@ -130,6 +136,8 @@ User.PasswordHash
 
 During login, the supplied password is verified against the stored hash.
 
+Batch 47 (SEC-03) adds one password policy for register, admin user create/update, password reset and password change: at least 8 characters with at least one letter and one digit; a weaker password answers 422 `VALIDATION_ERROR`. The same policy never applies to existing passwords during login, so users registered before Batch 47 keep working.
+
 ## 5. Login
 
 Login is handled by:
@@ -142,33 +150,30 @@ The service loads an active user by `PhoneNumber` and includes the employee/empl
 
 A successful login resets failed-login state, enforces the active-session limit, creates a new session, and issues an access token plus refresh token.
 
-## 6. Login Lockout
+## 6. Login Throttling (Batch 47, SEC-03)
 
-The current login lockout policy is implemented in `AuthService`:
+The old 15-minute hard account lock (`ACCOUNT_LOCKED`) is gone. A wrong password is answered with the same generic 401 as an unknown phone, so a caller cannot tell whether an account exists, and a correct password is never refused for an arbitrary lock period.
 
-```text
-Maximum failed attempts = 5
-Lock duration = 15 minutes
-```
-
-On an invalid password:
+Instead, failures are throttled by `LoginThrottle` (`LoginThrottle:*` settings, in-process state, single-node deployment per N19):
 
 ```text
-FailedLoginAttempts++
+FreeFailuresPerPhoneAndIp = 5      # then the pair waits
+FreeFailuresPerPhone      = 20     # second ceiling across all IPs
+BaseDelaySeconds          = 30     # doubles with each further failure
+MaxDelaySeconds           = 900    # ceiling
+FailureWindowMinutes      = 60     # older failures are forgotten
 ```
 
-When the threshold is reached, `LockoutEnd` is set to 15 minutes in the future.
-
-On a successful login:
-
-```text
-FailedLoginAttempts = 0
-LockoutEnd = null
-```
+- Failures are counted per (phone, client IP). Five wrong passwords from IP A do **not** block a correct login of the same phone from IP B.
+- After the free failures, the next attempt waits for the growing delay. A blocked attempt answers 429 `TOO_MANY_ATTEMPTS` with `Retry-After` (seconds).
+- Unknown phones are counted exactly like existing ones (no account-existence signal).
+- A successful login clears the counters for that phone and pair.
+- The columns `FailedLoginAttempts`/`LockoutEnd` remain in the schema but now hold this throttle state; no migration is required.
+- `OtpService.VerifyAsync` refuses `IsSystem` accounts (platform-warehouse address owner) with `OTP_INVALID`; password forgot/reset refuse them too.
 
 ## 7. Login Rate Limiting
 
-The login endpoint uses the `LoginLimiter` policy and the register endpoint its own `RegisterLimiter` policy. Both are partitioned **per client IP**: each IP has its own quota, so one client cannot lock everyone else out.
+The login endpoint uses the `LoginLimiter` policy and the register endpoint its own `RegisterLimiter` policy. The login limiter is partitioned **per client IP and phone** (Batch 47: the phone partition comes from a small middleware; requests without a parseable phone fall back to the IP partition), so one IP cannot burn another user's quota and one phone cannot be brute-forced from many IPs inside a minute. The register limiter stays per client IP, so one client cannot lock everyone else out.
 
 Defaults (configurable through `RateLimiting:Login` and `RateLimiting:Register`):
 
@@ -567,6 +572,20 @@ Admin guards (`UserService`):
 | A non-SuperAdmin assigns the SuperAdmin role to anyone, including themselves | `403 ADMIN_CANNOT_ASSIGN_SUPERADMIN` |
 
 Registration, admin user creation and admin user update return `409 USER_EMAIL_EXISTS` for an email and `409 USER_PHONE_EXISTS` for a phone number that another user already has (the phone case was `400` before Batch 11b). An invalid Persian date of birth on register returns `422`.
+
+### 25.3 Password reset and change (Batch 47)
+
+Both endpoints rotate the user's `SecurityStamp` and revoke every session and refresh token in the same save, so all existing access tokens stop working on their next request.
+
+`POST /api/auth/password/forgot` takes a phone number (normalised like every other phone) and answers the same generic 200 for known and unknown phones. A code goes out through the same OTP pipeline as registration (2-minute lifetime, 5 attempts, send limits; 429 `RATE_LIMIT_EXCEEDED` with `Retry-After` when limited, 503 `OTP_SEND_UNAVAILABLE` when SMS is unavailable). `IsSystem` accounts never receive a code.
+
+`POST /api/auth/password/reset` takes the phone, the code and the new password (policy in §4). A wrong, used or replaced code answers 422 `OTP_INVALID`, an expired one 422 `OTP_EXPIRED`, too many wrong attempts 429 `OTP_TOO_MANY_ATTEMPTS`.
+
+`POST /api/auth/password/change` requires authentication and takes the current and the new password; a wrong current password answers 401 with the same generic body as login.
+
+### 25.4 Session list and revocation (Batch 47)
+
+`GET /api/auth/sessions` returns only the caller's own sessions, with the current one flagged (`sessionId` matches the `SessionId` claim). `DELETE /api/auth/sessions/{id}` revokes one session of the caller and its refresh tokens; a session that belongs to somebody else answers 404 (no existence signal). `POST /api/auth/logout-all` in §25 revokes every session of the caller; the caller must log in again.
 
 ## 26. Authorization
 

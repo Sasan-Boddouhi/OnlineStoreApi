@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading.RateLimiting;
 using Application.Exceptions;
 using Application.Options;
+using Online_Store_Application.Middleware;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -31,6 +32,7 @@ public sealed class RateLimitingOptionsValidator : IValidateOptions<RateLimiting
         var errors = new List<string>();
 
         Check(nameof(options.Login), options.Login, errors);
+        Check(nameof(options.LoginPerIp), options.LoginPerIp, errors);
         Check(nameof(options.Register), options.Register, errors);
         Check(nameof(options.Refresh), options.Refresh, errors);
         Check(nameof(options.Checkout), options.Checkout, errors);
@@ -86,6 +88,9 @@ public static class RateLimitingExtensions
 
         services.AddRateLimiter(_ => { });
 
+        // Batch 47: سقف کل ورود هر IP؛ پیش از UseRateLimiter در LoginPhonePartitionMiddleware شمرده می‌شود.
+        services.AddSingleton<LoginRequestCounter>();
+
         services.AddOptions<RateLimiterOptions>()
             .Configure<IOptions<RateLimitingOptions>>((options, limitsAccessor) =>
             {
@@ -95,7 +100,10 @@ public static class RateLimitingExtensions
                 options.OnRejected = (context, cancellationToken) =>
                     WriteRejectionAsync(context, limits, cancellationToken);
 
-                options.AddPolicy(RateLimitPolicies.Login, ctx => ByClientIp(ctx, limits.Login));
+                // Batch 47 (SEC-03): ورود با کلید (IP، شماره). سقف کلی‌تر هر IP (LoginPerIp) در
+                // LoginPhonePartitionMiddleware پیش از این limiter شمرده می‌شود؛ دو limiter روی یک endpoint
+                // با هم قابل اجرا نیستند و GlobalLimiter هر درخواست را دوبار می‌شمرد.
+                options.AddPolicy(RateLimitPolicies.Login, ctx => ByClientIpAndLoginPhone(ctx, limits.Login));
                 options.AddPolicy(RateLimitPolicies.Register, ctx => ByClientIp(ctx, limits.Register));
                 options.AddPolicy(RateLimitPolicies.Refresh, ctx => ByClientIp(ctx, limits.Refresh));
                 options.AddPolicy(RateLimitPolicies.Checkout, ctx => ByUserOrClientIp(ctx, limits.Checkout));
@@ -111,6 +119,11 @@ public static class RateLimitingExtensions
 
     private static RateLimitPartition<string> ByClientIp(HttpContext context, FixedWindowLimitOptions limit) =>
         FixedWindow("ip:" + (context.GetClientIpAddress() ?? "unknown"), limit);
+
+    private static RateLimitPartition<string> ByClientIpAndLoginPhone(HttpContext context, FixedWindowLimitOptions limit) =>
+        FixedWindow(
+            "login:" + (context.GetClientIpAddress() ?? "unknown") + "|" + LoginPhonePartitionMiddleware.PhoneOf(context),
+            limit);
 
     private static RateLimitPartition<string> ByUserOrClientIp(HttpContext context, FixedWindowLimitOptions limit)
     {
@@ -132,8 +145,7 @@ public static class RateLimitingExtensions
             AutoReplenishment = true
         });
 
-    /// <summary>بدنهٔ استاندارد خطای پروژه (ProblemDetails با code و traceId) به‌همراه هدر Retry-After.</summary>
-    private static async ValueTask WriteRejectionAsync(
+    private static ValueTask WriteRejectionAsync(
         OnRejectedContext context,
         RateLimitingOptions limits,
         CancellationToken cancellationToken)
@@ -144,6 +156,21 @@ public static class RateLimitingExtensions
         var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var leaseRetryAfter)
             ? leaseRetryAfter
             : TimeSpan.FromSeconds(WindowOf(policy, limits));
+
+        return WriteRejectionAsync(http, retryAfter, policy, cancellationToken);
+    }
+
+    /// <summary>
+    /// Batch 47: بدنهٔ استاندارد خطای پروژه (ProblemDetails با code و traceId) به‌همراه هدر Retry-After.
+    /// سقف هر IP ورود پیش از <c>UseRateLimiter</c> در <see cref="LoginPhonePartitionMiddleware"/> سنجیده می‌شود و
+    /// همان پاسخ را می‌نویسد تا کلاینت تفاوتی نبیند.
+    /// </summary>
+    public static async ValueTask WriteRejectionAsync(
+        HttpContext http,
+        TimeSpan retryAfter,
+        string? policy,
+        CancellationToken cancellationToken)
+    {
         var retryAfterSeconds = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds));
 
         http.RequestServices.GetRequiredService<ILoggerFactory>()
@@ -179,7 +206,7 @@ public static class RateLimitingExtensions
 
     private static int WindowOf(string? policy, RateLimitingOptions limits) => policy switch
     {
-        RateLimitPolicies.Login => limits.Login.WindowSeconds,
+        RateLimitPolicies.Login => Math.Max(limits.Login.WindowSeconds, limits.LoginPerIp.WindowSeconds),
         RateLimitPolicies.Register => limits.Register.WindowSeconds,
         RateLimitPolicies.Refresh => limits.Refresh.WindowSeconds,
         RateLimitPolicies.Checkout => limits.Checkout.WindowSeconds,

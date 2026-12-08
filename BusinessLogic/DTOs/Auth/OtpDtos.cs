@@ -7,7 +7,7 @@ public class OtpSendDto
 {
     public string PhoneNumber { get; set; } = null!;
 
-    /// <summary>هدف کد؛ پیش‌فرض ثبت‌نام (1).</summary>
+    /// <summary>هدف کد؛ پیش‌فرض ثبت‌نام (1). Batch 47: بازیابی رمز (2) همان کار <c>auth/password/forgot</c> است.</summary>
     public OtpPurpose Purpose { get; set; } = OtpPurpose.Register;
 }
 

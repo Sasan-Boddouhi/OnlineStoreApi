@@ -74,12 +74,10 @@ public sealed class OtpService : IOtpService
             ResendAfterSeconds = _options.ResendCooldownSeconds
         };
 
-        // پاسخ مالک به Batch 49b: حساب سیستمی هرگز کد نمی‌گیرد. پاسخ همان پاسخ عمومی است.
-        if (await _unitOfWork.Repository<User>().AnyAsync(u => u.PhoneNumber == phone && u.IsSystem, ct))
-        {
-            _logger.LogWarning("OTP request for a system account refused (purpose {Purpose}).", dto.Purpose);
-            return result;
-        }
+        // پاسخ مالک به Batch 49b: حساب سیستمی هرگز کد نمی‌گیرد. Batch 47: کد بازیابی رمز فقط برای حساب فعال و غیرسیستمی.
+        // درخواست ردشده هم مثل بقیه یک کد (هرگز فرستاده‌نشده) ثبت می‌کند تا سقف‌های هر شماره (429) دقیقاً یکسان رفتار کنند
+        // و از روی پاسخ‌ها نتوان فهمید شماره‌ای حساب دارد؛ پاسخ همان پاسخ عمومی است و پیامکی فرستاده نمی‌شود.
+        var suppressed = await IsSuppressedAsync(phone, dto.Purpose, ct);
 
         // یک کد فعال برای هر (شماره، هدف): کدهای قبلی دیگر قابل تأیید نیستند.
         var previous = await Codes.ListAsync(
@@ -107,6 +105,13 @@ public sealed class OtpService : IOtpService
         await Codes.AddAsync(entity, ct);
         await _unitOfWork.SaveChangesAsync(ct);
 
+        if (suppressed)
+        {
+            _logger.LogInformation("OTP for {Phone} not sent: no account may receive it for this purpose (purpose {Purpose}).",
+                IranianPhoneMask(phone), dto.Purpose);
+            return result;
+        }
+
         try
         {
             await _smsSender.SendAsync(new SmsMessage(phone, BuildText(code)), ct);
@@ -124,6 +129,18 @@ public sealed class OtpService : IOtpService
 
         _logger.LogInformation("OTP sent to {Phone} (purpose {Purpose}).", IranianPhoneMask(phone), dto.Purpose);
         return result;
+    }
+
+    /// <summary>
+    /// کد ساخته می‌شود ولی پیامک نمی‌شود: حساب سیستمی برای هر هدف؛ برای بازیابی رمز هر شماره‌ای که حساب فعال و غیرسیستمی ندارد
+    /// (همان قاعدهٔ <see cref="User.CanSignIn"/>).
+    /// </summary>
+    private async Task<bool> IsSuppressedAsync(string phone, OtpPurpose purpose, CancellationToken ct)
+    {
+        var users = _unitOfWork.Repository<User>();
+        return purpose == OtpPurpose.PasswordReset
+            ? !await users.AnyAsync(u => u.PhoneNumber == phone && u.IsActive && !u.IsSystem, ct)
+            : await users.AnyAsync(u => u.PhoneNumber == phone && u.IsSystem, ct);
     }
 
     private async Task EnforcePerPhoneLimitsAsync(string phone, DateTime now, CancellationToken ct)
@@ -178,7 +195,7 @@ public sealed class OtpService : IOtpService
 
         var now = UtcNow;
 
-        // آخرین کد این (شماره، هدف). حساب سیستمی هرگز کد ندارد؛ پس پاسخ آن همان «کد نادرست» است.
+        // آخرین کد این (شماره، هدف). حساب سیستمی هرگز کدی دریافت نمی‌کند؛ پاسخ آن همان «کد نادرست» است.
         var otp = await Codes.FirstOrDefaultAsync(
             new Spec<OtpCode>()
                 .Where(o => o.PhoneNumber == phone && o.Purpose == dto.Purpose)
@@ -206,6 +223,14 @@ public sealed class OtpService : IOtpService
         var matches = CryptographicOperations.FixedTimeEquals(
             Convert.FromHexString(HashCode(phone, dto.Purpose, code)),
             Convert.FromHexString(otp.CodeHash));
+
+        // Batch 47 (پاسخ مالک به Batch 49b): خود تأیید هم حساب سیستمی را رد می‌کند، حتی با کدی که پیش از سیستمی شدن
+        // صادر شده بود. مثل کد نادرست شمرده می‌شود تا پاسخ و شمارش تلاش‌ها با هر شمارهٔ دیگر یکی باشد.
+        if (matches && await _unitOfWork.Repository<User>().AnyAsync(u => u.PhoneNumber == phone && u.IsSystem, ct))
+        {
+            _logger.LogWarning("OTP verify for a system account refused (purpose {Purpose}).", dto.Purpose);
+            matches = false;
+        }
 
         if (!matches)
         {

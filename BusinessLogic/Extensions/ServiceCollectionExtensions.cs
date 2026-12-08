@@ -40,6 +40,9 @@ namespace BusinessLogic.Extensions
             // ولی تست‌های واحد آن را نمی‌گیرند — فقط تست یکپارچه.
             services.AddScoped<IAbandonedPaymentSweeper, AbandonedPaymentSweeper>();
 
+            // Batch 47 (SEC-03): شمارش تلاش‌های رمز باید بین درخواست‌ها بماند، پس singleton (نه قرارداد scoped بالا).
+            services.AddSingleton<ILoginThrottle, LoginThrottle>();
+
             return services;
         }
 

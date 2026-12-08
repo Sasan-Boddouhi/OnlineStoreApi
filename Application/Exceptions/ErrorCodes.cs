@@ -41,6 +41,11 @@ public static class ErrorCodes
     // Batch 45c: مقدار هر قلم تابع واحد کالاست (Application.Common.Helpers.OrderQuantity).
     public static readonly ErrorCodeInfo QuantityInvalidForUnit = new("QUANTITY_INVALID_FOR_UNIT", StatusCodes.Status422UnprocessableEntity, "مقدار برای واحد این کالا مجاز نیست: کالای عددی فقط عدد صحیح ۱ یا بیشتر، کالای وزنی و حجمی حداکثر دو رقم اعشار.");
 
+    // Batch 47 (SEC-03، F-12): کندسازی ورود به‌جای قفل ۱۵ دقیقه‌ای، تغییر رمز و مدیریت نشست‌ها.
+    public static readonly ErrorCodeInfo TooManyAttempts = new("TOO_MANY_ATTEMPTS", StatusCodes.Status429TooManyRequests, "تعداد تلاش‌های ناموفق زیاد است. لطفاً پس از چند لحظه دوباره تلاش کنید.");
+    public static readonly ErrorCodeInfo CurrentPasswordInvalid = new("CURRENT_PASSWORD_INVALID", StatusCodes.Status400BadRequest, "رمز عبور فعلی نادرست است.");
+    public static readonly ErrorCodeInfo SessionNotFound = new("SESSION_NOT_FOUND", StatusCodes.Status404NotFound, "نشست یافت نشد.");
+
     /// <summary>همهٔ ورودی‌های ثبت‌شده؛ منبع تولید <c>openapi/error-codes.json</c>.</summary>
     public static IReadOnlyList<ErrorCodeInfo> All { get; } = new[]
     {
@@ -49,7 +54,8 @@ public static class ErrorCodes
         DuplicateRecord, RateLimitExceeded, InternalError,
         PayoutOnHold, PayoutNetChanged, UserIsSystem, PlatformWarehouseExists,
         OtpInvalid, OtpExpired, OtpTooManyAttempts, PhoneNotVerified, OtpSendUnavailable,
-        QuantityInvalidForUnit
+        QuantityInvalidForUnit,
+        TooManyAttempts, CurrentPasswordInvalid, SessionNotFound
     };
 
     /// <summary>کد پیش‌فرض یک وضعیت HTTP برای پاسخ‌های بدون کد صریح (MVC)؛ فقط وضعیت‌هایی که دقیقاً یک ورودی عمومی دارند.</summary>

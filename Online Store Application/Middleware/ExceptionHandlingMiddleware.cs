@@ -49,12 +49,6 @@ public sealed class ExceptionHandlingMiddleware
             problem.Extensions["code"] = ex.Code;
             problem.Extensions["traceId"] = context.TraceIdentifier;
 
-            if (ex is LockedOutException lockedOut)
-            {
-                problem.Extensions["lockoutEnd"] = lockedOut.LockoutEnd;
-                problem.Extensions["remainingSeconds"] = lockedOut.RemainingSeconds;
-            }
-
             // Batch 5 (F-07): 503 قابل تکرار؛ کلاینت پس از Retry-After ثانیه دوباره تلاش می‌کند.
             if (ex is ServiceUnavailableException unavailable && !context.Response.HasStarted)
             {

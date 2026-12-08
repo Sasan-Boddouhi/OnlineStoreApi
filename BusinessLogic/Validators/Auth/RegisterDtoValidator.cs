@@ -21,9 +21,9 @@ namespace BusinessLogic.Validators.Auth
                 .NotEmpty().WithMessage("شماره تماس الزامی است")
                 .MustBeIranianMobile();
 
+            // Batch 47 (SEC-03): سیاست مشترک رمز (≥ ۸، حداقل یک حرف و یک رقم).
             RuleFor(x => x.Password)
-                .NotEmpty().WithMessage("رمز عبور الزامی است")
-                .MinimumLength(6).WithMessage("رمز عبور باید حداقل 6 کاراکتر باشد");
+                .MustBeStrongPassword();
 
             RuleFor(x => x.Email)
                 .EmailAddress().When(x => !string.IsNullOrEmpty(x.Email))

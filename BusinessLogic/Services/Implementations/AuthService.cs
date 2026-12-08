@@ -30,8 +30,15 @@ public sealed class AuthService : IAuthService
     private readonly TimeProvider _timeProvider;
     private readonly UserSessionOptions _sessionOptions;
     private readonly IOtpService _otpService;
+    private readonly ILoginThrottle _loginThrottle;
 
     private static readonly ActivitySource ActivitySource = new("OnlineStore.Auth");
+
+    /// <summary>
+    /// Batch 47: برای شمارهٔ بدون حساب هم یک مقایسهٔ BCrypt انجام می‌شود تا زمان پاسخ وجود حساب را لو ندهد.
+    /// یک بار با همان hasher ساخته می‌شود (هزینهٔ یکسان با رمزهای واقعی).
+    /// </summary>
+    private static string? _timingEqualizerHash;
 
     private const int DefaultMaxSessions = 5;
 
@@ -45,7 +52,8 @@ public sealed class AuthService : IAuthService
         ILogger<AuthService> logger,
         TimeProvider timeProvider,
         IOptions<UserSessionOptions> sessionOptions,
-        IOtpService otpService)
+        IOtpService otpService,
+        ILoginThrottle loginThrottle)
     {
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
@@ -55,6 +63,7 @@ public sealed class AuthService : IAuthService
         _timeProvider = timeProvider;
         _sessionOptions = sessionOptions.Value;
         _otpService = otpService;
+        _loginThrottle = loginThrottle;
     }
 
     // ================= REGISTER =================
@@ -156,13 +165,15 @@ public sealed class AuthService : IAuthService
     {
         using var activity = ActivitySource.StartActivity("Login", ActivityKind.Internal);
 
-        const int maxFailed = 5;
-        const int lockMinutes = 15;
-
         OnlineStoreMetrics.LoginAttempts.Add(1);
 
         // Batch 48b: جست‌وجو فقط با شکل استاندارد 09…؛ شمارهٔ غیرقابل نرمال‌سازی مانند کاربر ناموجود است (همان 401).
         var phone = IranianPhoneNumber.NormalizeOrNull(dto.PhoneNumber);
+
+        // Batch 47 (SEC-03): به‌جای قفل ۱۵ دقیقه‌ای حساب، هر (شماره، IP) پس از چند خطا با تأخیر رو به رشد کند می‌شود.
+        // بررسی پیش از جست‌وجوی حساب است و برای شمارهٔ بدون حساب هم دقیقاً همین‌طور (بدون نشانهٔ وجود حساب).
+        var throttleKey = ThrottleKey(phone, dto.PhoneNumber);
+        EnsureNotThrottled(throttleKey, client.IpAddress, activity);
 
         var user = phone is null
             ? null
@@ -179,6 +190,10 @@ public sealed class AuthService : IAuthService
 
         if (user is null)
         {
+            // همان هزینهٔ BCrypt حساب واقعی، تا زمان پاسخ هم وجود حساب را لو ندهد.
+            _passwordHasher.Verify(dto.Password ?? string.Empty, TimingEqualizerHash());
+            _loginThrottle.RecordFailure(throttleKey, client.IpAddress);
+
             OnlineStoreMetrics.LoginFailure.Add(
                 1,
                 new KeyValuePair<string, object?>("reason", "user_not_found"));
@@ -190,31 +205,12 @@ public sealed class AuthService : IAuthService
 
         activity?.SetTag("user.id", user.UserId);
 
-        if (user.LockoutEnd.HasValue)
-        {
-            if (user.LockoutEnd.Value > UtcNow)
-            {
-                OnlineStoreMetrics.LoginFailure.Add(
-                    1,
-                    new KeyValuePair<string, object?>("reason", "account_locked"));
-
-                activity?.SetStatus(ActivityStatusCode.Error, "Account locked");
-                throw new LockedOutException(user.LockoutEnd.Value);
-            }
-
-            user.FailedLoginAttempts = 0;
-            user.LockoutEnd = null;
-            await _unitOfWork.SaveChangesAsync(ct);
-        }
-
         if (!_passwordHasher.Verify(dto.Password, user.PasswordHash))
         {
+            // Batch 47: FailedLoginAttempts فقط شمارش اطلاعاتی خطاهای پشت‌سرهم است و دیگر حساب را قفل نمی‌کند.
             user.FailedLoginAttempts++;
-
-            if (user.FailedLoginAttempts >= maxFailed)
-                user.LockoutEnd = UtcNow.AddMinutes(lockMinutes);
-
             await _unitOfWork.SaveChangesAsync(ct);
+            _loginThrottle.RecordFailure(throttleKey, client.IpAddress);
 
             OnlineStoreMetrics.LoginFailure.Add(
                 1,
@@ -224,12 +220,12 @@ public sealed class AuthService : IAuthService
             activity?.SetTag("auth.failed_attempts", user.FailedLoginAttempts);
             activity?.SetStatus(ActivityStatusCode.Error, "Invalid password");
 
-            if (user.LockoutEnd.HasValue)
-                throw new LockedOutException(user.LockoutEnd.Value);
-
             return null;
         }
 
+        _loginThrottle.RecordSuccess(throttleKey, client.IpAddress);
+
+        // LockoutEnd (قفل قدیمی پیش از Batch 47) دیگر خوانده نمی‌شود؛ با ورود موفق پاک می‌شود.
         user.FailedLoginAttempts = 0;
         user.LockoutEnd = null;
 
@@ -509,6 +505,191 @@ public sealed class AuthService : IAuthService
             throw;
         }
     }
+
+    // ================= PASSWORD (Batch 47) =================
+    public async Task ResetPasswordAsync(ResetPasswordDto dto, ClientRequestInfo client, CancellationToken ct = default)
+    {
+        using var activity = ActivitySource.StartActivity("ResetPassword", ActivityKind.Internal);
+
+        // directive 2 (Batch 48b): همان نرمال‌ساز مشترک.
+        var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
+
+        // تأیید کد بیرون از تراکنش ذخیره می‌شود: کد نادرست حتماً در سقف تلاش‌ها شمرده می‌شود (rollback آن را پاک نمی‌کند).
+        // حساب سیستمی همین‌جا OTP_INVALID می‌گیرد (OtpService.VerifyAsync).
+        var verified = await _otpService.VerifyAsync(
+            new OtpVerifyDto { PhoneNumber = phone, Code = dto.Code, Purpose = OtpPurpose.PasswordReset }, ct);
+
+        await _unitOfWork.BeginTransactionAsync(ct);
+
+        try
+        {
+            await _otpService.ConsumeVerificationAsync(phone, OtpPurpose.PasswordReset, verified.VerificationToken, ct);
+
+            // پاسخ مالک به Batch 49b: حساب سیستمی یا غیرفعال هرگز رمز تازه نمی‌گیرد؛ پاسخ همان «کد نادرست» است.
+            var user = await _unitOfWork.Repository<User>()
+                .FirstOrDefaultAsync(
+                    new Spec<User>()
+                        .Where(u => u.PhoneNumber == phone)
+                        .Where(u => u.IsActive && !u.IsSystem)
+                        .AsTracking(),
+                    ct)
+                ?? throw new UnprocessableEntityException(ErrorCodes.OtpInvalid.Message, ErrorCodes.OtpInvalid.Code);
+
+            user.PasswordHash = _passwordHasher.Hash(dto.NewPassword);
+            // کد پیامکی همین شماره ثابت کرد که شماره مال اوست.
+            user.PhoneNumberConfirmed = true;
+            await RotateCredentialsAndEndSessionsAsync(user, "Password reset", ct);
+
+            await _unitOfWork.CommitTransactionAsync(ct);
+
+            _loginThrottle.RecordSuccess(phone, client.IpAddress);
+            _logger.LogInformation("Password reset for {UserId}; every session was revoked", user.UserId);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+        }
+        catch (Exception ex)
+        {
+            await _unitOfWork.RollbackTransactionAsync(ct);
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            throw;
+        }
+    }
+
+    public async Task ChangePasswordAsync(int userId, ChangePasswordDto dto, ClientRequestInfo client, CancellationToken ct = default)
+    {
+        using var activity = ActivitySource.StartActivity("ChangePassword", ActivityKind.Internal);
+        activity?.SetTag("user.id", userId);
+
+        var user = await _unitOfWork.Repository<User>()
+            .FirstOrDefaultAsync(
+                new Spec<User>()
+                    .Where(u => u.UserId == userId)
+                    .Where(u => u.IsActive && !u.IsSystem)
+                    .AsTracking(),
+                ct)
+            ?? throw new UnauthorizedException(ErrorCodes.Unauthenticated.Message, ErrorCodes.Unauthenticated.Code);
+
+        // حدس رمز فعلی با یک توکن دزدیده‌شده همان کندسازی ورود را دارد.
+        EnsureNotThrottled(user.PhoneNumber, client.IpAddress, activity);
+
+        if (!_passwordHasher.Verify(dto.CurrentPassword, user.PasswordHash))
+        {
+            _loginThrottle.RecordFailure(user.PhoneNumber, client.IpAddress);
+            _logger.LogWarning("Password change with a wrong current password for {UserId}", userId);
+            activity?.SetStatus(ActivityStatusCode.Error, "Wrong current password");
+            throw new BusinessException(ErrorCodes.CurrentPasswordInvalid.Message, ErrorCodes.CurrentPasswordInvalid.Code);
+        }
+
+        await _unitOfWork.BeginTransactionAsync(ct);
+
+        try
+        {
+            user.PasswordHash = _passwordHasher.Hash(dto.NewPassword);
+            await RotateCredentialsAndEndSessionsAsync(user, "Password changed", ct);
+
+            await _unitOfWork.CommitTransactionAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            await _unitOfWork.RollbackTransactionAsync(ct);
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            throw;
+        }
+
+        _loginThrottle.RecordSuccess(user.PhoneNumber, client.IpAddress);
+        _logger.LogInformation("Password changed for {UserId}; every session was revoked", userId);
+        activity?.SetStatus(ActivityStatusCode.Ok);
+    }
+
+    // ================= SESSIONS (Batch 47) =================
+    public async Task<IReadOnlyList<SessionDto>> GetSessionsAsync(int userId, Guid? currentSessionId, CancellationToken ct = default)
+    {
+        var now = UtcNow;
+
+        var sessions = await _unitOfWork.Repository<UserSession>()
+            .ListAsync(
+                new Spec<UserSession>()
+                    .Where(s => s.UserId == userId
+                                && s.Status == UserSession.SessionStatus.Active
+                                && s.AbsoluteExpiryUtc > now)
+                    .OrderByDescending(s => s.LastActivityUtc),
+                ct);
+
+        return sessions
+            .Where(s => !s.IsIdleExpired(_sessionOptions.IdleTimeout, now))
+            .Select(s => new SessionDto
+            {
+                Id = s.Id,
+                DeviceName = s.DeviceName,
+                IpAddress = s.IpAddress,
+                UserAgent = s.UserAgent,
+                CreatedAtUtc = s.CreatedAtUtc,
+                LastActivityUtc = s.LastActivityUtc,
+                IsCurrent = currentSessionId == s.Id
+            })
+            .ToList();
+    }
+
+    public async Task RevokeSessionAsync(int userId, Guid sessionId, CancellationToken ct = default)
+    {
+        // نشست کاربر دیگر مثل نشست ناموجود است (404)، تا شناسهٔ نشست دیگران قابل آزمودن نباشد.
+        var session = await _unitOfWork.Repository<UserSession>()
+            .FirstOrDefaultAsync(
+                new Spec<UserSession>()
+                    .Where(s => s.Id == sessionId && s.UserId == userId)
+                    .AsTracking(),
+                ct)
+            ?? throw new NotFoundException(ErrorCodes.SessionNotFound.Message, ErrorCodes.SessionNotFound.Code);
+
+        // نشستی که قبلاً بسته شده دوباره بسته نمی‌شود (پاسخ همان 204).
+        await RevokeSessionAndTokensAsync(session, "Revoked by the user", ct);
+    }
+
+    /// <summary>
+    /// Batch 47: پس از بازیابی یا تغییر رمز — SecurityStamp تازه (همهٔ access tokenها در درخواست بعدی رد می‌شوند)، شمارش خطا
+    /// پاک، و همهٔ نشست‌ها و refresh tokenهای کاربر باطل. فراخواننده تراکنش را باز و commit می‌کند.
+    /// </summary>
+    private async Task RotateCredentialsAndEndSessionsAsync(User user, string reason, CancellationToken ct)
+    {
+        user.SecurityStamp = Guid.NewGuid().ToString();
+        user.FailedLoginAttempts = 0;
+        user.LockoutEnd = null;
+
+        var sessions = await _unitOfWork.Repository<UserSession>()
+            .ListAsync(
+                new Spec<UserSession>()
+                    .Where(s => s.UserId == user.UserId && s.Status == UserSession.SessionStatus.Active)
+                    .AsTracking(),
+                ct);
+
+        foreach (var session in sessions)
+            await RevokeSessionAndTokensAsync(session, reason, ct, useTransaction: false);
+
+        await _unitOfWork.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Batch 47: کلید کندسازی همان شکل استاندارد شماره است؛ ورودی غیرقابل نرمال‌سازی خودش (کوتاه‌شده) کلید است.</summary>
+    private static string ThrottleKey(string? canonicalPhone, string? rawInput)
+    {
+        if (canonicalPhone is not null)
+            return canonicalPhone;
+
+        var raw = (rawInput ?? string.Empty).Trim();
+        return raw.Length > 32 ? raw[..32] : raw;
+    }
+
+    private void EnsureNotThrottled(string throttleKey, string? clientIp, Activity? activity)
+    {
+        var wait = _loginThrottle.GetRetryAfter(throttleKey, clientIp);
+        if (wait is null)
+            return;
+
+        OnlineStoreMetrics.LoginFailure.Add(1, new KeyValuePair<string, object?>("reason", "throttled"));
+        activity?.SetStatus(ActivityStatusCode.Error, "Throttled");
+        throw new TooManyRequestsException(ErrorCodes.TooManyAttempts, (int)Math.Ceiling(wait.Value.TotalSeconds));
+    }
+
+    private string TimingEqualizerHash() =>
+        _timingEqualizerHash ??= _passwordHasher.Hash(Guid.NewGuid().ToString("N"));
 
     // ================= CORE =================
     private async Task<AuthResultDto> CreateAuthResultAsync(User user, UserSession session, CancellationToken ct)

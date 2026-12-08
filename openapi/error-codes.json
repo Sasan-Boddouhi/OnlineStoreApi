@@ -6,6 +6,12 @@
     "type": "urn:onlinestore:error:concurrency-conflict"
   },
   {
+    "code": "CURRENT_PASSWORD_INVALID",
+    "status": 400,
+    "message": "رمز عبور فعلی نادرست است.",
+    "type": "urn:onlinestore:error:current-password-invalid"
+  },
+  {
     "code": "DUPLICATE_RECORD",
     "status": 409,
     "message": "رکوردی با همین مشخصات قبلاً ثبت شده است.",
@@ -108,6 +114,12 @@
     "type": "urn:onlinestore:error:route-not-found"
   },
   {
+    "code": "SESSION_NOT_FOUND",
+    "status": 404,
+    "message": "نشست یافت نشد.",
+    "type": "urn:onlinestore:error:session-not-found"
+  },
+  {
     "code": "SESSION_REVOKED",
     "status": 401,
     "message": "نشست شما لغو شده است. لطفاً دوباره وارد شوید.",
@@ -124,6 +136,12 @@
     "status": 401,
     "message": "توکن ارسال‌شده معتبر نیست.",
     "type": "urn:onlinestore:error:token-invalid"
+  },
+  {
+    "code": "TOO_MANY_ATTEMPTS",
+    "status": 429,
+    "message": "تعداد تلاش‌های ناموفق زیاد است. لطفاً پس از چند لحظه دوباره تلاش کنید.",
+    "type": "urn:onlinestore:error:too-many-attempts"
   },
   {
     "code": "UNAUTHENTICATED",

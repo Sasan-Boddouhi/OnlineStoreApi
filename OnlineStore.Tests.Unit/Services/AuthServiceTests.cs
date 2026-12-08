@@ -82,10 +82,13 @@ public class AuthServiceTests
             // Batch 46 (N9): AuthService now needs IOtpService for the verified-phone check at registration.
             // These tests are about roles, conflicts and tokens, so the verification is accepted here;
             // the check itself is covered by OtpServiceTests and AuthOtpIntegrationTests.
-            _otpMock.Object);
+            _otpMock.Object,
+            // Batch 47 (SEC-03): the login throttle replaces the stored account lock.
+            _throttleMock.Object);
     }
 
     private readonly Mock<IOtpService> _otpMock = new();
+    private readonly Mock<ILoginThrottle> _throttleMock = new();
 
     // ---------------------------------------------------------------
     // REGISTER - SUCCESS
@@ -393,10 +396,10 @@ public class AuthServiceTests
     }
 
     // ---------------------------------------------------------------
-    // LOGIN - USER LOCKED OUT
+    // LOGIN - THROTTLE (Batch 47, SEC-03: replaces the 15-minute account lock)
     // ---------------------------------------------------------------
     [Fact]
-    public async Task LoginAsync_UserLockedOut_ThrowsLockedOutException()
+    public async Task Batch47_LoginAsync_WhileThePhoneAndIpAreThrottled_Answers429TooManyAttempts_BeforeCheckingThePassword()
     {
         var user = new User
         {
@@ -407,20 +410,64 @@ public class AuthServiceTests
             PasswordHash = "hashed",
             IsActive = true,
             UserType = UserType.Customer,
-            SecurityStamp = "stamp",
-            LockoutEnd = DateTime.UtcNow.AddMinutes(10)
+            SecurityStamp = "stamp"
         };
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
                      .ReturnsAsync(user);
+        // a lock left over from before Batch 47 must not lock the account by itself
+        user.LockoutEnd = DateTime.UtcNow.AddMinutes(10);
+        _throttleMock.Setup(t => t.GetRetryAfter("09120000000", Client.IpAddress)).Returns(TimeSpan.FromSeconds(45));
 
-        var act = async () => await _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "any" }, Client);
-        var ex = await act.Should().ThrowAsync<LockedOutException>();
-        ex.Which.StatusCode.Should().Be(403);
-        ex.Which.RemainingSeconds.Should().BeGreaterThan(0);
+        var act = () => _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "correct" }, Client);
+        var ex = await act.Should().ThrowAsync<TooManyRequestsException>();
+
+        ex.Which.StatusCode.Should().Be(429);
+        ex.Which.Code.Should().Be("TOO_MANY_ATTEMPTS");
+        ex.Which.RetryAfterSeconds.Should().Be(45);
+        _hasherMock.Verify(h => h.Verify(It.IsAny<string>(), It.IsAny<string>()), Times.Never, "a throttled request costs no BCrypt work");
     }
 
     [Fact]
-    public async Task LoginAsync_LockoutExpired_ResetsFailedAttemptsAndAllowsLogin()
+    public async Task Batch47_LoginAsync_WrongPassword_CountsOneFailureForTheCanonicalPhoneAndIp()
+    {
+        var user = new User
+        {
+            UserId = 1,
+            FirstName = "Test",
+            LastName = "User",
+            PhoneNumber = "09120000000",
+            PasswordHash = "hashed",
+            IsActive = true,
+            UserType = UserType.Customer,
+            SecurityStamp = "stamp"
+        };
+        _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(user);
+        _hasherMock.Setup(h => h.Verify(It.IsAny<string>(), user.PasswordHash)).Returns(false);
+
+        // directive 2: the same phone in another format is the same throttle key (shared normaliser).
+        var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "+98 912 000 0000", Password = "wrong" }, Client);
+
+        result.Should().BeNull();
+        _throttleMock.Verify(t => t.RecordFailure("09120000000", Client.IpAddress), Times.Once);
+        _throttleMock.Verify(t => t.RecordSuccess(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Batch47_LoginAsync_UnknownPhone_CountsAFailureToo_AndCostsTheSameHashCheck()
+    {
+        _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
+                     .ReturnsAsync((User?)null);
+
+        var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "09120009999", Password = "wrong" }, Client);
+
+        result.Should().BeNull();
+        _throttleMock.Verify(t => t.RecordFailure("09120009999", Client.IpAddress), Times.Once, "an unknown phone is throttled exactly like a known one");
+        _hasherMock.Verify(h => h.Verify("wrong", It.IsAny<string>()), Times.Once, "same BCrypt work as for a real account");
+    }
+
+    [Fact]
+    public async Task LoginAsync_ALockLeftFromBeforeBatch47_IsClearedByASuccessfulLogin()
     {
         var user = new User
         {
@@ -433,7 +480,7 @@ public class AuthServiceTests
             UserType = UserType.Customer,
             SecurityStamp = "stamp",
             FailedLoginAttempts = 5,
-            LockoutEnd = DateTime.UtcNow.AddMinutes(-5) // Expired 5 min ago
+            LockoutEnd = DateTime.UtcNow.AddMinutes(10) // written by the old rule
         };
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
                      .ReturnsAsync(user);
@@ -445,9 +492,10 @@ public class AuthServiceTests
 
         var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "correct_pass" }, Client);
 
-        result.Should().NotBeNull();
+        result.Should().NotBeNull("the correct password is no longer refused by a stored lock");
         user.LockoutEnd.Should().BeNull();
         user.FailedLoginAttempts.Should().Be(0);
+        _throttleMock.Verify(t => t.RecordSuccess("09120000000", Client.IpAddress), Times.Once);
     }
 
     // ---------------------------------------------------------------
