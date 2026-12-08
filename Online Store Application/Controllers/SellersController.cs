@@ -80,13 +80,73 @@ public class SellersController : ControllerBase
         return Ok(seller);
     }
 
-    /// <summary>پروفایل عمومی فروشگاه برای صفحهٔ فروشنده.</summary>
+    /// <summary>پروفایل عمومی فروشگاه برای صفحهٔ فروشنده. Batch 50: بدون شناسهٔ کاربر/KYC/بانک و فقط فروشندهٔ تأییدشده.</summary>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(SellerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SellerPublicDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<SellerDto>> GetById(int id, CancellationToken cancellationToken)
-        => Ok(await _sellerService.GetByIdAsync(id, cancellationToken));
+    public async Task<ActionResult<SellerPublicDto>> GetById(int id, CancellationToken cancellationToken)
+        => Ok(await _sellerService.GetPublicByIdAsync(id, cancellationToken));
+
+    /// <summary>Batch 50 (CEO-03): ارسال مدارک KYC و حساب بانکی توسط فروشندهٔ جاری.</summary>
+    [HttpPut("me/kyc")]
+    [Authorize]
+    [ProducesResponseType(typeof(SellerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<SellerDto>> SubmitKyc(
+        [FromBody] SubmitSellerKycDto dto,
+        CancellationToken cancellationToken)
+    {
+        var userId = _currentUserService.GetCurrentUserId();
+        return Ok(await _sellerService.SubmitKycAsync(userId, dto, cancellationToken));
+    }
+
+    /// <summary>Batch 50: تأیید KYC و وارسی حساب بانکی توسط ادمین.</summary>
+    [HttpPost("{id:int}/approve")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(SellerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<SellerDto>> ApproveKyc(
+        int id,
+        [FromBody] SellerKycDecisionDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _sellerService.ApproveKycAsync(id, dto, cancellationToken));
+
+    /// <summary>Batch 50: رد KYC با دلیل الزامی توسط ادمین.</summary>
+    [HttpPost("{id:int}/reject")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(SellerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<SellerDto>> RejectKyc(
+        int id,
+        [FromBody] SellerKycDecisionDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _sellerService.RejectKycAsync(id, dto, cancellationToken));
+
+    /// <summary>Batch 50: تعلیق KYC با دلیل الزامی توسط ادمین؛ پیشنهادهای فعال غیرفعال می‌شوند.</summary>
+    [HttpPost("{id:int}/suspend")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(SellerDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<SellerDto>> SuspendKyc(
+        int id,
+        [FromBody] SellerKycDecisionDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _sellerService.SuspendKycAsync(id, dto, cancellationToken));
 
     /// <summary>ویرایش مشخصات عمومی فروشگاه توسط فروشنده مالک.</summary>
     [HttpPut("{id:int}")]

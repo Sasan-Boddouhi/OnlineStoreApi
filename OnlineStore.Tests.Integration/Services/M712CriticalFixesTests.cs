@@ -79,6 +79,16 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         DbContext.Seller.Add(seller);
         await DbContext.SaveChangesAsync();
 
+        // Batch 50: تسویه فقط با حساب بانکی وارسی‌شده ممکن است؛ این تست جریان بدهی/تسویه را می‌سنجد.
+        DbContext.SellerBankAccount.Add(new SellerBankAccount
+        {
+            SellerId = seller.SellerId,
+            Sheba = "IR820540102680020817909002",
+            HolderName = seller.StoreName,
+            IsVerified = true
+        });
+        await DbContext.SaveChangesAsync();
+
         var product = new Product
         {
             Name = $"P-{Guid.NewGuid():N}",

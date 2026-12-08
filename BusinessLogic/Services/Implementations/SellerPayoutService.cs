@@ -91,6 +91,17 @@ namespace BusinessLogic.Services.Implementations
                         $"این تسویه هنوز در دورهٔ نگه‌داشت (پنجرهٔ مرجوعی) است و از {payout.AvailableAtUtc:yyyy-MM-dd HH:mm} (UTC) قابل پرداخت می‌شود.",
                         ErrorCodes.PayoutOnHold.Code);
 
+                // Batch 50 (CEO-03): واریز فقط به حساب بانکی ثبت‌شده و وارسی‌شدهٔ فروشنده انجام می‌شود.
+                var seller = await _unitOfWork.Repository<Seller>()
+                    .FirstOrDefaultAsync(new Spec<Seller>()
+                        .Where(s => s.SellerId == payout.SellerId)
+                        .Include(s => s.BankAccount)
+                        .AsTracking(), cancellationToken);
+                if (seller?.BankAccount is null || !seller.BankAccount.IsVerified)
+                    throw new ConflictException(
+                        "حساب بانکی فروشنده ثبت یا تأیید نشده است؛ پیش از تسویه باید KYC و حساب بانکی تأیید شود.",
+                        ErrorCodes.SellerBankAccountRequired.Code);
+
                 // M7.13 / Batch 44: بدهی‌های باز فروشنده (قدیمی‌ترین اول) از همین تسویه کسر می‌شود.
                 var unsettledDebts = await _unitOfWork.Repository<SellerDebt>()
                     .ListAsync(new Spec<SellerDebt>()
@@ -138,7 +149,7 @@ namespace BusinessLogic.Services.Implementations
                     }
                 }
 
-                payout.MarkPaid(reference, offset, now);
+                payout.MarkPaid(reference, offset, now, seller.BankAccount.Sheba);
                 _unitOfWork.Repository<SellerPayout>().Update(payout);
 
                 if (_auditService != null)

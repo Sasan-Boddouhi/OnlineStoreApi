@@ -1,5 +1,9 @@
 namespace BusinessLogic.DTOs.Seller
 {
+    /// <summary>
+    /// مشخصات کامل فروشنده برای خود فروشنده و ادمین (شامل وضعیت KYC).
+    /// نمای عمومی (<see cref="SellerPublicDto"/>) هیچ دادهٔ خصوصی‌ای از این‌ها ندارد.
+    /// </summary>
     public class SellerDto
     {
         public int SellerId { get; set; }
@@ -14,6 +18,45 @@ namespace BusinessLogic.DTOs.Seller
         public double AverageRating { get; set; }
 
         /// <summary>Phase 7: تعداد نظرات تأییدشده.</summary>
+        public int ReviewCount { get; set; }
+
+        // ---------------- Batch 50 (CEO-03): KYC و حساب بانکی (فقط مالک/ادمین) ----------------
+
+        public string KycStatus { get; set; } = null!;
+        public string LegalType { get; set; } = null!;
+        public string? NationalId { get; set; }
+        public string? CompanyId { get; set; }
+        public string? EconomicCode { get; set; }
+        public string? BusinessPhone { get; set; }
+        public DateTime? KycSubmittedAtUtc { get; set; }
+        public DateTime? KycReviewedAtUtc { get; set; }
+        public string? KycReviewNote { get; set; }
+
+        /// <summary>حساب بانکی ثبت‌شده؛ شبا و نام صاحب حساب فقط برای مالک/ادمین است.</summary>
+        public SellerBankAccountDto? BankAccount { get; set; }
+    }
+
+    public class SellerBankAccountDto
+    {
+        public string Sheba { get; set; } = null!;
+        public string HolderName { get; set; } = null!;
+        public bool IsVerified { get; set; }
+        public DateTime? VerifiedAtUtc { get; set; }
+    }
+
+    /// <summary>
+    /// Batch 50: نمای عمومی فروشگاه برای نمایش بدون ورود. شناسهٔ کاربر، مدارک KYC و اطلاعات بانکی
+    /// عمداً وجود ندارند؛ فروشندهٔ غیرتأییدشده یا غیرفعال هم اصلاً نمایش داده نمی‌شود (404).
+    /// </summary>
+    public class SellerPublicDto
+    {
+        public int SellerId { get; set; }
+        public string StoreName { get; set; } = null!;
+        public string? Slug { get; set; }
+        public string? Description { get; set; }
+        public string Status { get; set; } = null!;
+        public bool IsActive { get; set; }
+        public double AverageRating { get; set; }
         public int ReviewCount { get; set; }
     }
 }

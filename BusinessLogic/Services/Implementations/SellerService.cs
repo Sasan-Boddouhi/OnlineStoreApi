@@ -1,4 +1,5 @@
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -8,6 +9,7 @@ using BusinessLogic.DTOs.Listing;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Seller;
 using BusinessLogic.Services.Interfaces;
+using BusinessLogic.Validators.Seller;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -23,17 +25,20 @@ public sealed class SellerService : ISellerService
     private readonly IMapper _mapper;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<SellerService> _logger;
+    private readonly TimeProvider _timeProvider;
 
     public SellerService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ICurrentUserService currentUserService,
-        ILogger<SellerService> logger)
+        ILogger<SellerService> logger,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _currentUserService = currentUserService;
         _logger = logger;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public SellerService(
@@ -101,7 +106,9 @@ public sealed class SellerService : ISellerService
     public async Task<SellerDto?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         var seller = await _unitOfWork.Repository<Seller>()
-            .FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == userId), cancellationToken);
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.UserId == userId)
+                .Include(s => s.BankAccount), cancellationToken);
 
         if (seller is null)
             return null;
@@ -112,7 +119,10 @@ public sealed class SellerService : ISellerService
 
     public async Task<SellerDto> GetByIdAsync(int sellerId, CancellationToken cancellationToken = default)
     {
-        var entity = await _unitOfWork.Repository<Seller>().GetByIdAsync(sellerId, cancellationToken);
+        var entity = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.SellerId == sellerId)
+                .Include(s => s.BankAccount), cancellationToken);
         if (entity == null)
             throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
 
@@ -121,10 +131,27 @@ public sealed class SellerService : ISellerService
         return dto;
     }
 
+    /// <summary>
+    /// Batch 50: نمای عمومی فقط برای فروشندهٔ تأییدشده و فعال. برای بقیه 404 برمی‌گردد تا وجود
+    /// فروشندهٔ در انتظار/تعلیق لو نرود. هیچ شناسهٔ کاربر، مدرک KYC یا دادهٔ بانکی در خروجی نیست.
+    /// </summary>
+    public async Task<SellerPublicDto> GetPublicByIdAsync(int sellerId, CancellationToken cancellationToken = default)
+    {
+        var entity = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.SellerId == sellerId && s.Status == SellerStatus.Approved && s.IsActive),
+                cancellationToken);
+
+        if (entity is null)
+            throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
+
+        return _mapper.Map<SellerPublicDto>(entity);
+    }
+
     public async Task<IReadOnlyList<SellerDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         var rows = await _unitOfWork.Repository<Seller>()
-            .ListAsync(new Spec<Seller>(), cancellationToken);
+            .ListAsync(new Spec<Seller>().Include(s => s.BankAccount), cancellationToken);
 
         // Phase 9 (R33): امتیاز از ستون کش‌شدهٔ Seller خوانده می‌شود؛ کوئری اضافی لازم نیست.
         var dtos = rows.Select(s => _mapper.Map<SellerDto>(s)).ToList();
@@ -158,6 +185,7 @@ public sealed class SellerService : ISellerService
 
         _logger.LogInformation("Seller profile {SellerId} updated", sellerId);
 
+        await LoadBankAccountAsync(entity, cancellationToken);
         return _mapper.Map<SellerDto>(entity);
     }
 
@@ -199,6 +227,7 @@ public sealed class SellerService : ISellerService
 
         _logger.LogInformation("Seller {SellerId} updated to status {Status}", sellerId, entity.Status);
 
+        await LoadBankAccountAsync(entity, cancellationToken);
         return _mapper.Map<SellerDto>(entity);
     }
 
@@ -223,6 +252,169 @@ public sealed class SellerService : ISellerService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Seller {SellerId} deleted", sellerId);
+    }
+
+    // ---------------- Batch 50 (CEO-03): KYC و حساب بانکی ----------------
+
+    /// <summary>
+    /// ارسال مدارک KYC و حساب بانکی توسط فروشنده. فقط در وضعیت‌های NotSubmitted، Rejected و
+    /// ApprovedLegacy (فروشندهٔ قدیمی که باید پیش از تسویه شبا ثبت کند) پذیرفته می‌شود.
+    /// شمارهٔ تلفن با همان نرمال‌ساز مشترک و شبا با رقم کنترل mod-97 بررسی می‌شود.
+    /// </summary>
+    public async Task<SellerDto> SubmitKycAsync(int userId, SubmitSellerKycDto dto, CancellationToken cancellationToken = default)
+    {
+        var seller = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.UserId == userId)
+                .Include(s => s.BankAccount)
+                .AsTracking(), cancellationToken);
+
+        if (seller is null)
+            throw new NotFoundException("برای این کاربر فروشگاهی ثبت نشده است.", "SELLER_NOT_FOUND");
+
+        if (seller.KycStatus == SellerKycStatus.Pending)
+            throw new ConflictException("مدارک احراز هویت شما در حال بررسی است.", "SELLER_KYC_ALREADY_PENDING");
+
+        if (seller.KycStatus is SellerKycStatus.Approved or SellerKycStatus.Suspended)
+            throw new ConflictException("وضعیت احراز هویت این فروشنده اجازهٔ ارسال دوباره نمی‌دهد.", "SELLER_KYC_INVALID_STATE");
+
+        if (!IranianPhoneNumber.TryNormalize(dto.BusinessPhone, out var phone))
+            throw new UnprocessableEntityException(IranianPhoneNumber.ErrorMessage, IranianPhoneNumber.InvalidErrorCode);
+
+        if (!IranianSheba.TryNormalize(dto.Sheba, out var sheba) || !IranianSheba.IsValid(sheba))
+            throw new UnprocessableEntityException("شماره شبا معتبر نیست (IR و ۲۴ رقم با رقم کنترل درست).", "INVALID_SHEBA");
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        seller.LegalType = dto.LegalType;
+        seller.NationalId = string.IsNullOrWhiteSpace(dto.NationalId) ? null : dto.NationalId.Trim();
+        seller.CompanyId = string.IsNullOrWhiteSpace(dto.CompanyId) ? null : dto.CompanyId.Trim();
+        seller.EconomicCode = string.IsNullOrWhiteSpace(dto.EconomicCode) ? null : dto.EconomicCode.Trim();
+        seller.BusinessPhone = phone;
+
+        var holderName = dto.BankAccountHolderName.Trim();
+        if (seller.BankAccount is null)
+        {
+            seller.BankAccount = new SellerBankAccount
+            {
+                SellerId = seller.SellerId,
+                Sheba = sheba,
+                HolderName = holderName
+            };
+            await _unitOfWork.Repository<SellerBankAccount>().AddAsync(seller.BankAccount, cancellationToken);
+        }
+        else
+        {
+            seller.BankAccount.ChangeDetails(sheba, holderName);
+            _unitOfWork.Repository<SellerBankAccount>().Update(seller.BankAccount);
+        }
+
+        seller.KycStatus = SellerKycStatus.Pending;
+        seller.KycSubmittedAtUtc = now;
+        seller.KycReviewedAtUtc = null;
+        seller.KycReviewedByUserId = null;
+        seller.KycReviewNote = null;
+
+        _unitOfWork.Repository<Seller>().Update(seller);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Seller {SellerId} submitted KYC documents", seller.SellerId);
+
+        return _mapper.Map<SellerDto>(seller);
+    }
+
+    /// <summary>
+    /// تأیید KYC توسط ادمین. حساب بانکی الزامی است و همان لحظه وارسی می‌شود؛ فروشگاه Approved و فعال می‌شود.
+    /// </summary>
+    public Task<SellerDto> ApproveKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default)
+        => DecideKycAsync(sellerId, SellerKycStatus.Approved, dto, cancellationToken);
+
+    /// <summary>رد KYC با دلیل الزامی؛ فروشگاه Rejected و پیشنهادهای فعالش غیرفعال می‌شوند.</summary>
+    public Task<SellerDto> RejectKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default)
+        => DecideKycAsync(sellerId, SellerKycStatus.Rejected, dto, cancellationToken);
+
+    /// <summary>تعلیق KYC با دلیل الزامی؛ فروشگاه Suspended و پیشنهادهای فعالش غیرفعال می‌شوند.</summary>
+    public Task<SellerDto> SuspendKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default)
+        => DecideKycAsync(sellerId, SellerKycStatus.Suspended, dto, cancellationToken);
+
+    private async Task<SellerDto> DecideKycAsync(
+        int sellerId,
+        SellerKycStatus decision,
+        SellerKycDecisionDto dto,
+        CancellationToken cancellationToken)
+    {
+        var seller = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.SellerId == sellerId)
+                .Include(s => s.BankAccount)
+                .AsTracking(), cancellationToken);
+
+        if (seller is null)
+            throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
+
+        if (decision == SellerKycStatus.Approved || decision == SellerKycStatus.Rejected)
+        {
+            if (seller.KycStatus != SellerKycStatus.Pending)
+                throw new ConflictException("این فروشنده درخواست KYC در انتظار بررسی ندارد.", "SELLER_KYC_INVALID_STATE");
+        }
+        else if (decision == SellerKycStatus.Suspended &&
+                 seller.KycStatus is not (SellerKycStatus.Pending or SellerKycStatus.Approved or SellerKycStatus.ApprovedLegacy))
+        {
+            throw new ConflictException("وضعیت فعلی اجازهٔ تعلیق ندارد.", "SELLER_KYC_INVALID_STATE");
+        }
+
+        if (decision != SellerKycStatus.Approved && string.IsNullOrWhiteSpace(dto.Reason))
+            throw new UnprocessableEntityException("دلیل رد یا تعلیق الزامی است.", "KYC_REASON_REQUIRED");
+
+        if (decision == SellerKycStatus.Approved)
+        {
+            if (seller.BankAccount is null)
+                throw new ConflictException("برای تأیید KYC، فروشنده باید حساب بانکی ثبت کند.", ErrorCodes.SellerBankAccountRequired.Code);
+
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            seller.BankAccount.Verify(now);
+            _unitOfWork.Repository<SellerBankAccount>().Update(seller.BankAccount);
+
+            seller.KycStatus = SellerKycStatus.Approved;
+            seller.Status = SellerStatus.Approved;
+            seller.IsActive = true;
+        }
+        else
+        {
+            seller.KycStatus = decision;
+            seller.Status = decision == SellerKycStatus.Rejected ? SellerStatus.Rejected : SellerStatus.Suspended;
+            await DeactivateActiveListingsAsync(sellerId, cancellationToken);
+        }
+
+        seller.KycReviewedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        seller.KycReviewedByUserId = _currentUserService?.TryGetCurrentUserId();
+        seller.KycReviewNote = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
+
+        _unitOfWork.Repository<Seller>().Update(seller);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Seller {SellerId} KYC decision {Decision}", sellerId, decision);
+
+        return _mapper.Map<SellerDto>(seller);
+    }
+
+    private async Task DeactivateActiveListingsAsync(int sellerId, CancellationToken cancellationToken)
+    {
+        var activeListings = await _unitOfWork.Repository<SellerProduct>()
+            .ListAsync(new Spec<SellerProduct>()
+                .Where(l => l.SellerId == sellerId && l.Status == SellerProductStatus.Active)
+                .AsTracking(), cancellationToken);
+
+        foreach (var listing in activeListings)
+        {
+            listing.Status = SellerProductStatus.Inactive;
+            _unitOfWork.Repository<SellerProduct>().Update(listing);
+        }
+    }
+
+    private async Task LoadBankAccountAsync(Seller seller, CancellationToken cancellationToken)
+    {
+        seller.BankAccount = await _unitOfWork.Repository<SellerBankAccount>()
+            .FirstOrDefaultAsync(new Spec<SellerBankAccount>().Where(b => b.SellerId == seller.SellerId), cancellationToken);
     }
 
     #endregion

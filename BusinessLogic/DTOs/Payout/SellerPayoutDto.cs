@@ -26,5 +26,9 @@ public class SellerPayoutDto
     public DateTime AvailableAtUtc { get; set; }
 
     public string? Reference { get; set; }
+
+    /// <summary>Batch 50 (CEO-03): شبای مقصدی که مبلغ به آن واریز شد؛ فقط برای Paid مقدار دارد.</summary>
+    public string? DestinationSheba { get; set; }
+
     public DateTime? PaidAt { get; set; }
 }

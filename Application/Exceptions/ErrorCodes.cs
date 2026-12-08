@@ -46,6 +46,9 @@ public static class ErrorCodes
     public static readonly ErrorCodeInfo CurrentPasswordInvalid = new("CURRENT_PASSWORD_INVALID", StatusCodes.Status400BadRequest, "رمز عبور فعلی نادرست است.");
     public static readonly ErrorCodeInfo SessionNotFound = new("SESSION_NOT_FOUND", StatusCodes.Status404NotFound, "نشست یافت نشد.");
 
+    // Batch 50 (CEO-03): تسویه فقط با حساب بانکی وارسی‌شده.
+    public static readonly ErrorCodeInfo SellerBankAccountRequired = new("SELLER_BANK_ACCOUNT_REQUIRED", StatusCodes.Status409Conflict, "حساب بانکی فروشنده ثبت یا تأیید نشده است؛ تسویه ممکن نیست.");
+
     /// <summary>همهٔ ورودی‌های ثبت‌شده؛ منبع تولید <c>openapi/error-codes.json</c>.</summary>
     public static IReadOnlyList<ErrorCodeInfo> All { get; } = new[]
     {
@@ -55,7 +58,8 @@ public static class ErrorCodes
         PayoutOnHold, PayoutNetChanged, UserIsSystem, PlatformWarehouseExists,
         OtpInvalid, OtpExpired, OtpTooManyAttempts, PhoneNotVerified, OtpSendUnavailable,
         QuantityInvalidForUnit,
-        TooManyAttempts, CurrentPasswordInvalid, SessionNotFound
+        TooManyAttempts, CurrentPasswordInvalid, SessionNotFound,
+        SellerBankAccountRequired
     };
 
     /// <summary>کد پیش‌فرض یک وضعیت HTTP برای پاسخ‌های بدون کد صریح (MVC)؛ فقط وضعیت‌هایی که دقیقاً یک ورودی عمومی دارند.</summary>

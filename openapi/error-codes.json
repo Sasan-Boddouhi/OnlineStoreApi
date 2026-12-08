@@ -114,6 +114,12 @@
     "type": "urn:onlinestore:error:route-not-found"
   },
   {
+    "code": "SELLER_BANK_ACCOUNT_REQUIRED",
+    "status": 409,
+    "message": "حساب بانکی فروشنده ثبت یا تأیید نشده است؛ تسویه ممکن نیست.",
+    "type": "urn:onlinestore:error:seller-bank-account-required"
+  },
+  {
     "code": "SESSION_NOT_FOUND",
     "status": 404,
     "message": "نشست یافت نشد.",

@@ -51,6 +51,7 @@ namespace DataLayer.Context
 
         // Marketplace (Phase 2)
         public DbSet<Seller> Seller { get; set; }
+        public DbSet<SellerBankAccount> SellerBankAccount { get; set; }
         public DbSet<SellerProduct> SellerProduct { get; set; }
 
         // Financials & Order Splitting (Phase 3)
@@ -182,6 +183,9 @@ namespace DataLayer.Context
                 .IsUnique()
                 .HasFilter("[Slug] IS NOT NULL");
 
+            // Batch 50 (CEO-03): هر فروشنده حداکثر یک حساب بانکی دارد.
+            modelBuilder.Entity<SellerBankAccount>().HasIndex(b => b.SellerId).IsUnique();
+
             // Phase 6: یک فروشنده یک Listing به‌ازای هر واریانت.
             modelBuilder.Entity<SellerProduct>()
                 .HasIndex(l => new { l.SellerId, l.VariantId })
@@ -306,6 +310,13 @@ namespace DataLayer.Context
                 .WithOne(l => l.Seller)
                 .HasForeignKey(l => l.SellerId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Batch 50 (CEO-03): Seller : SellerBankAccount (1:1) — Restrict: تاریخ مالی نباید حساب را بی‌صدا پاک کند.
+            modelBuilder.Entity<Seller>()
+                .HasOne(s => s.BankAccount)
+                .WithOne(b => b.Seller)
+                .HasForeignKey<SellerBankAccount>(b => b.SellerId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Phase 6 — Product : ProductVariant (1:N)
             modelBuilder.Entity<Product>()

@@ -1724,9 +1724,17 @@ namespace DataLayer.Migrations
                     b.Property<double>("AverageRating")
                         .HasColumnType("float");
 
+                    b.Property<string>("BusinessPhone")
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
+
                     b.Property<decimal?>("CommissionRate")
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("CompanyId")
+                        .HasMaxLength(11)
+                        .HasColumnType("nvarchar(11)");
 
                     b.Property<int?>("CreatedById")
                         .HasColumnType("int");
@@ -1738,14 +1746,41 @@ namespace DataLayer.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
 
+                    b.Property<string>("EconomicCode")
+                        .HasMaxLength(12)
+                        .HasColumnType("nvarchar(12)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<string>("KycReviewNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("KycReviewedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("KycReviewedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("KycStatus")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("KycSubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("LegalType")
+                        .HasColumnType("int");
 
                     b.Property<int?>("ModifiedById")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("ModifiedOn")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
 
                     b.Property<int>("ReviewCount")
                         .HasColumnType("int");
@@ -1778,6 +1813,53 @@ namespace DataLayer.Migrations
                         .IsUnique();
 
                     b.ToTable("Seller");
+                });
+
+            modelBuilder.Entity("Application.Entities.SellerBankAccount", b =>
+                {
+                    b.Property<int>("SellerBankAccountId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SellerBankAccountId"));
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("HolderName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SellerId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Sheba")
+                        .IsRequired()
+                        .HasMaxLength(26)
+                        .HasColumnType("nvarchar(26)");
+
+                    b.Property<DateTime?>("VerifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("SellerBankAccountId");
+
+                    b.HasIndex("SellerId")
+                        .IsUnique();
+
+                    b.ToTable("SellerBankAccount");
                 });
 
             modelBuilder.Entity("Application.Entities.SellerDebt", b =>
@@ -1861,6 +1943,10 @@ namespace DataLayer.Migrations
 
                     b.Property<decimal>("DebtOffsetAmount")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("DestinationSheba")
+                        .HasMaxLength(26)
+                        .HasColumnType("nvarchar(26)");
 
                     b.Property<int?>("ModifiedById")
                         .HasColumnType("int");
@@ -2670,6 +2756,17 @@ namespace DataLayer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Application.Entities.SellerBankAccount", b =>
+                {
+                    b.HasOne("Application.Entities.Seller", "Seller")
+                        .WithOne("BankAccount")
+                        .HasForeignKey("Application.Entities.SellerBankAccount", "SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Seller");
+                });
+
             modelBuilder.Entity("Application.Entities.SellerDebt", b =>
                 {
                     b.HasOne("Application.Entities.Seller", "Seller")
@@ -2901,6 +2998,8 @@ namespace DataLayer.Migrations
 
             modelBuilder.Entity("Application.Entities.Seller", b =>
                 {
+                    b.Navigation("BankAccount");
+
                     b.Navigation("Listings");
 
                     b.Navigation("OrderSellerGroups");

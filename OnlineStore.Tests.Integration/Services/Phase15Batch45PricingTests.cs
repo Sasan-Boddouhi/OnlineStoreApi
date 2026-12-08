@@ -340,6 +340,16 @@ public class Phase15Batch45PricingTests : ControllerIntegrationTestBase
         };
         DbContext.Seller.Add(seller);
         await DbContext.SaveChangesAsync();
+
+        // Batch 50: تسویه فقط با حساب بانکی وارسی‌شده ممکن است؛ این تست‌ها جریان قیمت‌گذاری/تسویه را می‌سنجند.
+        DbContext.SellerBankAccount.Add(new SellerBankAccount
+        {
+            SellerId = seller.SellerId,
+            Sheba = "IR820540102680020817909002",
+            HolderName = seller.StoreName,
+            IsVerified = true
+        });
+        await DbContext.SaveChangesAsync();
         return (seller, sellerUser.UserId);
     }
 

@@ -67,6 +67,19 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
             await db.SaveChangesAsync();
         }
 
+        // Batch 50: تسویه فقط با حساب بانکی وارسی‌شده ممکن است.
+        if (!await db.SellerBankAccount.AnyAsync(b => b.SellerId == seller.SellerId))
+        {
+            db.SellerBankAccount.Add(new SellerBankAccount
+            {
+                SellerId = seller.SellerId,
+                Sheba = "IR820540102680020817909002",
+                HolderName = seller.StoreName,
+                IsVerified = true
+            });
+            await db.SaveChangesAsync();
+        }
+
         var payout = new SellerPayout(
             seller.SellerId,
             null,

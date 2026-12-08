@@ -207,6 +207,11 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["PUT api/v{version:apiVersion}/Roles/{id:int}"] = AdminOnly,
         ["PUT api/v{version:apiVersion}/Sellers/{id:int}"] = Authenticated,
         ["PUT api/v{version:apiVersion}/Sellers/{id:int}/admin"] = AdminOnly,
+        // Batch 50 (CEO-03): فروشنده مدارک KYC می‌فرستد؛ تصمیم تأیید/رد/تعلیق فقط با ادمین است.
+        ["PUT api/v{version:apiVersion}/Sellers/me/kyc"] = Authenticated,
+        ["POST api/v{version:apiVersion}/Sellers/{id:int}/approve"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/Sellers/{id:int}/reject"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/Sellers/{id:int}/suspend"] = AdminOnly,
         ["PUT api/v{version:apiVersion}/Subcategories/{id:int}"] = CanManageCatalog,
         ["PUT api/v{version:apiVersion}/Users/me"] = Authenticated,
         ["PUT api/v{version:apiVersion}/Users/me/addresses/{addressId:int}"] = Authenticated,

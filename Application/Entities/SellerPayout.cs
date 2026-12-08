@@ -60,6 +60,10 @@ namespace Application.Entities
         [MaxLength(100)]
         public string? Reference { get; set; }
 
+        /// <summary>Batch 50 (CEO-03): شبای مقصدی که مبلغ به آن واریز شد؛ هنگام پرداخت از حساب وارسی‌شدهٔ فروشنده ثبت می‌شود.</summary>
+        [MaxLength(26)]
+        public string? DestinationSheba { get; private set; }
+
         public DateTime? PaidAt { get; private set; }
 
         [Timestamp]
@@ -110,8 +114,9 @@ namespace Application.Entities
         /// <summary>
         /// Batch 44: ثبت پرداخت. <paramref name="debtOffsetAmount"/> بخشی از مبلغ است که بابت بدهی فروشنده کسر شد
         /// (۰ تا <see cref="Amount"/>)؛ <see cref="NetAmount"/> مبلغ واریزی است.
+        /// Batch 50: <paramref name="destinationSheba"/> شبای وارسی‌شدهٔ مقصد است و در تسویه ثبت می‌شود.
         /// </summary>
-        public void MarkPaid(string? reference, decimal debtOffsetAmount, DateTime paidAtUtc)
+        public void MarkPaid(string? reference, decimal debtOffsetAmount, DateTime paidAtUtc, string? destinationSheba = null)
         {
             if (Status != PayoutStatus.Pending)
                 throw new BusinessRuleViolationException("Only pending payouts can be marked as paid.", "PAYOUT_INVALID_STATE");
@@ -127,6 +132,7 @@ namespace Application.Entities
             Reference = reference;
             DebtOffsetAmount = debtOffsetAmount;
             NetAmount = Amount - debtOffsetAmount;
+            DestinationSheba = destinationSheba;
         }
 
         public void Cancel()
