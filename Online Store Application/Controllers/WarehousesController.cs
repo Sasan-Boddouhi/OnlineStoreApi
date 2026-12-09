@@ -42,20 +42,8 @@ public class WarehousesController : ControllerBase
         return _currentUserService.GetCurrentUserId();
     }
 
-    private bool IsAdmin()
-    {
-        if (User.Identity?.IsAuthenticated == true)
-        {
-            return User.IsInRole(RoleConstants.Admin) || User.IsInRole(RoleConstants.SuperAdmin) ||
-                   User.Claims.Any(c => (c.Type == ClaimTypes.Role || c.Type == "role") &&
-                                        (string.Equals(c.Value, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) ||
-                                         string.Equals(c.Value, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        var role = _currentUserService.GetCurrentUserRole();
-        return string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
-    }
+    private Task<bool> IsAdminAsync(CancellationToken cancellationToken)
+        => _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
     /// <summary>دریافت فهرست انبارها.</summary>
     [HttpGet]
@@ -63,7 +51,7 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetAll([FromQuery] int? sellerId, CancellationToken cancellationToken = default)
     {
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var userId = GetCurrentUserId();
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
@@ -90,7 +78,7 @@ public class WarehousesController : ControllerBase
         var warehouse = await _warehouseService.GetByIdAsync(id, cancellationToken);
         if (warehouse == null) return NotFound();
 
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var userId = GetCurrentUserId();
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
@@ -113,7 +101,7 @@ public class WarehousesController : ControllerBase
 
         var userId = GetCurrentUserId();
 
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
             if (seller == null)

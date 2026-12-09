@@ -297,9 +297,8 @@ public sealed class InventoryService : IInventoryService
             return;
         }
 
-        var role = _currentUser.GetCurrentUserRole();
-
-        if (role is RoleConstants.SuperAdmin or RoleConstants.Admin or RoleConstants.Manager)
+        // Batch 57 (F-21): دسترسی مدیریتی با مجوز seller.manage، نه نام نقش.
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
             return;
 
         throw new ForbiddenException(

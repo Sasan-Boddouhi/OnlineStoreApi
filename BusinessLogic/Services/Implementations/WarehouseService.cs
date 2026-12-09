@@ -38,7 +38,7 @@ public sealed class WarehouseService : IWarehouseService
 
         // Batch 49 (F-29): فروشنده فقط آدرس خودش را به انبار وصل می‌کند؛
         // وگرنه آدرس کاربر دیگر به انبار او قفل می‌شد (FK از نوع Restrict) و قابل حذف نبود.
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
             EnsureAddressOwnedBy(address, currentUserId);
 
         var entity = _mapper.Map<Warehouse>(dto);
@@ -115,7 +115,7 @@ public sealed class WarehouseService : IWarehouseService
         if (entity == null)
             return null;
 
-        var isAdmin = IsAdmin();
+        var isAdmin = await IsAdminAsync(cancellationToken);
 
         if (!isAdmin)
         {
@@ -166,7 +166,7 @@ public sealed class WarehouseService : IWarehouseService
         if (entity == null)
             return false;
 
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var seller = await _unitOfWork.Repository<Seller>()
                 .FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == currentUserId), cancellationToken);
@@ -204,13 +204,9 @@ public sealed class WarehouseService : IWarehouseService
                 ErrorCodes.PlatformWarehouseExists.Code);
     }
 
-    /// <summary>مدیر یا مدیر ارشد، همان قاعده‌ای که ویرایش و حذف انبار از قبل داشتند.</summary>
-    private bool IsAdmin()
-    {
-        var role = _currentUserService.GetCurrentUserRole();
-        return string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
-    }
+    /// <summary>Batch 57 (F-21): دسترسی مدیریتی با مجوز seller.manage، نه نام نقش.</summary>
+    private Task<bool> IsAdminAsync(CancellationToken cancellationToken)
+        => _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
     /// <summary>Batch 49 (F-29): آدرس انبار باید متعلق به کاربر فراخواننده باشد.</summary>
     private static void EnsureAddressOwnedBy(Address address, int userId)

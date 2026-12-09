@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Application.Common.Constants;
 using Application.Exceptions;
 using Application.Interfaces;
 using Asp.Versioning;
@@ -90,7 +91,7 @@ public class ListingsController : ControllerBase
         [FromBody] CreateSellerProductDto dto,
         CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+        if (!await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
         {
             var sellerId = await GetCurrentSellerIdAsync(cancellationToken);
             dto.SellerId = sellerId;

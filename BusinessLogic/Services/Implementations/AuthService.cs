@@ -757,6 +757,7 @@ public sealed class AuthService : IAuthService
     private async Task<string> GenerateAccessTokenAsync(User user, Guid sessionId, CancellationToken ct)
     {
         var roles = await GetRoleCodesAsync(user.UserId, ct);
+        var permissions = await GetPermissionCodesAsync(roles, ct);
 
         // Batch 56 (SEC-13): payload توکن حداقلی است — فقط شناسهٔ کاربر، نشست، نقش‌ها و SecurityStamp.
         // نام و شمارهٔ موبایل عمداً در توکن نیستند؛ کلاینت آن‌ها را از auth/me می‌خواند.
@@ -770,7 +771,31 @@ public sealed class AuthService : IAuthService
         foreach (var role in roles)
             claims.Add(new Claim(ClaimTypes.Role, role));
 
+        // Batch 57: مجوزهای مؤثر برای بررسی‌های سریع در سرویس‌ها؛ تصمیم‌های endpoint از دیتابیس می‌آید.
+        foreach (var permission in permissions)
+            claims.Add(new Claim("Permission", permission));
+
         return _jwtTokenService.GenerateToken(claims);
+    }
+
+    /// <summary>Batch 57: نقش‌ها و مجوزهای مؤثر کاربر برای <c>auth/me</c>.</summary>
+    public async Task<BusinessLogic.DTOs.User.UserProfileDto?> GetProfileAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        var user = await _unitOfWork.Repository<User>().GetByIdAsync(userId, cancellationToken);
+        if (user is null || !user.CanSignIn)
+            return null;
+
+        var roles = await GetRoleCodesAsync(userId, cancellationToken);
+        var permissions = await GetPermissionCodesAsync(roles, cancellationToken);
+
+        return new BusinessLogic.DTOs.User.UserProfileDto
+        {
+            UserId = user.UserId,
+            FullName = user.FullName,
+            PhoneNumber = user.PhoneNumber,
+            Roles = roles,
+            Permissions = permissions
+        };
     }
 
     private async Task<IReadOnlyList<string>> GetRoleCodesAsync(int userId, CancellationToken ct)
@@ -792,21 +817,38 @@ public sealed class AuthService : IAuthService
         if (codes.Count == 0)
             return new[] { DefaultCustomerRole };
 
-        // ترتیب عمدی: Admin/Manager اول می‌آیند تا EnsureAdmin (چک رشته‌ای قدیمی)
-        // برای کاربران چند-نقشی بی‌صدا نشکند (سازگاری D7).
+        // Batch 57: ترتیب نقش‌ها دیگر معنایی ندارد؛ «hack» رتبه‌بندی نقش (Admin اول) حذف شد.
         return codes
-            .OrderBy(RoleSortRank)
-            .ThenBy(code => code, StringComparer.OrdinalIgnoreCase)
+            .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
-    private static int RoleSortRank(string code) => code switch
+    /// <summary>Batch 57: مجوزهای مؤثر نقش‌های فعال کاربر (کدهای Permission).</summary>
+    private async Task<IReadOnlyList<string>> GetPermissionCodesAsync(IReadOnlyList<string> roles, CancellationToken ct)
     {
-        "Admin" => 0,
-        "Manager" => 1,
-        "SuperAdmin" => 2,
-        _ => 3
-    };
+        if (roles.Count == 0)
+            return Array.Empty<string>();
+
+        // تست‌های واحد AuthService فقط مخزن‌های موردنیاز را mock می‌کنند؛ نبودِ مخزن یعنی بدون مجوز.
+        var repository = _unitOfWork.Repository<RolePermission>();
+        if (repository is null)
+            return Array.Empty<string>();
+
+        var rolePermissions = await repository
+            .ListAsync(
+                new Spec<RolePermission>()
+                    .Where(rp => roles.Contains(rp.Role.Code))
+                    .Include(rp => rp.Role)
+                    .Include(rp => rp.Permission),
+                ct);
+
+        return rolePermissions
+            .Where(rp => rp.Role.IsActive && rp.Permission != null && !string.IsNullOrWhiteSpace(rp.Permission.Code))
+            .Select(rp => rp.Permission.Code)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(code => code, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
 
     private async Task<string> CreateRefreshTokenAsync(UserSession session, CancellationToken ct)
     {

@@ -289,10 +289,8 @@ public sealed class PaymentService : IPaymentService
     {
         var payment = await GetByAuthorityAsync(authority, cancellationToken);
 
-        // M7.10 — بررسی مالکیت کاربر روی سفارش جهت جلوگیری از IDOR
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        // Batch 57 (F-21): دسترسی مدیریتی به پرداخت با مجوز finance.read، نه نام نقش.
+        var isAdmin = _currentUser.HasPermission(PermissionCodes.FinanceRead);
         var ownerVerified = false;
 
         if (!isAdmin)
@@ -703,9 +701,8 @@ public sealed class PaymentService : IPaymentService
     /// </summary>
     private async Task EnsureOrderBelongsToCurrentUserAsync(Order order, CancellationToken cancellationToken)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        if (string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+        // Batch 57 (F-21): خواندن سفارش با مجوز finance.read (مدیر مالی) یا مالکیت.
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.FinanceRead, cancellationToken))
             return;
 
         var userId = _currentUser.TryGetCurrentUserId();
@@ -1457,11 +1454,7 @@ public sealed class PaymentService : IPaymentService
     }
 
     private bool IsAdminCaller()
-    {
-        var role = _currentUser.GetCurrentUserRole();
-        return string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
-    }
+        => _currentUser.HasPermission(PermissionCodes.FinanceRead);
 
     // ==================== Batch 43 (FIN-05) — تطبیق پرداخت با درگاه ====================
     //

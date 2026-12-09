@@ -40393,26 +40393,38 @@
       "UserProfileDto": {
         "required": [
           "fullName",
+          "permissions",
           "phoneNumber",
-          "role",
+          "roles",
           "userId"
         ],
         "type": "object",
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "integer",
+            "format": "int32"
           },
           "fullName": {
             "type": "string"
           },
-          "role": {
-            "type": "string"
-          },
           "phoneNumber": {
             "type": "string"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
-        "additionalProperties": false
+        "additionalProperties": false,
+        "description": "Batch 57 (F-21): نمای «من» برای کلاینت؛ نقش‌ها و مجوزهای مؤثر را هم می‌دهد تا فرانت مناطق مدیریتی را\nبر اساس مجوز نشان/پنهان کند (نه بر اساس نام نقش)."
       },
       "UserType": {
         "enum": [

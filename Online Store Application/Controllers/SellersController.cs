@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Exceptions;
 using Application.Interfaces;
 using Asp.Versioning;
@@ -37,7 +38,7 @@ public class SellersController : ControllerBase
         [FromBody] CreateSellerDto dto,
         CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+        if (!await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
         {
             var userId = _currentUserService.GetCurrentUserId();
             dto.UserId = userId;
@@ -162,7 +163,7 @@ public class SellersController : ControllerBase
         [FromBody] UpdateSellerProfileDto dto,
         CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+        if (!await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
         {
             var userId = _currentUserService.GetCurrentUserId();
             var seller = await _sellerService.GetByIdAsync(id, cancellationToken);

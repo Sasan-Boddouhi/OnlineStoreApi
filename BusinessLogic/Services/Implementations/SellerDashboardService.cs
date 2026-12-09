@@ -268,10 +268,8 @@ public sealed class SellerDashboardService : ISellerDashboardService
     /// </summary>
     private async Task EnsureCanAccessAsync(int sellerId, CancellationToken cancellationToken)
     {
-        var role = _currentUser.GetCurrentUserRole();
-
-        if (string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+        // Batch 57 (F-21): دسترسی به داشبورد/عملیات هر فروشنده با مجوز seller.manage، نه نام نقش.
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
             return;
 
         var userId = _currentUser.TryGetCurrentUserId();
@@ -291,9 +289,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         int orderId,
         CancellationToken cancellationToken = default)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
         var userId = _currentUser.TryGetCurrentUserId();
         if (userId is null)
@@ -359,9 +355,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         ShipSellerGroupRequest request,
         CancellationToken cancellationToken = default)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
         var userId = _currentUser.TryGetCurrentUserId();
         if (userId is null)
@@ -448,9 +442,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         int groupId,
         CancellationToken cancellationToken = default)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
         var userId = _currentUser.TryGetCurrentUserId();
         if (userId is null)

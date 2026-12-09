@@ -428,9 +428,8 @@ public sealed class SellerService : ISellerService
 
         if (_currentUserService != null)
         {
-            var role = _currentUserService.GetCurrentUserRole();
-            var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) ||
-                          string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+            // Batch 57 (F-21): مدیریت فروشندگان با مجوز seller.manage، نه نام نقش.
+            var isAdmin = await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
             var userId = _currentUserService.TryGetCurrentUserId();
             if (!isAdmin)

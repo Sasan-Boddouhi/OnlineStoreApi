@@ -829,3 +829,22 @@ Any future authentication change should update this document as part of the same
   The gateway callback URL is selected from `PaymentGatewaySettings:ReturnTargets:<target>`; `web` falls
   back to `PaymentGatewaySettings:CallbackUrl`. An unknown target, or a target with no configured URL,
   answers `422`. Clients never send arbitrary return URLs.
+
+## 35. Batch 57 — One authorization model
+
+- Every access decision is made from the `Permission` rows of the caller's active roles
+  (`Role` → `RolePermission` → `Permission`), never from a role's name. `admin.full` is the
+  full-access permission: a role holding it passes every permission check. A role that is only
+  *named* like an admin role grants nothing without permission rows.
+- Endpoint policies: `AdminOnly` (`admin.full`), `CanManageCatalog` (`catalog.products.write`),
+  and — added in this batch — `OrdersRead` (`orders.read`), `FinanceRead` (`finance.read`),
+  `SellerManage` (`seller.manage`), `UsersManage` (`users.manage`).
+- Service-level ownership/admin shortcuts use the same permissions through
+  `ICurrentUserService.HasPermissionAsync` (database-backed, so revoking a permission takes effect
+  immediately). Access tokens also carry the effective permission codes so synchronous paths
+  (e.g. masking gateway fee/card details in a DTO) can use `HasPermission`; endpoints still
+  validate against the database.
+- `GET auth/me` returns `userId` (number), `fullName`, `phoneNumber`, `roles[]` and
+  `permissions[]` (effective codes, sorted). Clients should render admin/seller areas from
+  `permissions`, not from role names.
+- Role ordering no longer has a hidden Admin-first rank; role codes are sorted alphabetically.

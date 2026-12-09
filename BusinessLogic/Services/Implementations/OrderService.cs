@@ -138,9 +138,8 @@ public sealed class OrderService : IOrderService
     /// </summary>
     private async Task<(Order Order, bool IsAdmin)> GetCancellableOrderAsync(int orderId, CancellationToken cancellationToken)
     {
-        var role = _currentUserService.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        // Batch 57 (F-21): تصمیم با مجوز orders.read است، نه نام نقش.
+        var isAdmin = await _currentUserService.HasPermissionAsync(PermissionCodes.OrdersRead, cancellationToken);
 
         if (!isAdmin)
             return (await GetOwnedOrderAsync(orderId, cancellationToken, includeItems: true), false);
@@ -590,9 +589,8 @@ public sealed class OrderService : IOrderService
             userId,
             orderId);
 
-        var role = _currentUserService.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        // Batch 57 (F-21): خواندن هر سفارش با مجوز orders.read، نه با نام نقش.
+        var isAdmin = await _currentUserService.HasPermissionAsync(PermissionCodes.OrdersRead, cancellationToken);
 
         Spec<Order> spec;
         if (isAdmin)

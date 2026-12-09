@@ -106,9 +106,8 @@ namespace BusinessLogic.Services.Implementations
 
         private async Task EnsureCanAccessAsync(Invoice invoice, CancellationToken cancellationToken)
         {
-            var role = _currentUser.GetCurrentUserRole();
-            if (string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+            // Batch 57 (F-21): دسترسی مالی با مجوز finance.read، نه نام نقش.
+            if (await _currentUser.HasPermissionAsync(PermissionCodes.FinanceRead, cancellationToken))
                 return;
 
             var userId = _currentUser.TryGetCurrentUserId();

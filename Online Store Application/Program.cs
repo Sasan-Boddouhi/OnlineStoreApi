@@ -371,6 +371,19 @@ builder.Services.AddAuthorization(options =>
 
     options.AddPolicy("CanManageCatalog", policy =>
         policy.AddRequirements(new PermissionRequirement(Permissions.CatalogProductsWrite)));
+
+    // Batch 57 (F-21): یک مدل مجوز؛ این Policyها نام نقش را نمی‌بینند.
+    options.AddPolicy("OrdersRead", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.OrdersRead)));
+
+    options.AddPolicy("FinanceRead", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.FinanceRead)));
+
+    options.AddPolicy("SellerManage", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.SellerManage)));
+
+    options.AddPolicy("UsersManage", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.UsersManage)));
 });
 
 var corsOrigins = builder.Configuration.GetSection("CorsOrigins").Get<string[]>()

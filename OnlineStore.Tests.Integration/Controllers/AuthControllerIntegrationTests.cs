@@ -145,10 +145,13 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var content = await response.Content.ReadAsStringAsync();
+        // Batch 57: auth/me shape is userId (number), fullName, phoneNumber, roles[] and permissions[].
         content.Should().Contain("\"userId\"");
         content.Should().Contain("\"fullName\"");
-        content.Should().Contain("\"role\"");
+        content.Should().Contain("\"roles\"");
+        content.Should().Contain("\"permissions\"");
         content.Should().Contain("\"phoneNumber\"");
+        content.Should().Contain("admin.full");
     }
 
     [Fact]

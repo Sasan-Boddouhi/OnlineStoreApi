@@ -112,15 +112,14 @@ namespace WebApi.Controllers
         [HttpGet("me")]
         [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public IActionResult Me()
+        public async Task<IActionResult> Me(CancellationToken cancellationToken)
         {
-            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-            var fullName = User.FindFirstValue("FullName") ?? string.Empty;
-            var role = User.FindFirstValue(ClaimTypes.Role) ?? "Customer";
-            var phone = User.FindFirstValue("PhoneNumber") ?? string.Empty;
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userId, out var parsedUserId))
+                return Unauthorized();
 
-            var profile = new UserProfileDto(userId, fullName, role, phone);
-            return Ok(profile);
+            var profile = await _authService.GetProfileAsync(parsedUserId, cancellationToken);
+            return profile is null ? Unauthorized() : Ok(profile);
         }
 
         /// <summary>تازه‌سازی توکن احراز هویت با استفاده از RefreshToken.</summary>

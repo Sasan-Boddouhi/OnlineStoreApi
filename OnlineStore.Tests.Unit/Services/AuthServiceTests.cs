@@ -191,7 +191,7 @@ public class AuthServiceTests
     // RBAC - MULTI ROLE CLAIMS (Phase 1)
     // ---------------------------------------------------------------
     [Fact]
-    public async Task RegisterAsync_UserHasMultipleRoles_EmitsOneRoleClaimPerRole_AdminFirst()
+    public async Task RegisterAsync_UserHasMultipleRoles_EmitsOneRoleClaimPerRole_WithoutRoleRanking()
     {
         var dto = new RegisterDto
         {
@@ -214,7 +214,7 @@ public class AuthServiceTests
             .ReturnsAsync(new List<UserRole>
             {
                 new() { UserId = 1, Role = new Role { Code = "Seller", DisplayName = "Seller" } },
-                new() { UserId = 1, Role = new Role { Code = "Admin", DisplayName = "Admin" } }
+                new() { UserId = 1, Role = new Role { Code = "Manager", DisplayName = "Manager" } }
             });
 
         List<Claim>? captured = null;
@@ -227,8 +227,9 @@ public class AuthServiceTests
         captured.Should().NotBeNull();
         var roleClaims = captured!.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
 
-        roleClaims.Should().BeEquivalentTo(new[] { "Admin", "Seller" });
-        roleClaims[0].Should().Be("Admin", "ترتیب سازگار با EnsureAdmin: Admin/Manager اول");
+        roleClaims.Should().BeEquivalentTo(new[] { "Manager", "Seller" });
+        roleClaims[0].Should().Be("Manager",
+            "Batch 57: نقش‌ها الفبایی‌اند؛ رتبه‌بندی قدیمی Admin/Manager/... حذف شد");
     }
 
     [Fact]

@@ -38,11 +38,13 @@ public sealed class PermissionHandler : AuthorizationHandler<PermissionRequireme
         if (roleCodes.Length == 0)
             return;
 
+        // Batch 57: admin.full کل دسترسی‌ها را می‌دهد؛ بقیه فقط مجوز دقیق خودشان را.
         var granted = await _dbContext.RolePermission
             .AsNoTracking()
             .AnyAsync(rp => roleCodes.Contains(rp.Role.Code)
                             && rp.Role.IsActive
-                            && rp.Permission.Code == requirement.Permission);
+                            && (rp.Permission.Code == requirement.Permission
+                                || rp.Permission.Code == Permissions.AdminFull));
 
         if (granted)
             context.Succeed(requirement);

@@ -14,6 +14,9 @@ namespace BusinessLogic.Services.Interfaces
         Task<AuthResultDto> RegisterAsync(RegisterDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
         Task<AuthResultDto?> LoginAsync(LoginDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
         Task<AuthResultDto?> RefreshTokenAsync(string refreshToken, string? deviceId = null, CancellationToken cancellationToken = default);
+
+        /// <summary>Batch 57: پروفایل «من» همراه نقش‌ها و مجوزهای مؤثر (از دیتابیس، نه claimهای قدیمی).</summary>
+        Task<BusinessLogic.DTOs.User.UserProfileDto?> GetProfileAsync(int userId, CancellationToken cancellationToken = default);
         Task LogoutSessionAsync(Guid sessionId, CancellationToken cancellationToken = default);
         Task LogoutAllAsync(int userId, CancellationToken cancellationToken = default);
 
