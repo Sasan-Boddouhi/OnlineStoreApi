@@ -39,23 +39,23 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
             BusinessPhone = "+98 912 123 4567",
             Sheba = ValidSheba.ToLowerInvariant(),
             BankAccountHolderName = "Sasan Boddouhi"
-        });
+        }, TestJson.Options);
 
         submit.StatusCode.Should().Be(HttpStatusCode.OK);
-        var pending = await submit.Content.ReadFromJsonAsync<SellerDto>();
-        pending!.KycStatus.Should().Be(nameof(SellerKycStatus.Pending));
+        var pending = await submit.Content.ReadFromJsonAsync<SellerDto>(TestJson.Options);
+        pending!.KycStatus.Should().Be(SellerKycStatus.Pending);
         pending.BankAccount!.IsVerified.Should().BeFalse();
         pending.BusinessPhone.Should().Be("09121234567", "همان نرمال‌ساز مشترک شماره");
 
         var adminToken = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var approve = await Client.PostAsJsonAsync(
-            $"/api/v1/sellers/{sellerId}/approve", new SellerKycDecisionDto { Reason = "مدارک کامل بود" });
+            $"/api/v1/sellers/{sellerId}/approve", new SellerKycDecisionDto { Reason = "مدارک کامل بود" }, TestJson.Options);
 
         approve.StatusCode.Should().Be(HttpStatusCode.OK);
-        var approved = await approve.Content.ReadFromJsonAsync<SellerDto>();
-        approved!.KycStatus.Should().Be(nameof(SellerKycStatus.Approved));
-        approved.Status.Should().Be(nameof(SellerStatus.Approved));
+        var approved = await approve.Content.ReadFromJsonAsync<SellerDto>(TestJson.Options);
+        approved!.KycStatus.Should().Be(SellerKycStatus.Approved);
+        approved.Status.Should().Be(SellerStatus.Approved);
         approved.BankAccount!.IsVerified.Should().BeTrue();
         approved.BankAccount.VerifiedAtUtc.Should().NotBeNull();
         approved.KycReviewedAtUtc.Should().NotBeNull();
@@ -69,7 +69,7 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
 
         var invalidSheba = ValidKyc();
         invalidSheba.Sheba = "IR120570028180010854800014";
-        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", invalidSheba);
+        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", invalidSheba, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
@@ -82,7 +82,7 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
 
         var invalidNationalId = ValidKyc();
         invalidNationalId.NationalId = "1234567890";
-        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", invalidNationalId);
+        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", invalidNationalId, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
@@ -96,7 +96,7 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
         var companyWithoutId = ValidKyc();
         companyWithoutId.LegalType = SellerLegalType.Company;
         companyWithoutId.CompanyId = null;
-        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", companyWithoutId);
+        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", companyWithoutId, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
@@ -106,20 +106,20 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
     {
         var (token, sellerId) = await CreateSellerForCurrentUserAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        (await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", ValidKyc())).StatusCode.Should().Be(HttpStatusCode.OK);
+        (await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", ValidKyc(), TestJson.Options)).StatusCode.Should().Be(HttpStatusCode.OK);
 
         var adminToken = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
-        var withoutReason = await Client.PostAsJsonAsync($"/api/v1/sellers/{sellerId}/reject", new SellerKycDecisionDto());
+        var withoutReason = await Client.PostAsJsonAsync($"/api/v1/sellers/{sellerId}/reject", new SellerKycDecisionDto(), TestJson.Options);
         withoutReason.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
 
         var reject = await Client.PostAsJsonAsync(
-            $"/api/v1/sellers/{sellerId}/reject", new SellerKycDecisionDto { Reason = "تصویر مدارک ناخوانا بود" });
+            $"/api/v1/sellers/{sellerId}/reject", new SellerKycDecisionDto { Reason = "تصویر مدارک ناخوانا بود" }, TestJson.Options);
         reject.StatusCode.Should().Be(HttpStatusCode.OK);
-        var dto = await reject.Content.ReadFromJsonAsync<SellerDto>();
-        dto!.KycStatus.Should().Be(nameof(SellerKycStatus.Rejected));
-        dto.Status.Should().Be(nameof(SellerStatus.Rejected));
+        var dto = await reject.Content.ReadFromJsonAsync<SellerDto>(TestJson.Options);
+        dto!.KycStatus.Should().Be(SellerKycStatus.Rejected);
+        dto.Status.Should().Be(SellerStatus.Rejected);
     }
 
     [Fact]
@@ -135,7 +135,7 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
         var adminToken = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var response = await Client.PostAsJsonAsync(
-            $"/api/v1/sellers/{sellerId}/approve", new SellerKycDecisionDto());
+            $"/api/v1/sellers/{sellerId}/approve", new SellerKycDecisionDto(), TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync()).Should().Contain("SELLER_BANK_ACCOUNT_REQUIRED");
@@ -149,7 +149,7 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
         var response = await Client.PostAsJsonAsync(
-            $"/api/v1/seller-payouts/{payoutId}/pay", new MarkPayoutPaidRequest { Reference = "BANK-NO-IBAN" });
+            $"/api/v1/seller-payouts/{payoutId}/pay", new MarkPayoutPaidRequest { Reference = "BANK-NO-IBAN" }, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
         (await response.Content.ReadAsStringAsync()).Should().Contain("SELLER_BANK_ACCOUNT_REQUIRED");
@@ -167,12 +167,12 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
 
         var response = await Client.PostAsJsonAsync(
-            $"/api/v1/seller-payouts/{payoutId}/pay", new MarkPayoutPaidRequest { Reference = "BANK-OK" });
+            $"/api/v1/seller-payouts/{payoutId}/pay", new MarkPayoutPaidRequest { Reference = "BANK-OK" }, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var dto = await response.Content.ReadFromJsonAsync<SellerPayoutDto>();
+        var dto = await response.Content.ReadFromJsonAsync<SellerPayoutDto>(TestJson.Options);
         dto!.DestinationSheba.Should().Be(ValidSheba);
-        dto.Status.Should().Be(nameof(PayoutStatus.Paid));
+        dto.Status.Should().Be(PayoutStatus.Paid);
     }
 
     [Fact]
@@ -221,10 +221,10 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
         await db.SaveChangesAsync();
 
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", ValidKyc());
+        var response = await Client.PutAsJsonAsync("/api/v1/sellers/me/kyc", ValidKyc(), TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        (await response.Content.ReadFromJsonAsync<SellerDto>())!.KycStatus.Should().Be(nameof(SellerKycStatus.Pending));
+        (await response.Content.ReadFromJsonAsync<SellerDto>(TestJson.Options))!.KycStatus.Should().Be(SellerKycStatus.Pending);
     }
 
     // ==================== helpers ====================
@@ -251,16 +251,16 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         });
         register.EnsureSuccessStatusCode();
-        var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>();
+        var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
         var created = await Client.PostAsJsonAsync("/api/v1/sellers", new CreateSellerDto
         {
             StoreName = ($"KycStore-{Guid.NewGuid():N}")[..30],
             Slug = ($"kyc-{Guid.NewGuid():N}")[..20]
-        });
+        }, TestJson.Options);
         created.StatusCode.Should().Be(HttpStatusCode.Created);
-        var seller = await created.Content.ReadFromJsonAsync<SellerDto>();
+        var seller = await created.Content.ReadFromJsonAsync<SellerDto>(TestJson.Options);
 
         return (auth.AccessToken, seller!.SellerId);
     }

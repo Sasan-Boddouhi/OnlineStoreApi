@@ -30,7 +30,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -268,7 +268,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/reviews/product/{review.ProductId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>();
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.PageNumber.Should().Be(1);
         page.PageSize.Should().Be(20);
@@ -285,7 +285,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/reviews/seller/{review.SellerId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>();
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.Items.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
     }
@@ -300,7 +300,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/reviews/product/pending");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>();
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.Items.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
     }
@@ -315,7 +315,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/reviews/seller/pending");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>();
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.Items.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
     }

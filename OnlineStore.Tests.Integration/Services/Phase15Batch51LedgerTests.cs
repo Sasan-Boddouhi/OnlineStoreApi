@@ -139,14 +139,14 @@ public class Phase15Batch51LedgerTests : ControllerIntegrationTestBase
 
         var ledgerResponse = await Client.GetAsync($"/api/v1/finance/ledger?orderId={seeded.OrderId}&pageSize=10");
         ledgerResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var ledger = await ledgerResponse.Content.ReadFromJsonAsync<PagedResult<LedgerTransactionDto>>();
+        var ledger = await ledgerResponse.Content.ReadFromJsonAsync<PagedResult<LedgerTransactionDto>>(TestJson.Options);
         ledger!.Items.Should().NotBeEmpty();
         ledger.Items.Should().OnlyContain(t => t.OrderId == seeded.OrderId);
         ledger.Items.SelectMany(t => t.Lines).Should().NotBeEmpty();
 
         var trialResponse = await Client.GetAsync("/api/v1/finance/trial-balance");
         trialResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var trial = await trialResponse.Content.ReadFromJsonAsync<TrialBalanceDto>();
+        var trial = await trialResponse.Content.ReadFromJsonAsync<TrialBalanceDto>(TestJson.Options);
         trial!.TotalDebit.Should().Be(trial.TotalCredit);
 
         var (customerToken, _) = await CreateCustomerAsync();
@@ -220,7 +220,7 @@ public class Phase15Batch51LedgerTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         });
         response.EnsureSuccessStatusCode();
-        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var user = await DbContext.User.AsNoTracking().SingleAsync(u => u.PhoneNumber == phone);
         return (auth!.AccessToken, user.UserId);
     }

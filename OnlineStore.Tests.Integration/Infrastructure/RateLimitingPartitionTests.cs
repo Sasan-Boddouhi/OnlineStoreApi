@@ -244,7 +244,7 @@ public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>
         }, request => request.Headers.Add(RateLimitingTestFactory.PeerIpHeader, peerIp));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var auth = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var auth = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         return auth!.AccessToken;
     }
 
@@ -256,7 +256,7 @@ public class RateLimitingPartitionTests : IClassFixture<RateLimitingTestFactory>
         string? bearer = null,
         string? userAgent = null)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body) };
+        var request = new HttpRequestMessage(HttpMethod.Post, url) { Content = JsonContent.Create(body, options: TestJson.Options) };
         request.Headers.Add(RateLimitingTestFactory.PeerIpHeader, peerIp);
 
         if (forwardedFor != null)

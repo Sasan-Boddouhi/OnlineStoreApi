@@ -251,7 +251,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             CommissionRate = 8m
         });
 
-        adminUpdated.Status.Should().Be(SellerStatus.Approved.ToString());
+        adminUpdated.Status.Should().Be(SellerStatus.Approved);
         reloaded = await DbContext.Seller.FirstAsync(s => s.SellerId == seller.SellerId);
         reloaded.Status.Should().Be(SellerStatus.Approved);
         reloaded.CommissionRate.Should().Be(8m);
@@ -392,7 +392,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
 
         // Seller A delivers independently!
         var deliveredGroupA = await DashboardService.DeliverSellerGroupAsync(order.OrderId, groupA.OrderSellerGroupId);
-        deliveredGroupA.GroupStatus.Should().Be(SellerGroupStatus.Delivered.ToString());
+        deliveredGroupA.GroupStatus.Should().Be(SellerGroupStatus.Delivered);
 
         // Payout for Seller A is created immediately!
         var payoutA = await DbContext.SellerPayout

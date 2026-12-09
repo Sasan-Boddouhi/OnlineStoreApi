@@ -31,7 +31,7 @@ public class SellerDashboardControllerIntegrationTests : ControllerIntegrationTe
         var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 

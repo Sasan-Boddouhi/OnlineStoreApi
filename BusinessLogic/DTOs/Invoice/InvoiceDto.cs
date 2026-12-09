@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Application.Entities;
 
 namespace BusinessLogic.DTOs.Invoice
 {
@@ -15,7 +11,7 @@ namespace BusinessLogic.DTOs.Invoice
         public decimal TaxAmount { get; set; }
         public decimal DiscountAmount { get; set; }
         public decimal TotalAmount { get; set; }
-        public string Status { get; set; } = null!;
+        public InvoiceStatus Status { get; set; }
         public DateTime? PaidDate { get; set; }
     }
 }

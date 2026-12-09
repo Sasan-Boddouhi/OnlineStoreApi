@@ -45,7 +45,7 @@ public class Phase15Batch07ErrorMappingTests : ControllerIntegrationTestBase
         SetCurrentUser(1, "Admin");
         var result = await OrderService.CancelOrderAsync(orderId);
 
-        result.Status.Should().Be(OrderStatus.Cancelled.ToString());
+        result.Status.Should().Be(OrderStatus.Cancelled);
         DbContext.ChangeTracker.Clear();
         (await OrderStatusAsync(orderId)).Should().Be(OrderStatus.Cancelled);
 
@@ -79,8 +79,8 @@ public class Phase15Batch07ErrorMappingTests : ControllerIntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/orders/{orderId}/cancel", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var body = await response.Content.ReadFromJsonAsync<OrderDto>();
-        body!.Status.Should().Be(OrderStatus.Cancelled.ToString());
+        var body = await response.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options);
+        body!.Status.Should().Be(OrderStatus.Cancelled);
     }
 
     // ==================== F-16: 500 → 409 ====================

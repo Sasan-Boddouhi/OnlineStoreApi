@@ -246,7 +246,7 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         var login = await client.PostAsJsonAsync("/api/v1/auth/login",
             new { PhoneNumber = "09123456789", Password = "Test@123", DeviceId = "fallback-probe" });
         login.StatusCode.Should().Be(HttpStatusCode.OK);
-        var token = (await login.Content.ReadFromJsonAsync<AuthResultDto>())!.AccessToken;
+        var token = (await login.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!.AccessToken;
 
         using var request = new HttpRequestMessage(HttpMethod.Get, FallbackProbeController.Route);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);

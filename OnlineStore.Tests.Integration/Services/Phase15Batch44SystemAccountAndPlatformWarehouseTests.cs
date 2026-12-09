@@ -61,7 +61,7 @@ public class Phase15Batch44SystemAccountAndPlatformWarehouseTests : ControllerIn
         var login = await Client.PostAsJsonAsync("/api/v1/auth/login",
             new { PhoneNumber = user.PhoneNumber, Password, DeviceId = "b44" });
         login.StatusCode.Should().Be(HttpStatusCode.OK);
-        var tokens = await login.Content.ReadFromJsonAsync<TokenPair>();
+        var tokens = await login.Content.ReadFromJsonAsync<TokenPair>(TestJson.Options);
 
         var db = Db();
         var tracked = await db.User.SingleAsync(u => u.UserId == user.UserId);
@@ -154,7 +154,7 @@ public class Phase15Batch44SystemAccountAndPlatformWarehouseTests : ControllerIn
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", await GetAdminTokenAsync());
 
         var listed = await Client.GetFromJsonAsync<PagedUsers>(
-            $"/api/v1/users?filter={Uri.EscapeDataString("issystem eq true")}&pageSize=50");
+            $"/api/v1/users?filter={Uri.EscapeDataString("issystem eq true")}&pageSize=50", TestJson.Options);
 
         listed!.Items.Should().ContainSingle(u => u.UserId == system.UserId).Which.IsSystem.Should().BeTrue();
         listed.Items.Should().OnlyContain(u => u.IsSystem);

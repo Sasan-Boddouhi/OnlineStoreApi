@@ -46,7 +46,7 @@ public class ApiVersioningIntegrationTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var document = await response.Content.ReadFromJsonAsync<JsonDocument>();
+        var document = await response.Content.ReadFromJsonAsync<JsonDocument>(TestJson.Options);
         document.Should().NotBeNull();
 
         var paths = document!.RootElement.GetProperty("paths");

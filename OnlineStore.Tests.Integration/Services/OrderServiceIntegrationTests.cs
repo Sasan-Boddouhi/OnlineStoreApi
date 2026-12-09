@@ -325,7 +325,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Test", "Addr", "09120000000");
 
         var confirmed = await OrderService.ConfirmOrderAsync(order.OrderId);
-        confirmed.Status.Should().NotBe("Pending");
+        confirmed.Status.Should().NotBe(OrderStatus.Pending);
 
         var fromDb = await DbContext.Order.FindAsync(order.OrderId);
         fromDb!.Status.Should().NotBe(OrderStatus.Pending);
@@ -340,7 +340,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Test", "Addr", "09120000000");
 
         var cancelled = await OrderService.CancelOrderAsync(order.OrderId);
-        cancelled.Status.Should().Be("Cancelled");
+        cancelled.Status.Should().Be(OrderStatus.Cancelled);
 
         var fromDb = await DbContext.Order.FindAsync(order.OrderId);
         fromDb!.Status.Should().Be(OrderStatus.Cancelled);

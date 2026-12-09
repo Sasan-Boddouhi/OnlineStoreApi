@@ -10,7 +10,6 @@ public class SellerProductProfile : Profile
     public SellerProductProfile()
     {
         CreateMap<SellerProduct, SellerProductDto>()
-            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()))
             // Phase 6: ProductId از مسیر واریانت استخراج می‌شود.
             .ForMember(dest => dest.ProductId, opt =>
                 opt.MapFrom(src => src.Variant != null ? src.Variant.ProductId : 0));

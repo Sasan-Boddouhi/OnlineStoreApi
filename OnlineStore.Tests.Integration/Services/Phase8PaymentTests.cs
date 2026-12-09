@@ -373,7 +373,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        var result = await response.Content.ReadFromJsonAsync<TokenResponse>(TestJson.Options);
         return result!.AccessToken;
     }
 

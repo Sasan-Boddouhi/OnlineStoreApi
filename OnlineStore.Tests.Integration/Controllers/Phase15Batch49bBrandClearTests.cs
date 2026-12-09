@@ -33,7 +33,7 @@ public class Phase15Batch49bBrandClearTests : ControllerIntegrationTestBase
             UpdateBody(product, brandId: null, clearBrand: true));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        (await response.Content.ReadFromJsonAsync<ProductDto>())!.BrandId.Should().BeNull();
+        (await response.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options))!.BrandId.Should().BeNull();
         (await Db().Product.AsNoTracking().SingleAsync(p => p.ProductId == product.ProductId))
             .BrandId.Should().BeNull();
     }
@@ -119,7 +119,7 @@ public class Phase15Batch49bBrandClearTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         });
         response.EnsureSuccessStatusCode();
-        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
 
         if (roleCode is not null)
         {
@@ -137,7 +137,7 @@ public class Phase15Batch49bBrandClearTests : ControllerIntegrationTestBase
                 DeviceId = $"b49b-{Guid.NewGuid():N}"
             });
             login.EnsureSuccessStatusCode();
-            auth = await login.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+            auth = await login.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         }
 
         return auth!.AccessToken;
@@ -185,7 +185,7 @@ public class Phase15Batch49bBrandClearTests : ControllerIntegrationTestBase
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (body is not null)
-            request.Content = JsonContent.Create(body, body.GetType());
+            request.Content = JsonContent.Create(body, body.GetType(), options: TestJson.Options);
         return Client.SendAsync(request);
     }
 }

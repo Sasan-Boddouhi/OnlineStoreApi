@@ -134,7 +134,7 @@ public class Phase15Batch04cPaymentConsistencyTests : ControllerIntegrationTestB
         var shipped = await DashboardService.ShipSellerGroupAsync(
             seeded.OrderId, groupId, new ShipSellerGroupRequest { CarrierName = "Tipax", TrackingNumber = $"TPX-{Guid.NewGuid():N}"[..20] });
 
-        shipped.GroupStatus.Should().Be(nameof(SellerGroupStatus.Shipped));
+        shipped.GroupStatus.Should().Be(SellerGroupStatus.Shipped);
         DbContext.ChangeTracker.Clear();
         (await OrderStatusAsync(seeded.OrderId)).Should().Be(OrderStatus.Shipped);
     }

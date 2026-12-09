@@ -38,7 +38,7 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
 
         var register = await RegisterAsync("+98" + canonical[1..]);
         register.StatusCode.Should().Be(HttpStatusCode.OK, await register.Content.ReadAsStringAsync());
-        var result = await register.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         result!.User.PhoneNumber.Should().Be(canonical);
 
         (await StoredPhonesLikeAsync(canonical[1..])).Should().Equal(canonical);
@@ -84,7 +84,7 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
 
         var create = await SendAsync(HttpMethod.Post, "/api/v1/users", token, NewUserBody("+98" + canonical[1..]));
         create.StatusCode.Should().Be(HttpStatusCode.Created, await create.Content.ReadAsStringAsync());
-        (await create.Content.ReadFromJsonAsync<UserDto>())!.PhoneNumber.Should().Be(canonical);
+        (await create.Content.ReadFromJsonAsync<UserDto>(TestJson.Options))!.PhoneNumber.Should().Be(canonical);
         (await StoredPhonesLikeAsync(canonical[1..])).Should().Equal(canonical);
 
         var duplicate = await SendAsync(HttpMethod.Post, "/api/v1/users", token, NewUserBody("0098" + canonical[1..]));
@@ -143,7 +143,7 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
             ShippingMethodId = methodId
         });
         checkout.StatusCode.Should().Be(HttpStatusCode.OK, await checkout.Content.ReadAsStringAsync());
-        (await checkout.Content.ReadFromJsonAsync<OrderDto>())!.ShippingPhoneNumber.Should().Be("09123456789");
+        (await checkout.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options))!.ShippingPhoneNumber.Should().Be("09123456789");
 
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -191,7 +191,7 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
         var phone = RandomCanonicalPhone();
         var response = await RegisterAsync(phone);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         return (result!.AccessToken, result.User.UserId);
     }
 
@@ -200,7 +200,7 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (body is not null)
-            request.Content = JsonContent.Create(body);
+            request.Content = JsonContent.Create(body, options: TestJson.Options);
         return Client.SendAsync(request);
     }
 

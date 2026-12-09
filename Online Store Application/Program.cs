@@ -53,12 +53,28 @@ builder.Services.AddControllers(options =>
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 })
 // Batch 40 (SEC-05): فقط JSON؛ formatterهای XML حذف شدند (بدنهٔ XML → 415، Accept: xml → همان JSON).
-.AddNewtonsoftJson(options =>
+// Batch 55 (N13): سریال‌ساز قرارداد System.Text.Json است — camelCase، enum رشته‌ای در هر دو جهت،
+// تاریخ همیشه UTC با Z و مبلغ صحیح ریال (با ویژگی [Rial] روی ویژگی‌های پولی).
+.AddJsonOptions(options =>
 {
-    options.SerializerSettings.ReferenceLoopHandling =
-    Newtonsoft.Json.ReferenceLoopHandling.Ignore;
-    // N14: سقف عمق بدنهٔ JSON صریح (همان پیش‌فرض Newtonsoft 13)؛ تست N14JsonDepthTests آن را قفل می‌کند.
-    options.SerializerSettings.MaxDepth = Online_Store_Application.Middleware.JsonDepthGuardMiddleware.MaxDepth;
+    var json = options.JsonSerializerOptions;
+    json.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    json.PropertyNameCaseInsensitive = true;
+    json.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never;
+
+    // enumها PascalCase هستند؛ عدد پذیرفته نمی‌شود و مقدار ناشناخته به 422 تبدیل می‌شود.
+    json.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: false));
+    json.Converters.Add(new Online_Store_Application.Serialization.UtcDateTimeJsonConverter());
+    json.Converters.Add(new Online_Store_Application.Serialization.NullableUtcDateTimeJsonConverter());
+
+    // N14: سقف عمق بدنهٔ JSON صریح؛ تست N14JsonDepthTests آن را قفل می‌کند.
+    json.MaxDepth = Online_Store_Application.Middleware.JsonDepthGuardMiddleware.MaxDepth;
+
+    // Batch 55 (API-03): ویژگی‌های decimal پولی (نه تعداد/درصد) همیشه عدد صحیح ریال‌اند.
+    json.TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver
+    {
+        Modifiers = { Online_Store_Application.Serialization.RialJsonConvention.Apply }
+    };
 });
 
 builder.Services.AddSingleton<Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory, CodedProblemDetailsFactory>();

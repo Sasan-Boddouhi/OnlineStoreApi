@@ -1,4 +1,5 @@
 using System;
+using Application.Entities;
 
 namespace BusinessLogic.DTOs.Order
 {
@@ -7,7 +8,7 @@ namespace BusinessLogic.DTOs.Order
         public int OrderId { get; set; }
         public DateTime OrderDate { get; set; }
         public decimal TotalAmount { get; set; }
-        public string Status { get; set; } = string.Empty;
+        public OrderStatus Status { get; set; }
         public string ShippingFullName { get; set; } = null!;
         public string ShippingAddress { get; set; } = null!;
         public string ShippingPhoneNumber { get; set; } = null!;

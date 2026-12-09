@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Seller
 {
     /// <summary>
@@ -11,7 +13,7 @@ namespace BusinessLogic.DTOs.Seller
         public string StoreName { get; set; } = null!;
         public string? Slug { get; set; }
         public string? Description { get; set; }
-        public string Status { get; set; } = null!;
+        public SellerStatus Status { get; set; }
         public bool IsActive { get; set; }
 
         /// <summary>Phase 7: میانگین امتیاز نظرات تأییدشده.</summary>
@@ -22,8 +24,8 @@ namespace BusinessLogic.DTOs.Seller
 
         // ---------------- Batch 50 (CEO-03): KYC و حساب بانکی (فقط مالک/ادمین) ----------------
 
-        public string KycStatus { get; set; } = null!;
-        public string LegalType { get; set; } = null!;
+        public SellerKycStatus KycStatus { get; set; }
+        public SellerLegalType LegalType { get; set; }
         public string? NationalId { get; set; }
         public string? CompanyId { get; set; }
         public string? EconomicCode { get; set; }
@@ -54,7 +56,7 @@ namespace BusinessLogic.DTOs.Seller
         public string StoreName { get; set; } = null!;
         public string? Slug { get; set; }
         public string? Description { get; set; }
-        public string Status { get; set; } = null!;
+        public SellerStatus Status { get; set; }
         public bool IsActive { get; set; }
         public double AverageRating { get; set; }
         public int ReviewCount { get; set; }

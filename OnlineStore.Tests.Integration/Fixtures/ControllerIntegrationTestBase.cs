@@ -19,7 +19,7 @@ public abstract class ControllerIntegrationTestBase : BaseIntegrationTest
         var response = await Client.PostAsJsonAsync("/api/v1/auth/login", loginData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        var result = await response.Content.ReadFromJsonAsync<TokenResponse>(TestJson.Options);
         return result!.AccessToken;
     }
 

@@ -72,7 +72,7 @@ public class AuthOtpIntegrationTests : IClassFixture<OtpTestFactory>, IAsyncLife
 
         var send = await _client.PostAsJsonAsync(SendUrl, new { phoneNumber = "+98 912 460 0001" });
         send.StatusCode.Should().Be(HttpStatusCode.OK);
-        var sendBody = await send.Content.ReadFromJsonAsync<JsonElement>();
+        var sendBody = await send.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         sendBody.GetProperty("expiresInSeconds").GetInt32().Should().Be(OtpTestFactory.CodeLifetimeSeconds);
         sendBody.GetProperty("resendAfterSeconds").GetInt32().Should().Be(OtpTestFactory.CooldownSeconds);
 
@@ -89,12 +89,12 @@ public class AuthOtpIntegrationTests : IClassFixture<OtpTestFactory>, IAsyncLife
 
         var verify = await _client.PostAsJsonAsync(VerifyUrl, new { phoneNumber = phone, code });
         verify.StatusCode.Should().Be(HttpStatusCode.OK);
-        var token = (await verify.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("verificationToken").GetString();
+        var token = (await verify.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options)).GetProperty("verificationToken").GetString();
         token.Should().NotBeNullOrWhiteSpace();
 
         var register = await _client.PostAsJsonAsync(RegisterUrl, RegisterBody(phone, token));
         register.StatusCode.Should().Be(HttpStatusCode.OK);
-        var user = (await register.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user");
+        var user = (await register.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options)).GetProperty("user");
         user.GetProperty("phoneNumberConfirmed").GetBoolean().Should().BeTrue();
 
         await using (var scope = _factory.Services.CreateAsyncScope())

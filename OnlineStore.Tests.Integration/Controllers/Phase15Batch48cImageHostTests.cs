@@ -150,7 +150,7 @@ public class Phase15Batch48cImageHostTests : ControllerIntegrationTestBase
 
         var response = await client.PostAsync($"/api/v1/products/{productId}/images", form);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        return (await response.Content.ReadFromJsonAsync<ProductImageDto>())!;
+        return (await response.Content.ReadFromJsonAsync<ProductImageDto>(TestJson.Options))!;
     }
 
     private static string DiskPath(string localUrl)
@@ -192,7 +192,7 @@ public class Phase15Batch48cImageHostTests : ControllerIntegrationTestBase
             var fileName = Path.GetFileName(uploaded.Url);
             var add = await AddByUrlAsync(Client, productId, $"https://cdn.example.test/other/{fileName}");
             add.StatusCode.Should().Be(HttpStatusCode.Created);
-            var external = (await add.Content.ReadFromJsonAsync<ProductImageDto>())!;
+            var external = (await add.Content.ReadFromJsonAsync<ProductImageDto>(TestJson.Options))!;
 
             var delete = await Client.DeleteAsync($"/api/v1/products/{productId}/images/{external.ProductImageId}");
 

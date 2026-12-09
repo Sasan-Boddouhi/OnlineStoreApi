@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Dashboard
 {
     /// <summary>Phase 7 — خلاصه فروش یک فروشنده در یک بازهٔ زمانی.</summary>
@@ -51,7 +53,7 @@ namespace BusinessLogic.DTOs.Dashboard
         public int OrderId { get; set; }
         public int OrderItemId { get; set; }
         public DateTime OrderDate { get; set; }
-        public string OrderStatus { get; set; } = null!;
+        public OrderStatus OrderStatus { get; set; }
         public string ProductName { get; set; } = null!;
         public string? VariantName { get; set; }
         public decimal Quantity { get; set; }
@@ -65,8 +67,8 @@ namespace BusinessLogic.DTOs.Dashboard
         public int OrderId { get; set; }
         public int OrderSellerGroupId { get; set; }
         public DateTime OrderDate { get; set; }
-        public string OrderStatus { get; set; } = null!;
-        public string GroupStatus { get; set; } = null!;
+        public OrderStatus OrderStatus { get; set; }
+        public SellerGroupStatus GroupStatus { get; set; }
         public string ShippingFullName { get; set; } = null!;
         public string ShippingAddress { get; set; } = null!;
         public string ShippingPhoneNumber { get; set; } = null!;

@@ -28,7 +28,7 @@ namespace OnlineStore.Tests.Integration.Controllers;
 /// </summary>
 public class Phase15Batch42RefundQueueTests : ControllerIntegrationTestBase
 {
-    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    private static readonly JsonSerializerOptions Json = TestJson.Options;
 
     private IOrderService OrderService => GetService<IOrderService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
@@ -311,7 +311,7 @@ public class Phase15Batch42RefundQueueTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         });
         register.EnsureSuccessStatusCode();
-        var token = (await register.Content.ReadFromJsonAsync<AuthResultDto>())!.AccessToken;
+        var token = (await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!.AccessToken;
 
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);

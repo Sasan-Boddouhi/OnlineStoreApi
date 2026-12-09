@@ -299,10 +299,10 @@ public class OrderServiceTests
         _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(order);
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = "Confirmed" });
+        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = OrderStatus.Processing });
 
         var result = await _service.ConfirmOrderAsync(1);
-        result.Status.Should().Be("Confirmed");
+        result.Status.Should().Be(OrderStatus.Processing);
         order.Status.Should().NotBe(OrderStatus.Pending);
     }
 
@@ -336,10 +336,10 @@ public class OrderServiceTests
         _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(order);
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = "Cancelled" });
+        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = OrderStatus.Cancelled });
 
         var result = await _service.CancelOrderAsync(1);
-        result.Status.Should().Be("Cancelled");
+        result.Status.Should().Be(OrderStatus.Cancelled);
         order.Status.Should().Be(OrderStatus.Cancelled);
     }
 

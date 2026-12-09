@@ -72,7 +72,7 @@ public static class ProductQueryConfig
                         {
                             AttributeId = av.AttributeId,
                             Name = av.Attribute != null ? av.Attribute.Name : string.Empty,
-                            Type = av.Attribute != null ? av.Attribute.Type.ToString() : "Text",
+                            Type = av.Attribute != null ? av.Attribute.Type : AttributeType.Text,
                             Value = av.Value
                         })
                         .ToList(),

@@ -314,7 +314,7 @@ public class Phase15Batch06CheckoutGuardTests : ControllerIntegrationTestBase
         });
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var userId = await DbContext.User.AsNoTracking().Where(u => u.PhoneNumber == phone).Select(u => u.UserId).SingleAsync();
         return (result!.AccessToken, userId);
     }

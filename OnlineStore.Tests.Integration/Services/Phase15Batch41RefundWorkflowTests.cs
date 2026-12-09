@@ -71,7 +71,7 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
         SetCurrentUser(seeded.BuyerUserId, "Customer");
         var result = await OrderService.CancelOrderAsync(seeded.OrderId);
 
-        result.Status.Should().Be(nameof(OrderStatus.Cancelled));
+        result.Status.Should().Be(OrderStatus.Cancelled);
         DbContext.ChangeTracker.Clear();
 
         var payment = await PaymentAsync(paid.PaymentId);
@@ -307,7 +307,7 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
 
         var result = await OrderService.MarkReturnedAsync(seeded.OrderId);
 
-        result.Status.Should().Be(nameof(OrderStatus.Returned));
+        result.Status.Should().Be(OrderStatus.Returned);
         DbContext.ChangeTracker.Clear();
 
         var payment = await PaymentAsync(paid.PaymentId);

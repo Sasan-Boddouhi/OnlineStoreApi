@@ -269,7 +269,7 @@ namespace BusinessLogic.Services.Implementations
         {
             var dtos = payouts.Select(p => _mapper.Map<SellerPayoutDto>(p)).ToList();
 
-            var pending = dtos.Where(d => d.Status == nameof(PayoutStatus.Pending)).ToList();
+            var pending = dtos.Where(d => d.Status == PayoutStatus.Pending).ToList();
             if (pending.Count == 0)
                 return dtos;
 

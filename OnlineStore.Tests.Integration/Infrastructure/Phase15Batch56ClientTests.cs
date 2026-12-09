@@ -116,7 +116,7 @@ public class Phase15Batch56ClientTests : IClassFixture<BffTestFactory>, IAsyncLi
         var config = await _client.SendAsync(configRequest);
 
         config.StatusCode.Should().Be(HttpStatusCode.OK, "an outdated app must still be able to read the update URL");
-        var body = await config.Content.ReadFromJsonAsync<BusinessLogic.DTOs.App.AppConfigDto>();
+        var body = await config.Content.ReadFromJsonAsync<BusinessLogic.DTOs.App.AppConfigDto>(TestJson.Options);
         body!.MinimumAndroidVersion.Should().Be("2.0.0");
         body.AndroidUpdateUrl.Should().Be("https://play.example.test/app");
 
@@ -177,7 +177,7 @@ public class Phase15Batch56ClientTests : IClassFixture<BffTestFactory>, IAsyncLi
         });
 
         register.StatusCode.Should().Be(HttpStatusCode.OK);
-        var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>();
+        var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         var response = await _client.PostAsJsonAsync("/api/v1/auth/refresh", new
         {
@@ -335,7 +335,7 @@ public class Phase15Batch56ClientTests : IClassFixture<BffTestFactory>, IAsyncLi
             DateOfBirth = "1370/01/01"
         });
         register.EnsureSuccessStatusCode();
-        var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>();
+        var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         var buyerUserId = await db.User.AsNoTracking().Where(u => u.PhoneNumber == buyerPhone).Select(u => u.UserId).SingleAsync();
 
         // سرویس‌های resolved از همین scope (نه HTTP) کاربر جاری را از fake می‌خوانند.

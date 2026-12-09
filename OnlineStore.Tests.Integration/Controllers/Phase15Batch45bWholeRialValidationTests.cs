@@ -46,7 +46,7 @@ public class Phase15Batch45bWholeRialValidationTests : ControllerIntegrationTest
         });
         response.EnsureSuccessStatusCode();
 
-        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -95,7 +95,7 @@ public class Phase15Batch45bWholeRialValidationTests : ControllerIntegrationTest
         var variantId = await CreateVariantAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        var response = await Client.PostAsJsonAsync("/api/v1/listings", new { VariantId = variantId, Price = 12_345.5m, Status = 1 });
+        var response = await Client.PostAsJsonAsync("/api/v1/listings", new { VariantId = variantId, Price = 12_345.5m, Status = "Active" });
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await CodeAsync(response)).Should().Be("VALIDATION_ERROR");
@@ -109,7 +109,7 @@ public class Phase15Batch45bWholeRialValidationTests : ControllerIntegrationTest
         var listing = await CreateListingAsync(seller, await CreateVariantAsync());
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", new { Price = 150.5m, Status = 1 });
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", new { Price = 150.5m, Status = "Active" });
 
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
         (await CodeAsync(response)).Should().Be("VALIDATION_ERROR");

@@ -220,7 +220,7 @@ public class AuthPasswordIntegrationTests : IClassFixture<AuthPasswordTestFactor
 
         var response = await GetAsync(SessionsUrl, mine.AccessToken);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var sessions = (await response.Content.ReadFromJsonAsync<JsonElement>()).EnumerateArray().ToList();
+        var sessions = (await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options)).EnumerateArray().ToList();
 
         sessions.Should().HaveCount(2);
         sessions.Select(s => s.GetProperty("deviceName").GetString()).Should().BeEquivalentTo("phone", "laptop");
@@ -398,7 +398,7 @@ public class AuthPasswordIntegrationTests : IClassFixture<AuthPasswordTestFactor
     {
         var response = await LoginAsync(phone, password, device: device);
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var json = await response.Content.ReadFromJsonAsync<JsonElement>(TestJson.Options);
         return new Tokens(json.GetProperty("accessToken").GetString()!, json.GetProperty("refreshToken").GetString()!);
     }
 
@@ -409,7 +409,7 @@ public class AuthPasswordIntegrationTests : IClassFixture<AuthPasswordTestFactor
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", bearer);
         if (body is not null)
-            request.Content = JsonContent.Create(body);
+            request.Content = JsonContent.Create(body, options: TestJson.Options);
         return _client.SendAsync(request);
     }
 

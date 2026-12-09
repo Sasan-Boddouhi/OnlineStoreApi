@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using BusinessLogic.DTOs.Auth;
@@ -29,7 +29,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         return result!.AccessToken;
     }
 
@@ -45,7 +45,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/users/me");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var user = await response.Content.ReadFromJsonAsync<UserDto>();
+        var user = await response.Content.ReadFromJsonAsync<UserDto>(TestJson.Options);
         user.Should().NotBeNull();
         user!.PhoneNumber.Should().Be("09123456789"); // admin phone from seed
     }
@@ -113,7 +113,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/users/1");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var user = await response.Content.ReadFromJsonAsync<UserDto>();
+        var user = await response.Content.ReadFromJsonAsync<UserDto>(TestJson.Options);
         user.Should().NotBeNull();
         user!.UserId.Should().Be(1);
     }
@@ -146,10 +146,10 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/users", dto);
+        var response = await Client.PostAsJsonAsync("/api/v1/users", dto, TestJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var created = await response.Content.ReadFromJsonAsync<UserDto>();
+        var created = await response.Content.ReadFromJsonAsync<UserDto>(TestJson.Options);
         created.Should().NotBeNull();
         created!.UserId.Should().BeGreaterThan(0);
 
@@ -172,7 +172,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/users", dto);
+        var response = await Client.PostAsJsonAsync("/api/v1/users", dto, TestJson.Options);
         // Batch 11b: duplicate phone is a conflict (409), same as duplicate email; it was 400.
         response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
@@ -195,8 +195,8 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
             LastName = "Update",
             DateOfBirth = "1370/01/01"
         };
-        var createResponse = await Client.PostAsJsonAsync("/api/v1/users", createDto);
-        var created = await createResponse.Content.ReadFromJsonAsync<UserDto>();
+        var createResponse = await Client.PostAsJsonAsync("/api/v1/users", createDto, TestJson.Options);
+        var created = await createResponse.Content.ReadFromJsonAsync<UserDto>(TestJson.Options);
 
         // Update that user
         var updateDto = new UpdateUserDto
@@ -207,7 +207,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
             LastName = "Update"
         };
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/users/{created.UserId}", updateDto);
+        var response = await Client.PutAsJsonAsync($"/api/v1/users/{created.UserId}", updateDto, TestJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -218,7 +218,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var updateDto = new UpdateUserDto { UserId = 5 };
-        var response = await Client.PutAsJsonAsync("/api/v1/users/10", updateDto);
+        var response = await Client.PutAsJsonAsync("/api/v1/users/10", updateDto, TestJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
 
@@ -231,7 +231,7 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
         var token = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        // Batch 11: ادمین دیگر نمی‌تواند حساب خودش (کاربر ۱) را غیرفعال کند؛ وضعیت کاربر دیگری تغییر می‌کند.
+        // Batch 11: ????? ???? ????????? ???? ???? (????? ?) ?? ??????? ???? ????? ????? ????? ????? ??????.
         var createResponse = await Client.PostAsJsonAsync("/api/v1/users", new CreateUserDto
         {
             PhoneNumber = "09120004444",
@@ -239,11 +239,11 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
             FirstName = "To",
             LastName = "Deactivate",
             DateOfBirth = "1370/01/01"
-        });
-        var created = await createResponse.Content.ReadFromJsonAsync<UserDto>();
+        }, TestJson.Options);
+        var created = await createResponse.Content.ReadFromJsonAsync<UserDto>(TestJson.Options);
 
         var patchDto = new { userId = created!.UserId, isActive = false };
-        var response = await Client.PatchAsJsonAsync($"/api/v1/users/{created.UserId}", patchDto);
+        var response = await Client.PatchAsJsonAsync($"/api/v1/users/{created.UserId}", patchDto, TestJson.Options);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
@@ -265,8 +265,8 @@ public class UsersControllerIntegrationTests : ControllerIntegrationTestBase
             LastName = "Delete",
             DateOfBirth = "1370/01/01"
         };
-        var createResponse = await Client.PostAsJsonAsync("/api/v1/users", createDto);
-        var created = await createResponse.Content.ReadFromJsonAsync<UserDto>();
+        var createResponse = await Client.PostAsJsonAsync("/api/v1/users", createDto, TestJson.Options);
+        var created = await createResponse.Content.ReadFromJsonAsync<UserDto>(TestJson.Options);
 
         var response = await Client.DeleteAsync($"/api/v1/users/{created!.UserId}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);

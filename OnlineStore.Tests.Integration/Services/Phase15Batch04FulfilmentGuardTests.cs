@@ -197,7 +197,7 @@ public class Phase15Batch04FulfilmentGuardTests : ControllerIntegrationTestBase
         await DashboardService.ShipSellerGroupAsync(seeded.OrderId, groupId, ShipRequest());
         var delivered = await DashboardService.DeliverSellerGroupAsync(seeded.OrderId, groupId);
 
-        delivered.GroupStatus.Should().Be(nameof(SellerGroupStatus.Delivered));
+        delivered.GroupStatus.Should().Be(SellerGroupStatus.Delivered);
         (await OrderStatusAsync(seeded.OrderId)).Should().Be(OrderStatus.Delivered);
 
         var group = await DbContext.OrderSellerGroup.AsNoTracking().SingleAsync(g => g.OrderSellerGroupId == groupId);

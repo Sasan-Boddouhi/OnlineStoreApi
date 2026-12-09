@@ -63,7 +63,7 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/auth/me");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var profile = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.User.UserProfileDto>();
+        var profile = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.User.UserProfileDto>(TestJson.Options);
         profile.Should().NotBeNull();
         profile!.UserId.Should().BeGreaterThan(0);
         profile.FullName.Should().NotBeNullOrWhiteSpace("the name now comes from the database, not from a removed JWT claim");
@@ -118,7 +118,7 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
             DeviceId = $"device-{Guid.NewGuid():N}"
         });
         login.StatusCode.Should().Be(HttpStatusCode.OK);
-        var auth = await login.Content.ReadFromJsonAsync<AuthResultDto>();
+        var auth = await login.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         return auth!.AccessToken;
     }
 

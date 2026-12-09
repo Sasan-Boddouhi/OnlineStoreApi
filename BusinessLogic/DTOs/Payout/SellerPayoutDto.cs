@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Payout;
 
 public class SellerPayoutDto
@@ -18,7 +20,7 @@ public class SellerPayoutDto
     /// <summary>Batch 44 (F-09): مبلغی که باید (یا شد) به فروشنده واریز شود = Amount − DebtOffsetAmount.</summary>
     public decimal NetAmount { get; set; }
 
-    public string Status { get; set; } = null!;
+    public PayoutStatus Status { get; set; }
     public DateTime PeriodStart { get; set; }
     public DateTime PeriodEnd { get; set; }
 

@@ -75,7 +75,7 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
         SetCurrentUser(1, "Admin");
         var paid = await PayoutService.MarkAsPaidAsync(payout.SellerPayoutId, "BANK-DAY8");
 
-        paid.Status.Should().Be(nameof(PayoutStatus.Paid));
+        paid.Status.Should().Be(PayoutStatus.Paid);
         paid.PaidAt.Should().Be(ClockNow);
         paid.NetAmount.Should().Be(payout.Amount);
         paid.DebtOffsetAmount.Should().Be(0m);

@@ -31,7 +31,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -98,7 +98,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             Status = SellerProductStatus.Active
         };
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto);
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var reloaded = await db.SellerProduct.AsNoTracking().FirstAsync(l => l.ListingId == listing.ListingId);
@@ -132,7 +132,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             Status = SellerProductStatus.Active
         };
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto);
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -161,7 +161,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             Price = 175
         };
 
-        var response = await Client.PatchAsJsonAsync($"/api/v1/listings/{listing.ListingId}/price", patchDto);
+        var response = await Client.PatchAsJsonAsync($"/api/v1/listings/{listing.ListingId}/price", patchDto, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var reloaded = await db.SellerProduct.AsNoTracking().FirstAsync(l => l.ListingId == listing.ListingId);

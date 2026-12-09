@@ -855,7 +855,7 @@ public class Phase15Batch43ReconciliationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         });
         register.EnsureSuccessStatusCode();
-        var token = (await register.Content.ReadFromJsonAsync<AuthResultDto>())!.AccessToken;
+        var token = (await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!.AccessToken;
 
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
@@ -1434,7 +1434,7 @@ public class Phase15Batch43VerifyRateLimitTests : IClassFixture<RateLimitingTest
             DeviceId = "b43-rate-limit"
         }, request => request.Headers.Add(RateLimitingTestFactory.PeerIpHeader, peerIp));
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<AuthResultDto>())!.AccessToken;
+        return (await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!.AccessToken;
     }
 
     private Task<HttpResponseMessage> PostAsync(string url, string peerIp, string bearer)

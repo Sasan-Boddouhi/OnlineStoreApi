@@ -94,7 +94,7 @@ public class PaymentsControllerIntegrationTests : ControllerIntegrationTestBase
         };
         var regRes = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         regRes.EnsureSuccessStatusCode();
-        var auth = await regRes.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await regRes.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
 
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
 

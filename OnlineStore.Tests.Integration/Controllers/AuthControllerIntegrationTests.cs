@@ -30,7 +30,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/auth/login", loginDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.AccessToken.Should().NotBeNullOrEmpty();
         result.RefreshToken.Should().NotBeNullOrEmpty();
@@ -86,7 +86,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.AccessToken.Should().NotBeNullOrEmpty();
     }
@@ -175,14 +175,14 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
             DeviceId = "test-device"
         };
         var loginResponse = await Client.PostAsJsonAsync("/api/v1/auth/login", loginDto);
-        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>();
+        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         // حالا refresh
         var refreshDto = new { RefreshToken = authResult!.RefreshToken };
         var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", refreshDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var newAuth = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var newAuth = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         newAuth!.AccessToken.Should().NotBeNullOrEmpty();
         newAuth.RefreshToken.Should().NotBeNullOrEmpty();
         // توکن‌ها باید با قبلی متفاوت باشند (اختیاری)
@@ -207,7 +207,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
             DeviceId = "test-device"
         };
         var loginResponse = await Client.PostAsJsonAsync("/api/v1/auth/login", loginDto);
-        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>();
+        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         // با همان توکن دوباره refresh کن (باید یک‌بار مصرف باشد)
         var refreshDto = new { RefreshToken = authResult!.RefreshToken };

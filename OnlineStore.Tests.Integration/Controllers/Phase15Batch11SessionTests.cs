@@ -49,7 +49,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
         var response = await RefreshAsync(auth.RefreshToken);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var refreshed = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var refreshed = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         refreshed!.AccessToken.Should().NotBeNullOrEmpty();
         refreshed.RefreshToken.Should().NotBe(auth.RefreshToken);
     }
@@ -63,7 +63,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
         Clock.Advance(TimeSpan.FromDays(6));
         var first = await RefreshAsync(auth.RefreshToken);
         first.StatusCode.Should().Be(HttpStatusCode.OK, "6 days idle is inside the 7-day idle timeout");
-        var latest = (await first.Content.ReadFromJsonAsync<AuthResultDto>())!;
+        var latest = (await first.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
 
         // ۷ روز و یک دقیقه پس از آخرین refresh: نشست بی‌کار منقضی شده است.
         Clock.Advance(TimeSpan.FromDays(7) + TimeSpan.FromMinutes(1));
@@ -85,7 +85,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
             Clock.Advance(TimeSpan.FromDays(6));
             var ok = await RefreshAsync(refreshToken);
             ok.StatusCode.Should().Be(HttpStatusCode.OK, $"day {day} is inside both the idle and absolute limits");
-            refreshToken = (await ok.Content.ReadFromJsonAsync<AuthResultDto>())!.RefreshToken;
+            refreshToken = (await ok.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!.RefreshToken;
         }
 
         // روز ۳۰ و یک دقیقه: آخرین فعالیت ۶ روز پیش بود، ولی سقف مطلق ۳۰ روز گذشته است.
@@ -104,7 +104,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
 
         var rotated = await RefreshAsync(auth.RefreshToken);
         rotated.StatusCode.Should().Be(HttpStatusCode.OK);
-        var current = (await rotated.Content.ReadFromJsonAsync<AuthResultDto>())!;
+        var current = (await rotated.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
 
         // بیرون از بازهٔ تحمل هم‌زمانی: این دیگر رقابت دو تب نیست، نشانهٔ سرقت است.
         Clock.Advance(TimeSpan.FromMinutes(1));
@@ -129,7 +129,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
 
         var rotated = await RefreshAsync(auth.RefreshToken);
         rotated.StatusCode.Should().Be(HttpStatusCode.OK);
-        var current = (await rotated.Content.ReadFromJsonAsync<AuthResultDto>())!;
+        var current = (await rotated.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
 
         var raced = await RefreshAsync(auth.RefreshToken);
         raced.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -200,7 +200,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
             DeviceId = "b11-register-device"
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<AuthResultDto>())!;
+        return (await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
     }
 
     private async Task<AuthResultDto> LoginAsync(string phone, string deviceId)
@@ -212,7 +212,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
             DeviceId = deviceId
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<AuthResultDto>())!;
+        return (await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
     }
 
     private Task<HttpResponseMessage> RefreshAsync(string refreshToken)
@@ -223,7 +223,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (body is not null)
-            request.Content = JsonContent.Create(body);
+            request.Content = JsonContent.Create(body, options: TestJson.Options);
         return Client.SendAsync(request);
     }
 

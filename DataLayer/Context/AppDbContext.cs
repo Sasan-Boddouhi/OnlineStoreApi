@@ -95,6 +95,16 @@ namespace DataLayer.Context
             base.OnConfiguring(optionsBuilder);
         }
 
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            // Batch 55 (API-01): هر DateTime/DateTime? در مدل همیشه UTC خوانده و نوشته می‌شود.
+            // تبدیل مدل‌سطح است و نگاشت ستون را عوض نمی‌کند (بدون تغییر اسکیما).
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeValueConverter>();
+            configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeValueConverter>();
+
+            base.ConfigureConventions(configurationBuilder);
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

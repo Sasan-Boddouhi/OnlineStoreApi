@@ -1,19 +1,21 @@
 using System.Text.Json;
 using Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
-using Newtonsoft.Json;
 
 namespace Online_Store_Application.Middleware;
 
 /// <summary>
 /// N14: بدنهٔ JSON عمیق‌تر از <see cref="MaxDepth"/> پیش از رسیدن به MVC با 422 و ProblemDetails رد می‌شود.
-/// Newtonsoft هنگام عبور از سقف عمق در مسیر خطای MVC با InvalidOperationException می‌شکند (500)؛
-/// این پیش‌بررسی روی بدنهٔ بافرشده جریانی است و JSON خراب را (برای MVC) دست‌نخورده رد می‌کند.
+/// Batch 55: این پیش‌بررسی با <see cref="Utf8JsonReader"/> انجام می‌شود؛ دیگر وابستگی به Newtonsoft وجود ندارد.
+/// JSON خراب (نه عمیق) دست‌نخورده به MVC می‌رسد تا همان پاسخ همیشگی بدنهٔ نامعتبر را بگیرد.
 /// </summary>
 public sealed class JsonDepthGuardMiddleware
 {
-    /// <summary>هم‌سقف با <c>SerializerSettings.MaxDepth</c> در Program.cs.</summary>
+    /// <summary>هم‌سقف با <c>JsonSerializerOptions.MaxDepth</c> در Program.cs.</summary>
     public const int MaxDepth = 64;
+
+    /// <summary>سقف قاری برای اینکه خودِ <see cref="Utf8JsonReader"/> پیش از تشخیص ما پرتاب نکند.</summary>
+    private const int ReaderMaxDepth = 256;
 
     private static readonly JsonSerializerOptions ProblemJson = new()
     {
@@ -30,15 +32,18 @@ public sealed class JsonDepthGuardMiddleware
         var request = context.Request;
         if (HasJsonBody(request))
         {
-            request.EnableBuffering();
-            var tooDeep = await ExceedsMaxDepthAsync(request.Body, context.RequestAborted);
-            request.Body.Position = 0;
+            using var buffer = new MemoryStream();
+            await request.Body.CopyToAsync(buffer, context.RequestAborted);
+            var body = buffer.ToArray();
 
-            if (tooDeep)
+            if (ExceedsMaxDepth(body))
             {
                 await WriteRejectionAsync(context);
                 return;
             }
+
+            // بدنه را برای فرمتر MVC بازمی‌گردانیم.
+            request.Body = new MemoryStream(body);
         }
 
         await _next(context);
@@ -49,21 +54,20 @@ public sealed class JsonDepthGuardMiddleware
         && request.ContentType is { } contentType
         && contentType.Contains("json", StringComparison.OrdinalIgnoreCase);
 
-    private static async Task<bool> ExceedsMaxDepthAsync(Stream body, CancellationToken cancellationToken)
+    private static bool ExceedsMaxDepth(ReadOnlySpan<byte> body)
     {
-        using var streamReader = new StreamReader(body, System.Text.Encoding.UTF8, true, 1024, leaveOpen: true);
-        using var reader = new JsonTextReader(streamReader) { MaxDepth = null };
+        var reader = new Utf8JsonReader(body, new JsonReaderOptions { MaxDepth = ReaderMaxDepth });
         try
         {
-            while (await reader.ReadAsync(cancellationToken))
+            while (reader.Read())
             {
-                // Depth یک StartObject/StartArray شمارندهٔ صفرپایهٔ همان سطح است؛ سطح 65 یعنی Depth = 64.
-                if ((reader.TokenType == JsonToken.StartObject || reader.TokenType == JsonToken.StartArray)
-                    && reader.Depth >= MaxDepth)
+                // Depth یک StartObject/StartArray شمارندهٔ صفرپایهٔ همان سطح است؛ سطح 65 یعنی CurrentDepth = 64.
+                if ((reader.TokenType == JsonTokenType.StartObject || reader.TokenType == JsonTokenType.StartArray)
+                    && reader.CurrentDepth >= MaxDepth)
                     return true;
             }
         }
-        catch (JsonReaderException)
+        catch (JsonException)
         {
             // JSON خراب است نه عمیق؛ همان پاسخ همیشگی MVC برای بدنهٔ نامعتبر.
         }
@@ -87,6 +91,6 @@ public sealed class JsonDepthGuardMiddleware
         problem.Extensions["code"] = ErrorCodes.ValidationError.Code;
         problem.Extensions["traceId"] = context.TraceIdentifier;
 
-        await context.Response.WriteAsync(System.Text.Json.JsonSerializer.Serialize(problem, ProblemJson));
+        await context.Response.WriteAsync(JsonSerializer.Serialize(problem, ProblemJson));
     }
 }

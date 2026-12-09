@@ -275,7 +275,7 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
         var response = await SendAsync(HttpMethod.Post, "/api/v1/products", token, NewProduct(brand.BrandId));
 
         response.StatusCode.Should().Be(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
-        var created = await response.Content.ReadFromJsonAsync<ProductDto>();
+        var created = await response.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
         created!.BrandId.Should().Be(brand.BrandId);
         (await Db().Product.AsNoTracking().SingleAsync(p => p.ProductId == created.ProductId))
             .BrandId.Should().Be(brand.BrandId);
@@ -315,7 +315,7 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
             UpdateBody(product, brand.BrandId));
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        (await response.Content.ReadFromJsonAsync<ProductDto>())!.BrandId.Should().Be(brand.BrandId);
+        (await response.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options))!.BrandId.Should().Be(brand.BrandId);
         (await Db().Product.AsNoTracking().SingleAsync(p => p.ProductId == product.ProductId))
             .BrandId.Should().Be(brand.BrandId);
     }
@@ -372,7 +372,7 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         });
         response.EnsureSuccessStatusCode();
-        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
 
         var db = Db();
         var user = await db.User.SingleAsync(u => u.PhoneNumber == phone);
@@ -495,7 +495,7 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
     {
         ["Name"] = "B49-New-" + Guid.NewGuid().ToString("N")[..8],
         ["Price"] = 1000,
-        ["Unit"] = (int)UnitOfMeasurement.Piece,
+        ["Unit"] = nameof(UnitOfMeasurement.Piece),
         ["SubcategoryId"] = 1,
         ["BrandId"] = brandId
     };
@@ -515,7 +515,7 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (body is not null)
-            request.Content = JsonContent.Create(body, body.GetType());
+            request.Content = JsonContent.Create(body, body.GetType(), options: TestJson.Options);
         return Client.SendAsync(request);
     }
 

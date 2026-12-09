@@ -112,7 +112,7 @@ public sealed class HealthEndpointExposureTests : ControllerIntegrationTestBase
         var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        return (await response.Content.ReadFromJsonAsync<AuthResultDto>())!.AccessToken;
+        return (await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!.AccessToken;
     }
 
     private static readonly Dictionary<string, string?> ValidProduction = new()

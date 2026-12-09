@@ -24,7 +24,7 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/orders");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var orders = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>>();
+        var orders = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>>(TestJson.Options);
         orders.Should().NotBeNull();
         // Batch 59: default paging contract.
         orders!.PageNumber.Should().Be(1);
@@ -70,7 +70,7 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/orders/{order.OrderId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var details = await response.Content.ReadFromJsonAsync<OrderDetailsDto>();
+        var details = await response.Content.ReadFromJsonAsync<OrderDetailsDto>(TestJson.Options);
         details.Should().NotBeNull();
         details!.OrderId.Should().Be(order.OrderId);
     }
@@ -127,9 +127,9 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/orders/{order.OrderId}/cancel", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<OrderDto>();
+        var result = await response.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options);
         result.Should().NotBeNull();
-        result!.Status.Should().Be(OrderStatus.Cancelled.ToString());
+        result!.Status.Should().Be(OrderStatus.Cancelled);
     }
 
     [Fact]
@@ -175,8 +175,8 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/orders/{order.OrderId}/return", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<OrderDto>();
+        var result = await response.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options);
         result.Should().NotBeNull();
-        result!.Status.Should().Be(OrderStatus.Returned.ToString());
+        result!.Status.Should().Be(OrderStatus.Returned);
     }
 }

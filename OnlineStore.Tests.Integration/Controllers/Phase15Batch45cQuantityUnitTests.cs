@@ -60,7 +60,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/carts/items", new { ListingId = listingId, Quantity = 1.25m });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var cart = await response.Content.ReadFromJsonAsync<CartDto>();
+        var cart = await response.Content.ReadFromJsonAsync<CartDto>(TestJson.Options);
         var line = cart!.Items.Single();
         line.Quantity.Should().Be(1.25m);
         line.LineTotal.Should().Be(15_431m, "1.25 × 12,345 = 15,431.25 is rounded to a whole Rial (N6)");
@@ -150,7 +150,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         var response = await Client.SendAsync(request);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var cart = await response.Content.ReadFromJsonAsync<CartDto>();
+        var cart = await response.Content.ReadFromJsonAsync<CartDto>(TestJson.Options);
         cart!.Items.Single().LineTotal.Should().Be(15_431m);
         (await Db.Cart.AsNoTracking().AnyAsync(c => c.SessionId == sessionId)).Should().BeFalse();
     }
@@ -251,7 +251,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
 
         var cancelled = await GetService<IOrderService>().CancelOrderAsync(orderId);
 
-        cancelled.Status.Should().Be(nameof(OrderStatus.Cancelled));
+        cancelled.Status.Should().Be(OrderStatus.Cancelled);
         (await Db.Order.AsNoTracking().Where(o => o.OrderId == orderId).Select(o => o.Status).SingleAsync())
             .Should().Be(OrderStatus.Cancelled);
         (await StockAsync(listingId)).Should().Be(Stock, "the quantity reserved before 45c is released in full");
@@ -364,7 +364,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         });
         response.EnsureSuccessStatusCode();
 
-        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var user = await Db.User.AsNoTracking().FirstAsync(u => u.PhoneNumber == phone);
         return (auth!.AccessToken, user.UserId);
     }

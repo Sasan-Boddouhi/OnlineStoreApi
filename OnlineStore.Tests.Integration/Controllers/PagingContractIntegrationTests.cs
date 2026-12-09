@@ -32,7 +32,7 @@ public class PagingContractIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync(url);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var page = await response.Content.ReadFromJsonAsync<PagedResult<JsonElement>>();
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<JsonElement>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.PageNumber.Should().Be(1);
         page.PageSize.Should().Be(20);
@@ -51,7 +51,7 @@ public class PagingContractIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"{url}?pageNumber=2&pageSize=5");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        var page = await response.Content.ReadFromJsonAsync<PagedResult<JsonElement>>();
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<JsonElement>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.PageNumber.Should().Be(2);
         page.PageSize.Should().Be(5);
@@ -66,7 +66,7 @@ public class PagingContractIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/listings?pageNumber=1&pageSize=100");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var page = await response.Content.ReadFromJsonAsync<PagedResult<JsonElement>>();
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<JsonElement>>(TestJson.Options);
         page.Should().NotBeNull();
         page!.PageSize.Should().Be(100);
         page.TotalCount.Should().BeGreaterThanOrEqualTo(page.Items.Count);

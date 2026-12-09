@@ -23,7 +23,7 @@ public class CitiesControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/cities");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<PagedResult<CityDto>>();
+        var result = await response.Content.ReadFromJsonAsync<PagedResult<CityDto>>(TestJson.Options);
         result.Should().NotBeNull();
     }
 
@@ -44,7 +44,7 @@ public class CitiesControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/cities/{city.CityId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<CityDto>();
+        var result = await response.Content.ReadFromJsonAsync<CityDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.CityId.Should().Be(city.CityId);
         result.CityName.Should().Be(city.CityName);
@@ -80,7 +80,7 @@ public class CitiesControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/cities", dto);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var created = await response.Content.ReadFromJsonAsync<CityDto>();
+        var created = await response.Content.ReadFromJsonAsync<CityDto>(TestJson.Options);
         created.Should().NotBeNull();
         created!.CityName.Should().Be(dto.CityName);
     }

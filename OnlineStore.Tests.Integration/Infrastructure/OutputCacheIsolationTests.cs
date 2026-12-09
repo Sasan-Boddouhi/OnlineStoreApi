@@ -44,11 +44,11 @@ public sealed class OutputCacheIsolationTests : IClassFixture<OutputCacheEnabled
 
         var responseA = await guestA.GetAsync("/api/v1/carts/current");
         responseA.StatusCode.Should().Be(HttpStatusCode.OK);
-        var cartA = await responseA.Content.ReadFromJsonAsync<CartDto>();
+        var cartA = await responseA.Content.ReadFromJsonAsync<CartDto>(TestJson.Options);
 
         var responseB = await guestB.GetAsync("/api/v1/carts/current");
         responseB.StatusCode.Should().Be(HttpStatusCode.OK);
-        var cartB = await responseB.Content.ReadFromJsonAsync<CartDto>();
+        var cartB = await responseB.Content.ReadFromJsonAsync<CartDto>(TestJson.Options);
 
         cartA!.IsAnonymous.Should().BeTrue();
         cartB!.IsAnonymous.Should().BeTrue();
@@ -63,7 +63,7 @@ public sealed class OutputCacheIsolationTests : IClassFixture<OutputCacheEnabled
 
         var first = await client.GetAsync("/api/v1/brands");
         first.StatusCode.Should().Be(HttpStatusCode.OK);
-        var firstBody = await first.Content.ReadFromJsonAsync<List<BrandDto>>();
+        var firstBody = await first.Content.ReadFromJsonAsync<List<BrandDto>>(TestJson.Options);
 
         // برند مستقیم در دیتابیس اضافه می‌شود (بدون عبور از API)، پس فقط پاسخ کش‌شده آن را نمی‌بیند.
         var newBrandName = $"Brand-{Guid.NewGuid():N}"[..20];
@@ -76,7 +76,7 @@ public sealed class OutputCacheIsolationTests : IClassFixture<OutputCacheEnabled
 
         var second = await client.GetAsync("/api/v1/brands");
         second.StatusCode.Should().Be(HttpStatusCode.OK);
-        var secondBody = await second.Content.ReadFromJsonAsync<List<BrandDto>>();
+        var secondBody = await second.Content.ReadFromJsonAsync<List<BrandDto>>(TestJson.Options);
 
         second.Headers.Age.Should().NotBeNull("the second response must be a cache hit");
         secondBody.Should().BeEquivalentTo(firstBody);

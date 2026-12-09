@@ -267,7 +267,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
         recent.Items[0].ProductName.Should().StartWith("P7-");
         recent.Items[0].VariantName.Should().Be("Recent Variant");
         recent.Items[0].LineTotal.Should().Be(20m);
-        recent.Items[0].OrderStatus.Should().Be(nameof(OrderStatus.Delivered));
+        recent.Items[0].OrderStatus.Should().Be(OrderStatus.Delivered);
     }
 
     [Fact]

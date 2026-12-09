@@ -23,7 +23,7 @@ public class ProvincesControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/provinces");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<PagedResult<ProvinceDto>>();
+        var result = await response.Content.ReadFromJsonAsync<PagedResult<ProvinceDto>>(TestJson.Options);
         result.Should().NotBeNull();
     }
 
@@ -40,7 +40,7 @@ public class ProvincesControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/provinces/{province.ProvinceId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<ProvinceDto>();
+        var result = await response.Content.ReadFromJsonAsync<ProvinceDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.ProvinceId.Should().Be(province.ProvinceId);
         result.ProvinceName.Should().Be(province.ProvinceName);
@@ -70,7 +70,7 @@ public class ProvincesControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/provinces", dto);
 
         response.StatusCode.Should().Be(HttpStatusCode.Created);
-        var created = await response.Content.ReadFromJsonAsync<ProvinceDto>();
+        var created = await response.Content.ReadFromJsonAsync<ProvinceDto>(TestJson.Options);
         created.Should().NotBeNull();
         created!.ProvinceName.Should().Be(dto.ProvinceName);
     }

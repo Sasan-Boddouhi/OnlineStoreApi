@@ -17,7 +17,9 @@ The script builds the API, starts it in the `Testing` environment with placehold
 - **Errors.** Every operation lists 400, 404, 409, 422, 429 and 500, plus 401 and 403 when it needs authentication, all as `application/problem+json` with the shared `ProblemDetails` schema (`ValidationProblemDetails` for 400 and 422). Each error response carries `x-error-codes`, the registry codes that use that status.
 - **Required members.** A non-nullable C# member is `required`; `string?` and `int?` are optional and `nullable`.
 - **Headers.** `X-Cart-Session` on cart operations, `Idempotency-Key` on `payments/initiate`, optional `X-Client-Platform` and `X-App-Version` on every operation.
-- **Enums** are numbers on the wire today. The schema stays numeric and lists the names in `x-enum-varnames`.
+- **Enums** are PascalCase strings in requests and responses (Batch 55). The schema is `type: string` with the names in `enum`; a numeric value or an unknown name is a 422.
+- **Dates** are UTC ISO-8601 with the `Z` marker (Batch 55); the EF model forces `DateTimeKind.Utc` on read and write.
+- **Money** is whole Rial in JSON: a money field is written as an integer (`1500000`, never `1500000.00`) and a fractional money value in a request is a 422 (Batch 55). Quantities and percentages stay decimal.
 - `/version` (deployment check) is not part of the contract.
 
 ## Phone verification and registration (Batch 46)

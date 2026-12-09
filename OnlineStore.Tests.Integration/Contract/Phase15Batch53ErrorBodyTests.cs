@@ -207,7 +207,7 @@ public class Phase15Batch53ErrorBodyTests : ControllerIntegrationTestBase
             DeviceId = "b53-device"
         });
         response.StatusCode.Should().Be(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<AuthResultDto>())!;
+        return (await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
     }
 
     private string BuildToken(DateTime notBefore, DateTime expires)

@@ -235,7 +235,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         var endpointResponse = await Client.GetAsync($"/api/v1/listings/variant/{variant.VariantId}");
         endpointResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var listings = await endpointResponse.Content.ReadFromJsonAsync<List<VariantListingDto>>();
+        var listings = await endpointResponse.Content.ReadFromJsonAsync<List<VariantListingDto>>(TestJson.Options);
         listings.Should().NotBeNull();
         listings.Should().ContainSingle(l => l.ListingId == listing.ListingId && l.Price == 320m && l.AvailableQuantity == 15m);
 
@@ -291,7 +291,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         var response = await Client.GetAsync("/api/v1/categories/tree");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var tree = await response.Content.ReadFromJsonAsync<List<CategoryTreeDto>>();
+        var tree = await response.Content.ReadFromJsonAsync<List<CategoryTreeDto>>(TestJson.Options);
         tree.Should().NotBeNull();
         tree.Should().NotBeEmpty();
 

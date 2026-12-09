@@ -174,11 +174,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/LoginDto"
@@ -859,11 +854,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/OtpSendDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OtpSendDto"
@@ -1053,11 +1043,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/OtpVerifyDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OtpVerifyDto"
@@ -1227,11 +1212,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChangePasswordDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChangePasswordDto"
@@ -1423,11 +1403,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ForgotPasswordDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ForgotPasswordDto"
@@ -1617,11 +1592,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResetPasswordDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ResetPasswordDto"
@@ -1774,11 +1744,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefreshTokenDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RefreshTokenDto"
@@ -1965,11 +1930,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterDto"
@@ -2645,11 +2605,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateBrandDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateBrandDto"
@@ -3020,11 +2975,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateBrandDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateBrandDto"
@@ -3422,11 +3372,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CheckoutDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CheckoutDto"
@@ -3919,11 +3864,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddCartItemDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AddCartItemDto"
@@ -4111,11 +4051,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCartItemDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateCartItemDto"
@@ -4785,11 +4720,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductCategoryDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProductCategoryDto"
@@ -5314,11 +5244,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductCategoryDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProductCategoryDto"
@@ -5878,11 +5803,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCityDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateCityDto"
@@ -6416,11 +6336,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCityDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateCityDto"
@@ -7000,11 +6915,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateCouponDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateCouponDto"
@@ -7415,11 +7325,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateCouponDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateCouponDto"
@@ -9120,11 +9025,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSellerProductDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateSellerProductDto"
@@ -9655,11 +9555,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSellerProductDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateSellerProductDto"
@@ -10041,11 +9936,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddStockDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AddStockDto"
@@ -10267,11 +10157,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateListingPriceRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateListingPriceRequest"
@@ -11648,11 +11533,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/InitiatePaymentRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/InitiatePaymentRequest"
@@ -12657,11 +12537,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/VerifyByAuthorityRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/VerifyByAuthorityRequest"
@@ -12880,11 +12755,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/RefundPaymentRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/RefundPaymentRequest"
@@ -13104,11 +12974,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConfirmRefundRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ConfirmRefundRequest"
@@ -13328,11 +13193,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResolvePaymentReviewRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ResolvePaymentReviewRequest"
@@ -13776,11 +13636,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProductDto"
@@ -14154,11 +14009,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProductDto"
@@ -14718,11 +14568,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductAttributeDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProductAttributeDto"
@@ -15097,11 +14942,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductVariantDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProductVariantDto"
@@ -15330,11 +15170,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductVariantDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProductVariantDto"
@@ -16106,11 +15941,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AddProductImageUrlRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AddProductImageUrlRequest"
@@ -16684,11 +16514,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProvinceDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProvinceDto"
@@ -17062,11 +16887,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProvinceDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProvinceDto"
@@ -18182,11 +18002,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductReviewDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProductReviewDto"
@@ -19479,11 +19294,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSellerReviewDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateSellerReviewDto"
@@ -19873,11 +19683,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateRoleDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateRoleDto"
@@ -20873,11 +20678,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateRoleDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateRoleDto"
@@ -21857,11 +21657,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/MarkPayoutPaidRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MarkPayoutPaidRequest"
@@ -22075,11 +21870,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSellerDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateSellerDto"
@@ -22661,11 +22451,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SubmitSellerKycDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SubmitSellerKycDto"
@@ -23294,11 +23079,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/ShipSellerGroupRequest"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ShipSellerGroupRequest"
@@ -23674,11 +23454,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSellerProfileDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateSellerProfileDto"
@@ -24080,11 +23855,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateSellerDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateSellerDto"
@@ -24309,11 +24079,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SellerKycDecisionDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SellerKycDecisionDto"
@@ -24530,11 +24295,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SellerKycDecisionDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SellerKycDecisionDto"
@@ -24754,11 +24514,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/SellerKycDecisionDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SellerKycDecisionDto"
@@ -25758,11 +25513,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateShippingMethodDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateShippingMethodDto"
@@ -26133,11 +25883,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateShippingMethodDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateShippingMethodDto"
@@ -26705,11 +26450,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateProductSubcategoryDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateProductSubcategoryDto"
@@ -27217,11 +26957,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateProductSubcategoryDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProductSubcategoryDto"
@@ -27821,11 +27556,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUserDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateUserDto"
@@ -28037,11 +27767,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserProfileDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserProfileDto"
@@ -28607,11 +28332,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAddressDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateAddressDto"
@@ -28824,11 +28544,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateAddressDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateAddressDto"
@@ -29418,11 +29133,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserDto"
@@ -29629,11 +29339,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUserStatusDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateUserStatusDto"
@@ -30017,11 +29722,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssignRolesDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AssignRolesDto"
@@ -30412,11 +30112,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateWarehouseDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CreateWarehouseDto"
@@ -30823,11 +30518,6 @@
         ],
         "requestBody": {
           "content": {
-            "application/json-patch+json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateWarehouseDto"
-              }
-            },
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateWarehouseDto"
@@ -31341,13 +31031,12 @@
       },
       "AttributeType": {
         "enum": [
-          0,
-          1,
-          2,
-          3
+          "Text",
+          "Number",
+          "Color",
+          "Boolean"
         ],
-        "type": "integer",
-        "format": "int32",
+        "type": "string",
         "x-enum-varnames": [
           "Text",
           "Number",
@@ -32474,7 +32163,7 @@
             "format": "double"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/InvoiceStatus"
           },
           "paidDate": {
             "type": "string",
@@ -32483,6 +32172,21 @@
           }
         },
         "additionalProperties": false
+      },
+      "InvoiceStatus": {
+        "enum": [
+          "Unpaid",
+          "Paid",
+          "Overdue",
+          "Cancelled"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "Unpaid",
+          "Paid",
+          "Overdue",
+          "Cancelled"
+        ]
       },
       "LedgerLineDto": {
         "required": [
@@ -32691,7 +32395,7 @@
             "format": "double"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/OrderStatus"
           },
           "shippingFullName": {
             "type": "string"
@@ -32753,7 +32457,7 @@
             "format": "double"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/OrderStatus"
           },
           "shippingFullName": {
             "type": "string"
@@ -32888,15 +32592,14 @@
       },
       "OrderStatus": {
         "enum": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5
+          "Pending",
+          "Processing",
+          "Shipped",
+          "Delivered",
+          "Cancelled",
+          "Returned"
         ],
-        "type": "integer",
-        "format": "int32",
+        "type": "string",
         "x-enum-varnames": [
           "Pending",
           "Processing",
@@ -32908,12 +32611,11 @@
       },
       "OtpPurpose": {
         "enum": [
-          1,
-          2
+          "Register",
+          "PasswordReset"
         ],
-        "type": "integer",
+        "type": "string",
         "description": "Batch 46: هدف کد. Batch 47 «بازیابی رمز» را اضافه کرد (ستون int است؛ migration لازم نیست).",
-        "format": "int32",
         "x-enum-varnames": [
           "Register",
           "PasswordReset"
@@ -33139,13 +32841,12 @@
       },
       "PaymentGatewayType": {
         "enum": [
-          0,
-          1,
-          2
+          "Manual",
+          "Zarinpal",
+          "IDPay"
         ],
-        "type": "integer",
+        "type": "string",
         "description": "Phase 8 — درگاه‌های پشتیبانی‌شده.",
-        "format": "int32",
         "x-enum-varnames": [
           "Manual",
           "Zarinpal",
@@ -33328,17 +33029,16 @@
       },
       "PaymentState": {
         "enum": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6
+          "Initiated",
+          "Pending",
+          "Succeeded",
+          "Failed",
+          "Cancelled",
+          "Refunded",
+          "RefundPending"
         ],
-        "type": "integer",
+        "type": "string",
         "description": "Phase 8 — ماشین حالت صریح پرداخت.",
-        "format": "int32",
         "x-enum-varnames": [
           "Initiated",
           "Pending",
@@ -33347,6 +33047,19 @@
           "Cancelled",
           "Refunded",
           "RefundPending"
+        ]
+      },
+      "PayoutStatus": {
+        "enum": [
+          "Pending",
+          "Paid",
+          "Cancelled"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "Pending",
+          "Paid",
+          "Cancelled"
         ]
       },
       "PermissionDto": {
@@ -34116,7 +33829,7 @@
             "nullable": true
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/SellerStatus"
           },
           "isActive": {
             "type": "boolean"
@@ -34132,10 +33845,10 @@
             "format": "int32"
           },
           "kycStatus": {
-            "type": "string"
+            "$ref": "#/components/schemas/SellerKycStatus"
           },
           "legalType": {
-            "type": "string"
+            "$ref": "#/components/schemas/SellerLegalType"
           },
           "nationalId": {
             "type": "string",
@@ -34220,6 +33933,25 @@
         },
         "additionalProperties": false
       },
+      "SellerGroupStatus": {
+        "enum": [
+          "Pending",
+          "Processing",
+          "Shipped",
+          "Delivered",
+          "Cancelled",
+          "Returned"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "Pending",
+          "Processing",
+          "Shipped",
+          "Delivered",
+          "Cancelled",
+          "Returned"
+        ]
+      },
       "SellerKycDecisionDto": {
         "type": "object",
         "properties": {
@@ -34232,14 +33964,33 @@
         "additionalProperties": false,
         "description": "Batch 50: تصمیم ادمین دربارهٔ KYC (تأیید، رد یا تعلیق). دلیل برای رد/تعلیق الزامی است."
       },
+      "SellerKycStatus": {
+        "enum": [
+          "NotSubmitted",
+          "Pending",
+          "Approved",
+          "Rejected",
+          "Suspended",
+          "ApprovedLegacy"
+        ],
+        "type": "string",
+        "description": "Batch 50: وضعیت احراز هویت فروشنده. Application.Entities.SellerKycStatus.ApprovedLegacy فقط برای دادهٔ پیش از Batch 50 است؛\nاین فروشندگان پیش از نخستین تسویه باید شبا ثبت کنند و حسابشان وارسی شود.",
+        "x-enum-varnames": [
+          "NotSubmitted",
+          "Pending",
+          "Approved",
+          "Rejected",
+          "Suspended",
+          "ApprovedLegacy"
+        ]
+      },
       "SellerLegalType": {
         "enum": [
-          0,
-          1
+          "Person",
+          "Company"
         ],
-        "type": "integer",
+        "type": "string",
         "description": "Batch 50: نوع شخصیت حقوقی فروشنده.",
-        "format": "int32",
         "x-enum-varnames": [
           "Person",
           "Company"
@@ -34275,10 +34026,10 @@
             "format": "date-time"
           },
           "orderStatus": {
-            "type": "string"
+            "$ref": "#/components/schemas/OrderStatus"
           },
           "groupStatus": {
-            "type": "string"
+            "$ref": "#/components/schemas/SellerGroupStatus"
           },
           "shippingFullName": {
             "type": "string"
@@ -34422,7 +34173,7 @@
             "format": "double"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/PayoutStatus"
           },
           "periodStart": {
             "type": "string",
@@ -34532,7 +34283,7 @@
             "format": "double"
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/SellerProductStatus"
           }
         },
         "additionalProperties": false
@@ -34585,12 +34336,11 @@
       },
       "SellerProductStatus": {
         "enum": [
-          0,
-          1,
-          2
+          "Draft",
+          "Active",
+          "Inactive"
         ],
-        "type": "integer",
-        "format": "int32",
+        "type": "string",
         "x-enum-varnames": [
           "Draft",
           "Active",
@@ -34624,7 +34374,7 @@
             "nullable": true
           },
           "status": {
-            "type": "string"
+            "$ref": "#/components/schemas/SellerStatus"
           },
           "isActive": {
             "type": "boolean"
@@ -34667,7 +34417,7 @@
             "format": "date-time"
           },
           "orderStatus": {
-            "type": "string"
+            "$ref": "#/components/schemas/OrderStatus"
           },
           "productName": {
             "type": "string"
@@ -34903,13 +34653,12 @@
       },
       "SellerStatus": {
         "enum": [
-          0,
-          1,
-          2,
-          3
+          "Pending",
+          "Approved",
+          "Suspended",
+          "Rejected"
         ],
-        "type": "integer",
-        "format": "int32",
+        "type": "string",
         "x-enum-varnames": [
           "Pending",
           "Approved",
@@ -35224,16 +34973,15 @@
       },
       "UnitOfMeasurement": {
         "enum": [
-          0,
-          1,
-          2,
-          3,
-          4,
-          5,
-          6
+          "Piece",
+          "Kilogram",
+          "gram",
+          "Liter",
+          "Meter",
+          "Centimeter",
+          "Millimeter"
         ],
-        "type": "integer",
-        "format": "int32",
+        "type": "string",
         "x-enum-varnames": [
           "Piece",
           "Kilogram",
@@ -36014,11 +35762,10 @@
       },
       "UserType": {
         "enum": [
-          1,
-          2
+          "Customer",
+          "Employee"
         ],
-        "type": "integer",
-        "format": "int32",
+        "type": "string",
         "x-enum-varnames": [
           "Customer",
           "Employee"
@@ -36090,7 +35837,7 @@
             "type": "string"
           },
           "type": {
-            "type": "string"
+            "$ref": "#/components/schemas/AttributeType"
           },
           "value": {
             "type": "string"

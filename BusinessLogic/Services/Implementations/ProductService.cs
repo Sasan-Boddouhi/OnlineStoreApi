@@ -634,7 +634,7 @@ public sealed class ProductService : IProductService
         {
             AttributeId = attribute.AttributeId,
             Name = attribute.Name,
-            Type = attribute.Type.ToString(),
+            Type = attribute.Type,
             Value = string.Empty
         };
     }
@@ -657,7 +657,7 @@ public sealed class ProductService : IProductService
         {
             AttributeId = a.AttributeId,
             Name = a.Name,
-            Type = a.Type.ToString(),
+            Type = a.Type,
             Value = string.Empty
         }).ToList();
     }
@@ -880,7 +880,7 @@ public sealed class ProductService : IProductService
                 {
                     AttributeId = v.AttributeId,
                     Name = attribute?.Name ?? string.Empty,
-                    Type = attribute?.Type.ToString() ?? "Text",
+                    Type = attribute?.Type ?? AttributeType.Text,
                     Value = v.Value
                 };
             })

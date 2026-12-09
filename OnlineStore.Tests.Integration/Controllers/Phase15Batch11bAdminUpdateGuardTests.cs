@@ -205,7 +205,7 @@ public class Phase15Batch11bAdminUpdateGuardTests : ControllerIntegrationTestBas
         var request = new HttpRequestMessage(method, url);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         if (body is not null)
-            request.Content = JsonContent.Create(body);
+            request.Content = JsonContent.Create(body, options: TestJson.Options);
         return Client.SendAsync(request);
     }
 

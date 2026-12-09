@@ -112,7 +112,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         variant.Attributes.Should().HaveCount(1);
         variant.Attributes[0].Name.Should().Be("Color");
-        variant.Attributes[0].Type.Should().Be("Color");
+        variant.Attributes[0].Type.Should().Be(AttributeType.Color);
         variant.Attributes[0].Value.Should().Be("Black");
     }
 

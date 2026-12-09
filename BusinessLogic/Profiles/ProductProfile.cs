@@ -31,7 +31,7 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.Name,
                 opt => opt.MapFrom(src => src.Attribute != null ? src.Attribute.Name : string.Empty))
             .ForMember(dest => dest.Type,
-                opt => opt.MapFrom(src => src.Attribute != null ? src.Attribute.Type.ToString() : "Text"));
+                opt => opt.MapFrom(src => src.Attribute != null ? src.Attribute.Type : AttributeType.Text));
 
         // Phase 0: Unit, Barcode, ImageUrl و ExpirationDate قبلاً Ignore می‌شدند و
         // در نتیجه هنگام Create دور ریخته می‌شدند.

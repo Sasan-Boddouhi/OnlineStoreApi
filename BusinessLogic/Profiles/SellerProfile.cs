@@ -9,14 +9,10 @@ public class SellerProfile : Profile
 {
     public SellerProfile()
     {
-        CreateMap<Seller, SellerDto>()
-            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()))
-            .ForMember(dest => dest.KycStatus, opt => opt.MapFrom(src => src.KycStatus.ToString()))
-            .ForMember(dest => dest.LegalType, opt => opt.MapFrom(src => src.LegalType.ToString()));
+        CreateMap<Seller, SellerDto>();
 
         // Batch 50: نمای عمومی هیچ شناسهٔ کاربر، KYC یا دادهٔ بانکی ندارد.
-        CreateMap<Seller, SellerPublicDto>()
-            .ForMember(dest => dest.Status, opt => opt.MapFrom(src => src.Status.ToString()));
+        CreateMap<Seller, SellerPublicDto>();
 
         CreateMap<SellerBankAccount, SellerBankAccountDto>();
 

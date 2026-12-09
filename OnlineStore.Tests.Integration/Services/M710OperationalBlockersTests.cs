@@ -293,7 +293,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
             TrackingNumber = "TPX-987654321"
         });
 
-        shippedDto.GroupStatus.Should().Be(SellerGroupStatus.Shipped.ToString());
+        shippedDto.GroupStatus.Should().Be(SellerGroupStatus.Shipped);
         shippedDto.CarrierName.Should().Be("Tipax");
         shippedDto.TrackingNumber.Should().Be("TPX-987654321");
         shippedDto.ShippedAtUtc.Should().NotBeNull();
