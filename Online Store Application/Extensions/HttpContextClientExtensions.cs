@@ -11,6 +11,7 @@ public static class HttpContextClientExtensions
     // هم‌اندازهٔ ستون‌های UserSession (AppDbContext).
     private const int MaxIpAddressLength = 45;
     private const int MaxUserAgentLength = 500;
+    private const int MaxClientFieldLength = 40;
 
     /// <summary>IP حل‌شدهٔ کلاینت؛ آدرس IPv4 نگاشت‌شده به IPv6 به شکل IPv4 برگردانده می‌شود.</summary>
     public static string? GetClientIpAddress(this HttpContext context)
@@ -28,7 +29,9 @@ public static class HttpContextClientExtensions
     public static ClientRequestInfo GetClientRequestInfo(this HttpContext context) =>
         new(
             Truncate(context.GetClientIpAddress(), MaxIpAddressLength),
-            Truncate(context.Request.Headers.UserAgent.ToString(), MaxUserAgentLength));
+            Truncate(context.Request.Headers.UserAgent.ToString(), MaxUserAgentLength),
+            Truncate(context.Request.Headers["X-Client-Platform"].ToString(), MaxClientFieldLength),
+            Truncate(context.Request.Headers["X-App-Version"].ToString(), MaxClientFieldLength));
 
     private static string? Truncate(string? value, int maxLength) =>
         string.IsNullOrEmpty(value) ? null

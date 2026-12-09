@@ -175,6 +175,7 @@ public sealed class ExceptionHandlingMiddleware
         409 => "Conflict",
         422 => "Unprocessable Entity",
         429 => "Too Many Requests",
+        426 => "Upgrade Required",
         500 => "Internal Server Error",
         503 => "Service Unavailable",
         _ => "Error"

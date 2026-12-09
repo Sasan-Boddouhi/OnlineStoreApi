@@ -132,7 +132,7 @@ public sealed class AuthService : IAuthService
 
             // NOTE: do NOT call LimitActiveSessionsAsync here (no active sessions yet)
 
-            var session = CreateSession(user.UserId, new SessionMetadataDto(dto.DeviceId, dto.DeviceName, client.IpAddress, client.UserAgent));
+            var session = CreateSession(user.UserId, new SessionMetadataDto(dto.DeviceId, dto.DeviceName, client.IpAddress, client.UserAgent, client.Platform, client.AppVersion));
 
             _logger.LogInformation("User {UserId} registered and creating initial session", user.UserId);
 
@@ -239,7 +239,7 @@ public sealed class AuthService : IAuthService
             // enforce max active sessions per user (revokes oldest sessions and their tokens)
             await LimitActiveSessionsAsync(user.UserId, DefaultMaxSessions, ct);
 
-            var session = CreateSession(user.UserId, new SessionMetadataDto(dto.DeviceId, dto.DeviceName, client.IpAddress, client.UserAgent));
+            var session = CreateSession(user.UserId, new SessionMetadataDto(dto.DeviceId, dto.DeviceName, client.IpAddress, client.UserAgent, client.Platform, client.AppVersion));
 
             _logger.LogInformation("User {UserId} logged in", user.UserId);
 
@@ -266,7 +266,7 @@ public sealed class AuthService : IAuthService
     }
 
     // ================= REFRESH =================
-    public async Task<AuthResultDto?> RefreshTokenAsync(string refreshToken, CancellationToken ct = default)
+    public async Task<AuthResultDto?> RefreshTokenAsync(string refreshToken, string? deviceId = null, CancellationToken ct = default)
     {
         using var activity = ActivitySource.StartActivity("RefreshToken", ActivityKind.Internal);
 
@@ -287,6 +287,17 @@ public sealed class AuthService : IAuthService
         {
             activity?.SetStatus(ActivityStatusCode.Error, "Token not found");
             return null;
+        }
+
+        // Batch 56 (SEC-18): تازه‌سازی به دستگاه همان نشست گره می‌خورد. توکن دزدیده‌شده از دستگاه دیگری
+        // نشست را باطل می‌کند، نه اینکه توکن تازه بگیرد.
+        if (!string.IsNullOrWhiteSpace(deviceId)
+            && token.Session is not null
+            && !string.Equals(deviceId.Trim(), token.Session.DeviceId, StringComparison.Ordinal))
+        {
+            await RevokeSessionAndTokensAsync(token.Session, "Refresh token presented from a different device", ct, useTransaction: false);
+            activity?.SetStatus(ActivityStatusCode.Error, "Device mismatch");
+            throw new UnauthorizedException(ErrorCodes.SessionDeviceMismatch.Message, ErrorCodes.SessionDeviceMismatch.Code);
         }
 
         // M7.11: Validate user active status. Deactivated/suspended users must not refresh tokens.
@@ -715,12 +726,25 @@ public sealed class AuthService : IAuthService
             DeviceId = string.IsNullOrWhiteSpace(dto.DeviceId) ? Guid.NewGuid().ToString() : dto.DeviceId,
             DeviceName = dto.DeviceName,
             IpAddress = dto.IpAddress,
-            UserAgent = dto.UserAgent,
+            UserAgent = ComposeUserAgent(dto.UserAgent, dto.Platform, dto.AppVersion),
             CreatedAtUtc = UtcNow,
             LastActivityUtc = UtcNow,
             AbsoluteExpiryUtc = UtcNow.Add(_sessionOptions.AbsoluteLifetime),
             Status = UserSession.SessionStatus.Active
         };
+    }
+
+    /// <summary>
+    /// Batch 56: پلتفرم/نسخهٔ اپ در همان ستون UserAgent ثبت می‌شوند (بدون ستون تازه) تا نشست‌ها قابل ردیابی باشند.
+    /// وقتی هدرها نیامده باشند، مقدار قبلی دست‌نخورده می‌ماند.
+    /// </summary>
+    private static string? ComposeUserAgent(string? userAgent, string? platform, string? appVersion)
+    {
+        if (string.IsNullOrWhiteSpace(platform) && string.IsNullOrWhiteSpace(appVersion))
+            return userAgent;
+
+        var tag = $"[platform={platform?.Trim()}; app={appVersion?.Trim()}]";
+        return string.IsNullOrWhiteSpace(userAgent) ? tag : $"{userAgent} {tag}";
     }
 
     private const string DefaultCustomerRole = "Customer";
@@ -734,12 +758,12 @@ public sealed class AuthService : IAuthService
     {
         var roles = await GetRoleCodesAsync(user.UserId, ct);
 
+        // Batch 56 (SEC-13): payload توکن حداقلی است — فقط شناسهٔ کاربر، نشست، نقش‌ها و SecurityStamp.
+        // نام و شمارهٔ موبایل عمداً در توکن نیستند؛ کلاینت آن‌ها را از auth/me می‌خواند.
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
             new("SessionId", sessionId.ToString()),
-            new("FullName", user.FullName ?? ""),
-            new("PhoneNumber", user.PhoneNumber),
             new("SecurityStamp", user.SecurityStamp)
         };
 

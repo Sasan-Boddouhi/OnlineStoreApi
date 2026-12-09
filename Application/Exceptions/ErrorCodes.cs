@@ -49,6 +49,12 @@ public static class ErrorCodes
     // Batch 50 (CEO-03): تسویه فقط با حساب بانکی وارسی‌شده.
     public static readonly ErrorCodeInfo SellerBankAccountRequired = new("SELLER_BANK_ACCOUNT_REQUIRED", StatusCodes.Status409Conflict, "حساب بانکی فروشنده ثبت یا تأیید نشده است؛ تسویه ممکن نیست.");
 
+    // Batch 56 (SEC-17): نسخهٔ کلاینت قدیمی است.
+    public static readonly ErrorCodeInfo AppUpdateRequired = new("APP_UPDATE_REQUIRED", StatusCodes.Status426UpgradeRequired, "نسخهٔ برنامهٔ شما قدیمی است؛ لطفاً به‌روزرسانی کنید.");
+
+    // Batch 56 (SEC-18): تازه‌سازی توکن از دستگاه دیگری؛ نشست باطل می‌شود.
+    public static readonly ErrorCodeInfo SessionDeviceMismatch = new("SESSION_DEVICE_MISMATCH", StatusCodes.Status401Unauthorized, "درخواست تازه‌سازی از دستگاه دیگری است؛ نشست باطل شد.");
+
     /// <summary>همهٔ ورودی‌های ثبت‌شده؛ منبع تولید <c>openapi/error-codes.json</c>.</summary>
     public static IReadOnlyList<ErrorCodeInfo> All { get; } = new[]
     {
@@ -59,7 +65,7 @@ public static class ErrorCodes
         OtpInvalid, OtpExpired, OtpTooManyAttempts, PhoneNotVerified, OtpSendUnavailable,
         QuantityInvalidForUnit,
         TooManyAttempts, CurrentPasswordInvalid, SessionNotFound,
-        SellerBankAccountRequired
+        SellerBankAccountRequired, AppUpdateRequired, SessionDeviceMismatch
     };
 
     /// <summary>کد پیش‌فرض یک وضعیت HTTP برای پاسخ‌های بدون کد صریح (MVC)؛ فقط وضعیت‌هایی که دقیقاً یک ورودی عمومی دارند.</summary>

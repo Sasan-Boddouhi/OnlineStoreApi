@@ -74,6 +74,21 @@ public static class ProductionConfigurationRules
             {
                 errors.Add($"PaymentGatewaySettings:CallbackUrl در Production نباید localhost باشد: «{settings.CallbackUrl}».");
             }
+
+            // Batch 56 (N17): آدرس بازگشت هر نوع کلاینت هم باید https مطلق باشد.
+            foreach (var (target, url) in settings.ReturnTargets ?? new Dictionary<string, string>())
+            {
+                if (string.IsNullOrWhiteSpace(url))
+                    continue;
+
+                if (!Uri.TryCreate(url, UriKind.Absolute, out var targetUri)
+                    || targetUri.Scheme != Uri.UriSchemeHttps
+                    || targetUri.IsLoopback
+                    || string.Equals(targetUri.Host, "localhost", StringComparison.OrdinalIgnoreCase))
+                {
+                    errors.Add($"PaymentGatewaySettings:ReturnTargets:{target} در Production باید آدرس مطلق https و غیر localhost باشد؛ مقدار فعلی «{url}».");
+                }
+            }
         }
 
         return errors;

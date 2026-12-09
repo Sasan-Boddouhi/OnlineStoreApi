@@ -12,7 +12,8 @@ public interface IPaymentService
     Task<InitiatePaymentResultDto> InitiateAsync(
         int orderId,
         string? idempotencyKey,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string? returnTarget = null);
 
     /// <summary>تأیید پرداخت پس از بازگشت کاربر از درگاه.</summary>
     Task<PaymentDto> VerifyAsync(string authority, CancellationToken cancellationToken = default);

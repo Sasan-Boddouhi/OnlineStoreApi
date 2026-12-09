@@ -49,7 +49,7 @@ public class PaymentsController : ControllerBase
     {
         var key = Request.Headers["Idempotency-Key"].FirstOrDefault() ?? body.IdempotencyKey;
 
-        var result = await _paymentService.InitiateAsync(body.OrderId, key, cancellationToken);
+        var result = await _paymentService.InitiateAsync(body.OrderId, key, cancellationToken, body.ReturnTarget);
 
         return Ok(result);
     }

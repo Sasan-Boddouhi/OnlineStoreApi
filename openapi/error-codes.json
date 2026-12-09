@@ -1,5 +1,11 @@
 [
   {
+    "code": "APP_UPDATE_REQUIRED",
+    "status": 426,
+    "message": "نسخهٔ برنامهٔ شما قدیمی است؛ لطفاً به‌روزرسانی کنید.",
+    "type": "urn:onlinestore:error:app-update-required"
+  },
+  {
     "code": "CONCURRENCY_CONFLICT",
     "status": 409,
     "message": "تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.",
@@ -118,6 +124,12 @@
     "status": 409,
     "message": "حساب بانکی فروشنده ثبت یا تأیید نشده است؛ تسویه ممکن نیست.",
     "type": "urn:onlinestore:error:seller-bank-account-required"
+  },
+  {
+    "code": "SESSION_DEVICE_MISMATCH",
+    "status": 401,
+    "message": "درخواست تازه‌سازی از دستگاه دیگری است؛ نشست باطل شد.",
+    "type": "urn:onlinestore:error:session-device-mismatch"
   },
   {
     "code": "SESSION_NOT_FOUND",

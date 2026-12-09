@@ -802,3 +802,30 @@ The authentication behavior documented here is based on the current implementati
 - `IPasswordHasher` / `BcryptPasswordHasher`
 
 Any future authentication change should update this document as part of the same change.
+
+## 34. Batch 56 — BFF, mobile clients and session binding
+
+- **Token payload is minimal.** Access tokens carry only the subject (`NameIdentifier`), `SessionId`, the
+  role claims and `SecurityStamp`. `FullName` and `PhoneNumber` are no longer in the token; clients read
+  them from `GET auth/me`.
+- **BFF trust.** When `ClientApps:Bff:Secret` is set, a request whose TCP peer is a BFF (the configured
+  `ClientApps:Bff:TrustedProxies`, or any `ForwardedHeaders` proxy when that list is empty) must send the
+  shared secret in `ClientApps:Bff:HeaderName` (default `X-Bff-Secret`). Without a valid secret the
+  `X-Forwarded-For`/`X-Forwarded-Proto`/`X-Forwarded-Host` headers are removed before
+  `ForwardedHeadersMiddleware`, so the request is bucketed by the BFF address instead of a spoofed client
+  address. With the secret, each browser behind the BFF keeps its own rate-limit bucket.
+- **Client info on the session.** `X-Client-Platform` (`web`, `android`, `ios`) and `X-App-Version` are
+  stored on the session as a suffix on its existing `UserAgent` value (no schema change), e.g.
+  `Mozilla/5.0 [platform=android; app=2.4.1]`.
+- **Minimum app version.** `ClientApps:MinimumWebVersion`, `MinimumAndroidVersion` and `MinimumIosVersion`
+  are compared with the request headers; an older client receives `426 APP_UPDATE_REQUIRED`
+  (ProblemDetails). `GET app/config` is always open and returns the configured minimum versions and update
+  URLs so an outdated app can send the user to the store page.
+- **Refresh is bound to the session's device.** `POST auth/refresh` accepts an optional `deviceId` (the
+  same value sent at login/register). A mismatch returns `401 SESSION_DEVICE_MISMATCH` and revokes the
+  whole session (and its refresh-token family). A request without `deviceId` keeps the old behaviour for
+  one release.
+- **Payment return targets.** `POST payments/initiate` accepts `returnTarget` (`web`, `android`, `ios`).
+  The gateway callback URL is selected from `PaymentGatewaySettings:ReturnTargets:<target>`; `web` falls
+  back to `PaymentGatewaySettings:CallbackUrl`. An unknown target, or a target with no configured URL,
+  answers `422`. Clients never send arbitrary return URLs.

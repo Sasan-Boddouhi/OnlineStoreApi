@@ -78,4 +78,10 @@ public class PaymentGatewaySettings
     /// سفارشی می‌ساخت که هرگز پرداخت نمی‌شد (FIN-09). مقدار ۱۰٬۰۰۰ تا تأیید زرین‌پال فرض است.
     /// </summary>
     public decimal MinimumAmountRial { get; set; } = 10000m;
+
+    /// <summary>
+    /// Batch 56 (N17): آدرس‌های بازگشت ثابت به‌ازای نوع کلاینت (web/android/ios). کلاینت فقط نوع را می‌فرستد؛
+    /// آدرس از همین تنظیم انتخاب می‌شود تا open-redirect ممکن نباشد. کلید بدون مقدار یعنی آن نوع پشتیبانی نمی‌شود.
+    /// </summary>
+    public Dictionary<string, string> ReturnTargets { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }

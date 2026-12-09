@@ -266,6 +266,17 @@ builder.Services.AddOptions<LoginThrottleOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton<IValidateOptions<LoginThrottleOptions>, LoginThrottleOptionsValidator>();
 
+// Batch 56 (SEC-13/16/17): BFF، نسخهٔ کمینهٔ کلاینت و آدرس‌های به‌روزرسانی.
+builder.Services.AddOptions<ClientAppsOptions>()
+    .Bind(builder.Configuration.GetSection(ClientAppsOptions.SectionName))
+    .Validate(o => new[] { o.MinimumWebVersion, o.MinimumAndroidVersion, o.MinimumIosVersion }
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .All(v => Version.TryParse(v, out _)),
+        "ClientApps minimum versions must be valid version strings (e.g. 1.2.3).")
+    .Validate(o => string.IsNullOrWhiteSpace(o.Bff.Secret) || !string.IsNullOrWhiteSpace(o.Bff.HeaderName),
+        "ClientApps:Bff:HeaderName is required when a BFF secret is configured.")
+    .ValidateOnStart();
+
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -422,10 +433,15 @@ await app.Services.ApplyMigrationsAsync(
     app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("AutoMigrate"));
 
 // F-20: اولین middleware، تا محدودیت نرخ، احراز هویت، لاگ‌ها و نشست‌ها IP واقعی کلاینت را ببینند.
+// Batch 56: اگر راز BFF تنظیم شده باشد، پیش از پردازش هدرهای فورواردی اعتبار آن بررسی می‌شود.
+app.UseMiddleware<BffTrustMiddleware>();
 app.UseTrustedForwardedHeaders();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseMiddleware<JsonDepthGuardMiddleware>();
+
+// Batch 56 (SEC-17): نسخهٔ قدیمی اپ → 426 APP_UPDATE_REQUIRED (پس از middleware خطا تا بدنهٔ استاندارد بگیرد).
+app.UseMiddleware<AppVersionMiddleware>();
 
 // Batch 53 (API-04): پاسخ‌های بدون بدنه (مسیر ناموجود، متد یا نوع محتوای ناپشتیبانی‌شده) بدنهٔ ProblemDetails با code می‌گیرند.
 app.UseStatusCodePages(async statusContext =>

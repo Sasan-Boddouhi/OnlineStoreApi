@@ -61,6 +61,8 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["DELETE api/v{version:apiVersion}/shipping-methods/{id:int}"] = AdminOnly,
         ["GET /version"] = Anonymous,
         ["GET api/v{version:apiVersion}/Categories"] = Anonymous,
+        // Batch 56: پیکربندی عمومی اپ حتی برای نسخهٔ قدیمی باز است.
+        ["GET api/v{version:apiVersion}/app/config"] = Anonymous,
         ["GET api/v{version:apiVersion}/Categories/tree"] = Anonymous,
         ["GET api/v{version:apiVersion}/Categories/{id:int}"] = Anonymous,
         ["GET api/v{version:apiVersion}/Cities"] = Anonymous,

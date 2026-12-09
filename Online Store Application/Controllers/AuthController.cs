@@ -132,7 +132,7 @@ namespace WebApi.Controllers
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto)
         {
-            var tokenResult = await _authService.RefreshTokenAsync(dto.RefreshToken);
+            var tokenResult = await _authService.RefreshTokenAsync(dto.RefreshToken, dto.DeviceId);
             if (tokenResult == null)
                 return Unauthorized(new ProblemDetails
                 {

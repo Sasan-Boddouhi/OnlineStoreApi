@@ -22274,6 +22274,148 @@
         }
       }
     },
+    "/api/v1/app/config": {
+      "get": {
+        "tags": [
+          "App"
+        ],
+        "summary": "نسخه‌های کمینه و آدرس‌های به‌روزرسانی؛ همین endpoint حتی برای اپ قدیمی باز است.",
+        "operationId": "App_GetConfig",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfigDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfigDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppConfigDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "tags": [
@@ -35465,6 +35607,33 @@
         },
         "additionalProperties": false
       },
+      "AppConfigDto": {
+        "type": "object",
+        "properties": {
+          "minimumWebVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "minimumAndroidVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "minimumIosVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "androidUpdateUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "iosUpdateUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 56: پیکربندی عمومی برنامه برای کلاینت (بدون احراز هویت)."
+      },
       "AssignRolesDto": {
         "required": [
           "roleIds"
@@ -36732,6 +36901,11 @@
           },
           "idempotencyKey": {
             "type": "string",
+            "nullable": true
+          },
+          "returnTarget": {
+            "type": "string",
+            "description": "Batch 56 (N17): نوع کلاینت برای انتخاب آدرس بازگشت: web، android یا ios. خالی = همان CallbackUrl.",
             "nullable": true
           }
         },
@@ -38244,6 +38418,11 @@
           "refreshToken": {
             "minLength": 1,
             "type": "string"
+          },
+          "deviceId": {
+            "type": "string",
+            "description": "Batch 56: همان DeviceId نشست؛ اگر بفرستید و با نشست نخواند، 401 و نشست باطل می‌شود.",
+            "nullable": true
           }
         },
         "additionalProperties": false

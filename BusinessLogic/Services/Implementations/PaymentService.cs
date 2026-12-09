@@ -88,7 +88,8 @@ public sealed class PaymentService : IPaymentService
     public async Task<InitiatePaymentResultDto> InitiateAsync(
         int orderId,
         string? idempotencyKey,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? returnTarget = null)
     {
         var key = NormalizeKey(idempotencyKey);
 
@@ -151,7 +152,7 @@ public sealed class PaymentService : IPaymentService
 
         // ---- فراخوانی درگاه (ابتدا درگاه صدا زده می‌شود تا در صورت شکست فاکتور بی‌مصرف ساخته نشود) ----
         var initiation = await _gateway.InitiateAsync(
-            new PaymentInitiationRequest(orderId, amount, _settings.CallbackUrl, $"Order {orderId}"),
+            new PaymentInitiationRequest(orderId, amount, ResolveCallbackUrl(returnTarget), $"Order {orderId}"),
             cancellationToken);
 
         if (!initiation.Success)
@@ -1018,6 +1019,33 @@ public sealed class PaymentService : IPaymentService
         => Enum.TryParse<PaymentGatewayType>(_settings.Provider, ignoreCase: true, out var parsed)
             ? parsed
             : PaymentGatewayType.Manual;
+
+    /// <summary>
+    /// Batch 56 (N17): آدرس بازگشت فقط از تنظیمات و فقط برای نوع‌های شناخته‌شده انتخاب می‌شود.
+    /// کلاینت هرگز آدرس دلخواه نمی‌فرستد (بدون open-redirect). نوع ناشناخته یا نوع بدون آدرس → 422.
+    /// </summary>
+    private string ResolveCallbackUrl(string? returnTarget)
+    {
+        if (string.IsNullOrWhiteSpace(returnTarget))
+            return _settings.CallbackUrl;
+
+        var target = returnTarget.Trim();
+        var supported = target is "web" or "android" or "ios"
+                        || target.Equals("web", StringComparison.OrdinalIgnoreCase)
+                        || target.Equals("android", StringComparison.OrdinalIgnoreCase)
+                        || target.Equals("ios", StringComparison.OrdinalIgnoreCase);
+        if (!supported)
+            throw new UnprocessableEntityException("نوع کلاینت بازگشت باید web، android یا ios باشد.", "INVALID_RETURN_TARGET");
+
+        if (_settings.ReturnTargets.TryGetValue(target, out var configured) && !string.IsNullOrWhiteSpace(configured))
+            return configured;
+
+        if (target.Equals("web", StringComparison.OrdinalIgnoreCase))
+            return _settings.CallbackUrl;
+
+        throw new UnprocessableEntityException(
+            $"برای کلاینت «{target}» آدرس بازگشت تنظیم نشده است.", "INVALID_RETURN_TARGET");
+    }
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
