@@ -32,14 +32,6 @@ public static class UserQueryConfig
             IsActive = u.IsActive,
             IsSystem = u.IsSystem,
             DateOfBirth = u.DateOfBirth,
-            UserType = u.UserType,
-
-            EmployeeTypeId = u.Employee != null
-                ? u.Employee.EmployeeTypeId
-                : null,
-
-            EmployeeTypeName = u.Employee != null && u.Employee.EmployeeType != null
-                ? u.Employee.EmployeeType.TypeName
-                : null
+            UserType = u.UserType
         };
 }

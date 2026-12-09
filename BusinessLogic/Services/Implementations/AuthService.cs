@@ -183,8 +183,6 @@ public sealed class AuthService : IAuthService
                         .Where(u => u.PhoneNumber == phone)
                         // Batch 44: حساب سیستمی (IsSystem) مثل حساب غیرفعال هرگز وارد نمی‌شود (همان 401، بدون نشانهٔ وجود حساب).
                         .Where(u => u.IsActive && !u.IsSystem)
-                        .Include(u => u.Employee!)
-                        .Include(u => u.Employee!.EmployeeType)
                         .AsTracking(),
                     ct);
 
@@ -278,8 +276,6 @@ public sealed class AuthService : IAuthService
                     .Where(t => t.TokenIdentifier == identifier)
                     .Include(t => t.Session)
                     .Include(t => t.User)
-                    .Include(t => t.User.Employee!)
-                    .Include(t => t.User.Employee!.EmployeeType)
                     .AsTracking(),
                 ct);
 

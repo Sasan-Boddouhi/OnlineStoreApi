@@ -300,40 +300,6 @@ public class UserServiceTests
         user.IsActive.Should().BeFalse();
     }
 
-    // ---- GetRolesAsync ----
-    [Fact]
-    public async Task GetRolesAsync_ReturnsDistinctRoles()
-    {
-        var users = new List<User>
-        {
-            CreateValidUser(1, phone: "09120000001", firstName: "Cust", lastName: "Omer"),
-            CreateValidUser(2, phone: "09120000002", firstName: "Emp", lastName: "Loyee")
-        };
-        // Make second user an employee with Admin type
-        users[1].UserType = UserType.Employee;
-        users[1].Employee = new Employee
-        {
-            EmployeeId = 1,
-            UserId = 2,
-            EmployeeTypeId = 10,
-            EmployeeNumber = "E-001",
-            Salary = 5000,
-            HireDate = DateTime.Today,
-            EmployeeType = new EmployeeType
-            {
-                EmployeeTypeId = 10,
-                TypeName = "Admin",
-                DisplayName = "Administrator"
-            }
-        };
-
-        _userRepoMock.Setup(r => r.ListAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>())).ReturnsAsync(users);
-
-        var roles = await _service.GetRolesAsync();
-        roles.Should().Contain("Customer");
-        roles.Should().Contain("Admin");
-    }
-
     private class FakeCacheService : ICacheService
     {
         private readonly Dictionary<string, object> _cache = new();

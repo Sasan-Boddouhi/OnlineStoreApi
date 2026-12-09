@@ -23,9 +23,6 @@ public interface IUserService
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
     Task<bool> SetActiveStatusAsync(int id, bool isActive, CancellationToken cancellationToken = default);
 
-    // متد خاص نقش‌ها (در صورت نیاز)
-    Task<IEnumerable<string>> GetRolesAsync(string? userType = null, CancellationToken cancellationToken = default);
-
     // R45 — انتساب یک‌بارهٔ نقش‌ها به یک کاربر (جایگزین کامل نقش‌های فعلی)
     Task AssignRolesAsync(int userId, List<int> roleIds, CancellationToken cancellationToken = default);
 }

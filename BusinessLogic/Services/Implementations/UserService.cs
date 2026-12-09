@@ -478,27 +478,6 @@ public sealed class UserService : IUserService
             ErrorCodes.UserIsSystem.Code);
     }
 
-    #region GetRolesAsync
-
-    public async Task<IEnumerable<string>> GetRolesAsync(string? userType = null, CancellationToken cancellationToken = default)
-    {
-        _logger.LogInformation("Retrieving roles by user type: {UserType}", userType ?? "All");
-        var spec = new Spec<User>();
-        if (!string.IsNullOrWhiteSpace(userType) && Enum.TryParse<UserType>(userType, out var userTypeEnum))
-            spec.Where(u => u.UserType == userTypeEnum);
-
-        spec.Include(u => u.Employee!.EmployeeType);
-
-        var users = await _unitOfWork.Repository<User>().ListAsync(spec, cancellationToken);
-        var roles = users
-            .Select(u => u.Employee?.EmployeeType?.TypeName ?? (u.UserType == UserType.Customer ? "Customer" : "NoRole"))
-            .Distinct()
-            .ToList();
-        return roles;
-    }
-
-    #endregion
-
     #region AssignRolesAsync (R45)
 
     public async Task AssignRolesAsync(int userId, List<int> roleIds, CancellationToken cancellationToken = default)

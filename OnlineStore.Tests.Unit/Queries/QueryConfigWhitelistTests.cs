@@ -1,8 +1,6 @@
 using System.Reflection;
 using Application.Entities;
 using BusinessLogic.Specifications.Cities;
-using BusinessLogic.Specifications.Employees;
-using BusinessLogic.Specifications.EmployeeTypes;
 using BusinessLogic.Specifications.ProductCategories;
 using BusinessLogic.Specifications.Products;
 using BusinessLogic.Specifications.ProductSubcategories;
@@ -27,8 +25,6 @@ public class QueryConfigWhitelistTests
         yield return new object[] { typeof(Product), ProductQueryConfig.AllowedFields };
         yield return new object[] { typeof(ProductCategory), ProductCategoryQueryConfig.AllowedFields };
         yield return new object[] { typeof(ProductSubcategory), ProductSubcategoryQueryConfig.AllowedFields };
-        yield return new object[] { typeof(Employee), EmployeeQueryConfig.AllowedFields };
-        yield return new object[] { typeof(EmployeeType), EmployeeTypeQueryConfig.AllowedFields };
     }
 
     [Theory]

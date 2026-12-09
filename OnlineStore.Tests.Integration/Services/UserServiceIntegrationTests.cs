@@ -178,12 +178,4 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
         await DbContext.SaveChangesAsync();
         return user;
     }
-
-    [Fact]
-    public async Task GetRolesAsync_ReturnsRoles()
-    {
-        var roles = await UserService.GetRolesAsync();
-        roles.Should().NotBeEmpty();
-        roles.Should().Contain(r => r.Equals("Admin", StringComparison.OrdinalIgnoreCase));
-    }
 }

@@ -27,10 +27,6 @@ public class UserDto
 
     public UserType UserType { get; set; }
 
-    public int? EmployeeTypeId { get; set; }
-    public string? EmployeeTypeName { get; set; }
-    public string? EmployeeTypeDisplayName { get; set; }
-
     public List<AddressDto> Addresses { get; set; } = new();
 
     public List<string> Roles { get; set; } = new();

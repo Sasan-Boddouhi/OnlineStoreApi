@@ -18,15 +18,6 @@ public class UserProfile : Profile
             .ForMember(d => d.FullName,
                 opt => opt.MapFrom(s => $"{s.FirstName} {s.LastName}"))
 
-            .ForMember(d => d.EmployeeTypeId,
-                opt => opt.MapFrom(s => s.Employee != null ? s.Employee.EmployeeTypeId : (int?)null))
-
-            .ForMember(d => d.EmployeeTypeName,
-                opt => opt.MapFrom(s => s.Employee != null ? s.Employee.EmployeeType.TypeName : null))
-
-            .ForMember(d => d.EmployeeTypeDisplayName,
-                opt => opt.MapFrom(s => s.Employee != null ? s.Employee.EmployeeType.DisplayName : null))
-
             .ForMember(d => d.DateOfBirthPersian,
                 opt => opt.MapFrom(s => s.DateOfBirth.HasValue ? PersianDateHelper.ToPersian(s.DateOfBirth.Value) : null))
 
