@@ -50,6 +50,15 @@ Error codes (registered in `openapi/error-codes.json`):
 - `Idempotency-Key` is read as a header on both `carts/checkout` and `payments/initiate` (the header wins over the body field). A repeated checkout with the same key returns the first order; a repeated payment initiation returns the first payment.
 - Payment idempotency keys are scoped to the order (`UNIQUE(OrderId, IdempotencyKey)`, migration `Phase15_Batch63_PaymentIdempotencyScope`). The same key on a different order creates a separate payment; the previous `IDEMPOTENCY_KEY_REUSED` conflict no longer exists.
 
+## Seller self-service (Batch 65)
+
+All three endpoints resolve the seller from the token; no seller id is accepted from the route.
+
+- `GET sellers/me/orders?status=&fromUtc=&toUtc=&orderNumber=&pageNumber=&pageSize=` — the current seller's parcels, one row per order/seller group: `orderNumber`, `orderDate`, `orderStatus`, `groupStatus`, `subTotal`, `commissionAmount`, `shippingAmount`, `sellerPayable`, `itemCount`, `carrierName`, `trackingNumber`, `shippedAtUtc`, `deliveredAtUtc`. Filters: `status` (order status), `fromUtc`/`toUtc` (order date) and an exact `orderNumber`.
+- `GET sellers/me/debts?settled=&pageNumber=&pageSize=` — the seller's clawback debts with `originalAmount`, `settledAmount`, `remainingAmount`, `isSettled`, `createdAtUtc`, `reason` and the source `orderSellerGroupId`.
+- `GET sellers/me/statement?fromUtc=&toUtc=` — `grossSales`, `commission`, `shippingCredited`, `sellerEarnings`, `deliveredOrders`, `payoutsPaid`, `paidPayouts`, `pendingPayouts`, `debtsCreated` and `openDebt`. Without a range, the statement covers all history up to now.
+- `SellerDto.commissionRate` (nullable; `null` means the platform default). It is not exposed in `SellerPublicDto`.
+
 ## Return requests (Batch 64)
 
 A customer can request a return for one delivered parcel (`orderSellerGroupId`) within 7 days of its delivery:

@@ -126,6 +126,10 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/seller-payouts"] = AuthenticatedAdminOnly,
         ["GET api/v{version:apiVersion}/seller-payouts/my"] = Authenticated,
         ["GET api/v{version:apiVersion}/sellers/orders/{orderId:int}"] = Authenticated,
+        // Batch 65: the current seller's own orders, debts and statement (identity from the token, not the route).
+        ["GET api/v{version:apiVersion}/sellers/me/orders"] = Authenticated,
+        ["GET api/v{version:apiVersion}/sellers/me/debts"] = Authenticated,
+        ["GET api/v{version:apiVersion}/sellers/me/statement"] = Authenticated,
         ["GET api/v{version:apiVersion}/sellers/{sellerId:int}/dashboard/recent-orders"] = Authenticated,
         ["GET api/v{version:apiVersion}/sellers/{sellerId:int}/dashboard/summary"] = Authenticated,
         ["GET api/v{version:apiVersion}/sellers/{sellerId:int}/dashboard/top-products"] = Authenticated,

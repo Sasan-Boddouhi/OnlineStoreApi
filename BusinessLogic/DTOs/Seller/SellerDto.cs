@@ -16,6 +16,12 @@ namespace BusinessLogic.DTOs.Seller
         public SellerStatus Status { get; set; }
         public bool IsActive { get; set; }
 
+        /// <summary>
+        /// Batch 65: نرخ کمیسیون اختصاصی فروشنده به درصد؛ null یعنی نرخ پیش‌فرض پلتفرم.
+        /// فقط در نمای مالک/ادمین برمی‌گردد، نه در <see cref="SellerPublicDto"/>.
+        /// </summary>
+        public decimal? CommissionRate { get; set; }
+
         /// <summary>Phase 7: میانگین امتیاز نظرات تأییدشده.</summary>
         public double AverageRating { get; set; }
 
