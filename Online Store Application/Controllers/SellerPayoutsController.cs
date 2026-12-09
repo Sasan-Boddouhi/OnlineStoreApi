@@ -1,5 +1,6 @@
 using Asp.Versioning;
 using BusinessLogic.DTOs.Payout;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,23 +22,29 @@ public class SellerPayoutsController : ControllerBase
 
     /// <summary>دریافت تسویه‌حساب‌های فروشنده جاری.</summary>
     [HttpGet("my")]
-    [ProducesResponseType(typeof(IEnumerable<SellerPayoutDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<SellerPayoutDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMy(CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetMy(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
-        var payouts = await _payoutService.GetMyPayoutsAsync(cancellationToken);
+        var payouts = await _payoutService.GetMyPayoutsAsync(pageNumber, pageSize, cancellationToken);
         return Ok(payouts);
     }
 
     /// <summary>دریافت تمام تسویه‌حساب‌ها (مخصوص ادمین).</summary>
     [HttpGet]
     [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(IEnumerable<SellerPayoutDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<SellerPayoutDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
-        var payouts = await _payoutService.GetAllPayoutsAsync(cancellationToken);
+        var payouts = await _payoutService.GetAllPayoutsAsync(pageNumber, pageSize, cancellationToken);
         return Ok(payouts);
     }
 

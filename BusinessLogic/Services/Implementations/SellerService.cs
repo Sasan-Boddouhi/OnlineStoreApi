@@ -8,6 +8,7 @@ using AutoMapper;
 using BusinessLogic.DTOs.Listing;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Seller;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Validators.Seller;
 using Microsoft.EntityFrameworkCore;
@@ -495,16 +496,32 @@ public sealed class SellerService : ISellerService
         return _mapper.Map<SellerProductDto>(entity);
     }
 
-    public async Task<IReadOnlyList<SellerProductDto>> GetListingsAsync(int? sellerId = null, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<SellerProductDto>> GetListingsAsync(int? sellerId = null, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        var spec = new Spec<SellerProduct>();
+        (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+
+        // Batch 59: این endpoint ناشناس است؛ فقط پیشنهادهای فعال دیده می‌شوند.
+        var spec = new Spec<SellerProduct>()
+            .Where(l => l.Status == SellerProductStatus.Active)
+            .OrderBy(l => l.ListingId);
         if (sellerId.HasValue)
             spec = spec.Where(l => l.SellerId == sellerId.Value);
 
-        var rows = await _unitOfWork.Repository<SellerProduct>().ListAsync(spec, cancellationToken);
+        var repository = _unitOfWork.Repository<SellerProduct>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var rows = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
-        return rows.Select(l => _mapper.Map<SellerProductDto>(l)).ToList();
+        return new PagedResult<SellerProductDto>
+        {
+            Items = rows.Select(l => _mapper.Map<SellerProductDto>(l)).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
+
+    private static (int PageNumber, int PageSize) NormalizePage(int pageNumber, int pageSize)
+        => (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
 
     public async Task<IReadOnlyList<VariantListingDto>> GetListingsByVariantIdAsync(int variantId, CancellationToken cancellationToken = default)
     {

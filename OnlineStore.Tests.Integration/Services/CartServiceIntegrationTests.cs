@@ -539,7 +539,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         public Task<OrderDto> ConfirmOrderAsync(int orderId, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
-        public Task<IEnumerable<OrderDto>> GetOrdersAsync(int userId, CancellationToken cancellationToken = default)
+        public Task<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>> GetOrdersAsync(int userId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public Task<OrderDetailsDto?> GetOrderDetailsAsync(int userId, int orderId, CancellationToken cancellationToken = default)

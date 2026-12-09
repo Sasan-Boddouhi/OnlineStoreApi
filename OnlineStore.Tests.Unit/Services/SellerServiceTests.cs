@@ -264,7 +264,7 @@ public class SellerServiceTests
 
         var result = await _service.GetListingsAsync(sellerId: 7);
 
-        result.Should().BeEmpty();
+        result.Items.Should().BeEmpty();
         _listingRepoMock.Verify(
             r => r.ListAsync(It.IsAny<Spec<SellerProduct>>(), It.IsAny<CancellationToken>()), Times.Once);
     }

@@ -107,13 +107,13 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
         var payoutId = await AddAvailablePayoutAsync(seller.SellerId, 1_000m);
 
         SetCurrentUser(1, "Admin");
-        var before = (await PayoutService.GetAllPayoutsAsync()).Single(p => p.SellerPayoutId == payoutId);
+        var before = (await PayoutService.GetAllPayoutsAsync()).Items.Single(p => p.SellerPayoutId == payoutId);
         before.Amount.Should().Be(1_000m);
         before.DebtOffsetAmount.Should().Be(300m);
         before.NetAmount.Should().Be(700m, "ادمین باید پیش از پرداخت مبلغ خالص را ببیند");
 
         SetCurrentUser(sellerUserId, "Seller");
-        (await PayoutService.GetMyPayoutsAsync()).Single().NetAmount.Should().Be(700m);
+        (await PayoutService.GetMyPayoutsAsync()).Items.Single().NetAmount.Should().Be(700m);
         var summary = await DashboardService.GetSalesSummaryAsync(seller.SellerId, null, null);
         summary.PendingPayouts.Should().Be(1_000m);
         summary.OutstandingDebt.Should().Be(300m);
@@ -129,7 +129,7 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
         stored.Amount.Should().Be(1_000m, "مبلغ ناخالص دست نمی‌خورد");
         stored.NetAmount.Should().Be(700m);
         stored.DebtOffsetAmount.Should().Be(300m);
-        (await PayoutService.GetAllPayoutsAsync()).Single(p => p.SellerPayoutId == payoutId).NetAmount.Should().Be(700m);
+        (await PayoutService.GetAllPayoutsAsync()).Items.Single(p => p.SellerPayoutId == payoutId).NetAmount.Should().Be(700m);
 
         var settled = await DbContext.SellerDebt.AsNoTracking().SingleAsync(d => d.SellerDebtId == debt.SellerDebtId);
         settled.OriginalAmount.Should().Be(300m);
@@ -274,7 +274,7 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
 
         // روز ۸: فهرست ادمین خالص قابل واریز را نشان می‌دهد.
         Factory.Clock.Advance(TimeSpan.FromDays(7));
-        var listed = (await PayoutService.GetAllPayoutsAsync()).ToDictionary(p => p.SellerPayoutId);
+        var listed = (await PayoutService.GetAllPayoutsAsync()).Items.ToDictionary(p => p.SellerPayoutId);
         (listed[payoutA.SellerPayoutId].Amount, listed[payoutA.SellerPayoutId].DebtOffsetAmount, listed[payoutA.SellerPayoutId].NetAmount)
             .Should().Be((590_000m, 100_000m, 490_000m));
         (listed[payoutB.SellerPayoutId].Amount, listed[payoutB.SellerPayoutId].DebtOffsetAmount, listed[payoutB.SellerPayoutId].NetAmount)

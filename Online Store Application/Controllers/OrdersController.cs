@@ -28,13 +28,15 @@ public class OrdersController : ControllerBase
 
     /// <summary>دریافت فهرست سفارش‌های کاربر جاری.</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<OrderDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<OrderDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<IEnumerable<OrderDto>>> GetOrders(
-        CancellationToken cancellationToken)
+    public async Task<ActionResult<PagedResult<OrderDto>>> GetOrders(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.GetCurrentUserId();
-        var orders = await _orderService.GetOrdersAsync(userId, cancellationToken);
+        var orders = await _orderService.GetOrdersAsync(userId, pageNumber, pageSize, cancellationToken);
         return Ok(orders);
     }
 

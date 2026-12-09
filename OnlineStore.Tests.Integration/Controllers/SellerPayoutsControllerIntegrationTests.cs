@@ -177,9 +177,9 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
         var response = await Client.GetAsync("/api/v1/seller-payouts");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<SellerPayoutDto>>();
-        list.Should().NotBeNull();
-        list!.Count.Should().BeGreaterThan(0);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<SellerPayoutDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -218,8 +218,8 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
         var response = await Client.GetAsync("/api/v1/seller-payouts/my");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<SellerPayoutDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(p => p.SellerPayoutId == payout.SellerPayoutId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<SellerPayoutDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(p => p.SellerPayoutId == payout.SellerPayoutId);
     }
 }

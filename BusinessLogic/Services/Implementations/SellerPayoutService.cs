@@ -4,6 +4,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Payout;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -48,27 +49,62 @@ namespace BusinessLogic.Services.Implementations
             _ledgerService = ledgerService;
         }
 
-        public async Task<IEnumerable<SellerPayoutDto>> GetMyPayoutsAsync(CancellationToken cancellationToken = default)
+        public async Task<PagedResult<SellerPayoutDto>> GetMyPayoutsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
         {
+            (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
             var userId = _currentUser.TryGetCurrentUserId();
-            if (userId is null) return Enumerable.Empty<SellerPayoutDto>();
+            if (userId is null)
+                return EmptyPage(pageNumber, pageSize);
 
             var seller = await _unitOfWork.Repository<Seller>()
                 .FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == userId.Value), cancellationToken);
-            if (seller is null) return Enumerable.Empty<SellerPayoutDto>();
+            if (seller is null)
+                return EmptyPage(pageNumber, pageSize);
 
-            var payouts = await _unitOfWork.Repository<SellerPayout>()
-                .ListAsync(new Spec<SellerPayout>().Where(p => p.SellerId == seller.SellerId), cancellationToken);
+            var spec = new Spec<SellerPayout>()
+                .Where(p => p.SellerId == seller.SellerId)
+                .OrderByDescending(p => p.PeriodEnd)
+                .ThenByDescending(p => p.SellerPayoutId);
 
-            return await ToDtosWithPreviewAsync(payouts, cancellationToken);
+            var repository = _unitOfWork.Repository<SellerPayout>();
+            var total = await repository.CountAsync(spec, cancellationToken);
+            var payouts = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
+
+            return new PagedResult<SellerPayoutDto>
+            {
+                Items = await ToDtosWithPreviewAsync(payouts, cancellationToken),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = total
+            };
         }
 
-        public async Task<IEnumerable<SellerPayoutDto>> GetAllPayoutsAsync(CancellationToken cancellationToken = default)
+        public async Task<PagedResult<SellerPayoutDto>> GetAllPayoutsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
         {
-            var payouts = await _unitOfWork.Repository<SellerPayout>()
-                .ListAsync(new Spec<SellerPayout>(), cancellationToken);
-            return await ToDtosWithPreviewAsync(payouts, cancellationToken);
+            (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+
+            var spec = new Spec<SellerPayout>()
+                .OrderByDescending(p => p.AvailableAtUtc)
+                .ThenByDescending(p => p.SellerPayoutId);
+
+            var repository = _unitOfWork.Repository<SellerPayout>();
+            var total = await repository.CountAsync(spec, cancellationToken);
+            var payouts = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
+
+            return new PagedResult<SellerPayoutDto>
+            {
+                Items = await ToDtosWithPreviewAsync(payouts, cancellationToken),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = total
+            };
         }
+
+        private static (int PageNumber, int PageSize) NormalizePage(int pageNumber, int pageSize)
+            => (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
+
+        private static PagedResult<SellerPayoutDto> EmptyPage(int pageNumber, int pageSize)
+            => new() { PageNumber = pageNumber, PageSize = pageSize };
 
         public async Task<SellerPayoutDto> MarkAsPaidAsync(
             int payoutId,

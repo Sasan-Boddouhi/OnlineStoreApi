@@ -24,8 +24,12 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/orders");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var orders = await response.Content.ReadFromJsonAsync<List<OrderDto>>();
+        var orders = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>>();
         orders.Should().NotBeNull();
+        // Batch 59: default paging contract.
+        orders!.PageNumber.Should().Be(1);
+        orders.PageSize.Should().Be(20);
+        orders.TotalCount.Should().BeGreaterThanOrEqualTo(orders.Items.Count);
     }
 
     [Fact]

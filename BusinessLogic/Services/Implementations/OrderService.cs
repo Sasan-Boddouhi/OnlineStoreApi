@@ -551,11 +551,14 @@ public sealed class OrderService : IOrderService
     #endregion
 
     #region GetOrders
-    public async Task<IEnumerable<OrderDto>> GetOrdersAsync(
+    public async Task<PagedResult<OrderDto>> GetOrdersAsync(
         int userId,
+        int pageNumber = 1,
+        int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Retrieving orders for user {UserId}", userId);
+        (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
 
         var customer = await _unitOfWork.Repository<Customer>()
             .FirstOrDefaultAsync(
@@ -563,17 +566,28 @@ public sealed class OrderService : IOrderService
                 cancellationToken);
 
         if (customer == null)
-            return Enumerable.Empty<OrderDto>();
+            return new PagedResult<OrderDto> { PageNumber = pageNumber, PageSize = pageSize };
 
         var spec = new Spec<Order>()
             .Where(o => o.Customer.UserId == userId)
             .OrderByDescending(o => o.OrderDate);
 
-        var orders = await _unitOfWork.Repository<Order>()
-            .ListAsync(spec, cancellationToken);
+        var repository = _unitOfWork.Repository<Order>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var orders = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
-        return _mapper.Map<IEnumerable<OrderDto>>(orders);
+        return new PagedResult<OrderDto>
+        {
+            Items = _mapper.Map<List<OrderDto>>(orders),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
+
+    /// <summary>Batch 59: سقف ۱۰۰ برای هر صفحه؛ مقدار نامعتبر به پیش‌فرض برمی‌گردد.</summary>
+    private static (int PageNumber, int PageSize) NormalizePage(int pageNumber, int pageSize)
+        => (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
 
     #endregion
 

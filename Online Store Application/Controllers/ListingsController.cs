@@ -5,6 +5,7 @@ using Application.Interfaces;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Listing;
 using BusinessLogic.DTOs.Product;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -57,11 +58,13 @@ public class ListingsController : ControllerBase
     /// <summary>دریافت فهرست پیشنهادهای فروش.</summary>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IEnumerable<SellerProductDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<SellerProductDto>>> GetAll(
+    [ProducesResponseType(typeof(PagedResult<SellerProductDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<SellerProductDto>>> GetAll(
         [FromQuery] int? sellerId,
-        CancellationToken cancellationToken)
-        => Ok(await _sellerService.GetListingsAsync(sellerId, cancellationToken));
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _sellerService.GetListingsAsync(sellerId, pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت مشخصات یک پیشنهاد فروش بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]

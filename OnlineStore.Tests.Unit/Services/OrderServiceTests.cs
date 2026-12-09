@@ -364,11 +364,11 @@ public class OrderServiceTests
             .ReturnsAsync(new Customer { CustomerId = 1, UserId = 10 });
         _orderRepoMock.Setup(r => r.ListAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(orders);
-        _mapperMock.Setup(m => m.Map<IEnumerable<OrderDto>>(orders))
-            .Returns(orders.Select(o => new OrderDto { OrderId = o.OrderId }));
+        _mapperMock.Setup(m => m.Map<List<OrderDto>>(orders))
+            .Returns(orders.Select(o => new OrderDto { OrderId = o.OrderId }).ToList());
 
         var result = await _service.GetOrdersAsync(10);
-        result.Should().HaveCount(2);
+        result.Items.Should().HaveCount(2);
     }
 
     // ------------- GetOrderDetailsAsync ---------------
@@ -424,6 +424,6 @@ public class OrderServiceTests
 
         var result = await _service.GetOrdersAsync(999);
 
-        result.Should().BeEmpty();
+        result.Items.Should().BeEmpty();
     }
 }

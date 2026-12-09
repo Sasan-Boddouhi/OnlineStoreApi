@@ -26,7 +26,7 @@ namespace BusinessLogic.Services.Interfaces
         Task<OrderDto> ConfirmOrderAsync(int orderId, CancellationToken cancellationToken = default);
 
         // دریافت تمام سفارش‌های کاربر جاری
-        Task<IEnumerable<OrderDto>> GetOrdersAsync(int userId, CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>> GetOrdersAsync(int userId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
         // دریافت جزئیات یک سفارش متعلق به کاربر جاری (یا ادمین)
         Task<OrderDetailsDto?> GetOrderDetailsAsync(int userId, int orderId, CancellationToken cancellationToken = default);
