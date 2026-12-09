@@ -185,7 +185,7 @@ public class Phase15Batch07ErrorMappingTests : ControllerIntegrationTestBase
     public async Task InitiatePayment_ForCancelledOrder_Returns409OrderNotPayable()
     {
         var (user, customer) = await CreateCustomerAsync();
-        var orderId = await CreateOrderAsync(customer.CustomerId, o => o.Cancel());
+        var orderId = await CreateOrderAsync(customer.CustomerId, o => o.Cancel(DateTime.UtcNow));
 
         SetCurrentUser(user.UserId, "Customer");
         var act = () => PaymentService.InitiateAsync(orderId, null);

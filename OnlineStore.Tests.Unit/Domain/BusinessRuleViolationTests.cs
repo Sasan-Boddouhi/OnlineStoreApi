@@ -32,7 +32,7 @@ public class BusinessRuleViolationTests
     {
         var order = OrderIn(status);
 
-        var act = () => order.Cancel();
+        var act = () => order.Cancel(DateTime.UtcNow);
 
         act.Should().Throw<BusinessRuleViolationException>().Which.Code.Should().Be("ORDER_INVALID_STATE");
         act.Should().Throw<InvalidOperationException>("existing catch blocks and tests keep working");

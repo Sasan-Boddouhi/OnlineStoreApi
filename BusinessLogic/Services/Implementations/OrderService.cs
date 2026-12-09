@@ -185,6 +185,10 @@ public sealed class OrderService : IOrderService
         string shippingAddress,
         string shippingPhone,
         string? idempotencyKey = null,
+        string? shippingProvince = null,
+        string? shippingCity = null,
+        string? shippingPostalCode = null,
+        string? customerNote = null,
         CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Creating empty order for customer {CustomerId}", customerId);
@@ -199,11 +203,20 @@ public sealed class OrderService : IOrderService
             ShippingFullName = shippingFullName,
             ShippingAddress = shippingAddress,
             ShippingPhoneNumber = shippingPhone,
+            ShippingProvince = shippingProvince,
+            ShippingCity = shippingCity,
+            ShippingPostalCode = shippingPostalCode,
+            CustomerNote = customerNote,
             IdempotencyKey = idempotencyKey,
             OrderDate = DateTime.UtcNow
         };
 
         await _unitOfWork.Repository<Order>().AddAsync(order, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // Batch 62: شمارهٔ خوانا از شناسهٔ درج‌شده ساخته می‌شود (OS00000001).
+        order.OrderNumber = $"OS{order.OrderId:D8}";
+        _unitOfWork.Repository<Order>().Update(order);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Empty order created with ID {OrderId}", order.OrderId);
@@ -627,7 +640,9 @@ public sealed class OrderService : IOrderService
             spec = new Spec<Order>()
                 .Where(o => o.OrderId == orderId)
                 .Include(o => o.OrderItems)
-                .Include(o => o.Invoice);
+                .Include(o => o.Invoice)
+                .Include(o => o.SellerGroups)
+                .Include(o => o.Payments);
         }
         else
         {
@@ -642,7 +657,9 @@ public sealed class OrderService : IOrderService
             spec = new Spec<Order>()
                 .Where(o => o.OrderId == orderId && o.Customer.UserId == userId)
                 .Include(o => o.OrderItems)
-                .Include(o => o.Invoice);
+                .Include(o => o.Invoice)
+                .Include(o => o.SellerGroups)
+                .Include(o => o.Payments);
         }
 
         var order = await _unitOfWork.Repository<Order>()
@@ -651,36 +668,108 @@ public sealed class OrderService : IOrderService
         if (order == null)
             return null;
 
+        // Spec از ThenInclude پشتیبانی نمی‌کند؛ نام فروشنده‌ها جدا خوانده می‌شود و اقلام هر بسته
+        // از OrderItems بارگذاری‌شده فیلتر می‌شوند.
+        var sellerIds = order.SellerGroups.Select(g => g.SellerId).Distinct().ToList();
+        var sellers = sellerIds.Count == 0
+            ? new Dictionary<int, Seller>()
+            : (await _unitOfWork.Repository<Seller>()
+                .ListAsync(new Spec<Seller>().Where(s => sellerIds.Contains(s.SellerId)), cancellationToken))
+                .ToDictionary(s => s.SellerId);
+
+        var groups = order.SellerGroups
+            .OrderBy(g => g.OrderSellerGroupId)
+            .Select(g => new OrderGroupDto
+            {
+                OrderSellerGroupId = g.OrderSellerGroupId,
+                SellerId = g.SellerId,
+                SellerName = sellers.TryGetValue(g.SellerId, out var seller) ? seller.StoreName : string.Empty,
+                Status = g.Status,
+                CarrierName = g.CarrierName,
+                TrackingNumber = g.TrackingNumber,
+                ShippedAtUtc = g.ShippedAtUtc,
+                DeliveredAtUtc = g.DeliveredAt,
+                ShippingAmount = g.ShippingAmount,
+                SubTotal = g.SubTotal,
+                Items = order.OrderItems
+                    .Where(i => i.OrderSellerGroupId == g.OrderSellerGroupId)
+                    .OrderBy(i => i.OrderItemId)
+                    .Select(MapOrderItem)
+                    .ToList()
+            })
+            .ToList();
+
+        var payment = order.Payments
+            .OrderByDescending(p => p.State == PaymentState.Succeeded)
+            .ThenByDescending(p => p.PaymentId)
+            .Select(p => new OrderPaymentDto
+            {
+                PaymentId = p.PaymentId,
+                State = p.State,
+                PaidAtUtc = order.PaidAtUtc ?? p.LastStateChangedAtUtc,
+                Reference = p.TransactionId
+            })
+            .FirstOrDefault();
+
+        var latestDelivery = order.SellerGroups
+            .Where(g => g.DeliveredAt.HasValue)
+            .Select(g => g.DeliveredAt!.Value)
+            .DefaultIfEmpty()
+            .Max();
+
+        DateTime? returnDeadline = latestDelivery != default
+            && order.Status is not (OrderStatus.Cancelled or OrderStatus.Returned)
+            ? latestDelivery.AddDays(7)
+            : null;
+
+        var canCancel = order.Status is OrderStatus.Pending or OrderStatus.Processing
+            && !order.SellerGroups.Any(g => g.Status is SellerGroupStatus.Shipped
+                or SellerGroupStatus.Delivered or SellerGroupStatus.Returned);
+
         return new OrderDetailsDto
         {
             OrderId = order.OrderId,
+            OrderNumber = order.OrderNumber,
             OrderDate = order.OrderDate,
             TotalAmount = order.TotalAmount,
             Status = order.Status,
             ShippingFullName = order.ShippingFullName,
             ShippingAddress = order.ShippingAddress,
             ShippingPhoneNumber = order.ShippingPhoneNumber,
+            ShippingProvince = order.ShippingProvince,
+            ShippingCity = order.ShippingCity,
+            ShippingPostalCode = order.ShippingPostalCode,
+            CustomerNote = order.CustomerNote,
+            PaidAtUtc = order.PaidAtUtc,
+            CancelledAtUtc = order.CancelledAtUtc,
             ShippingCost = order.ShippingCost,
             DiscountAmount = order.DiscountAmount,
-            Items = order.OrderItems.Select(i => new OrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                SellerStoreName = i.SellerStoreName,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice,
-                Description = i.Description
-            }).ToList(),
+            Items = order.OrderItems.Select(MapOrderItem).ToList(),
+            Groups = groups,
+            Payment = payment,
+            CanCancel = canCancel,
+            CanRequestReturn = returnDeadline.HasValue && DateTime.UtcNow <= returnDeadline.Value,
+            ReturnDeadlineUtc = returnDeadline,
             InvoiceNumber = order.Invoice?.InvoiceNumber,
             IsPaid = order.Invoice != null && order.Invoice.Status == InvoiceStatus.Paid
         };
     }
+
+    private static OrderItemDto MapOrderItem(OrderItem i) => new()
+    {
+        OrderItemId = i.OrderItemId,
+        ProductId = i.ProductId,
+        VariantId = i.VariantId,
+        ListingId = i.ListingId,
+        ProductName = i.ProductName,
+        VariantName = i.VariantName,
+        ProductImageUrl = i.ProductImageUrl,
+        SellerStoreName = i.SellerStoreName,
+        Quantity = i.Quantity,
+        UnitPrice = i.UnitPrice,
+        TotalPrice = i.TotalPrice,
+        Description = i.Description
+    };
 
     public async Task<PagedResult<OrderDto>> GetAdminOrdersAsync(
         OrderStatus? status,

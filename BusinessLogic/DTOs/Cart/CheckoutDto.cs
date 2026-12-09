@@ -9,6 +9,15 @@ namespace BusinessLogic.DTOs.Cart
         public string ShippingFullName { get; set; } = null!;
         public string ShippingAddress { get; set; } = null!;
         public string ShippingPhoneNumber { get; set; } = null!;
+
+        /// <summary>Batch 62: بخش‌های آدرس که روی سفارش snapshot می‌شوند (اختیاری).</summary>
+        public string? ShippingProvince { get; set; }
+        public string? ShippingCity { get; set; }
+        public string? ShippingPostalCode { get; set; }
+
+        /// <summary>Batch 62: یادداشت اختیاری مشتری.</summary>
+        public string? CustomerNote { get; set; }
+
         public string? Description { get; set; }
         public string? CouponCode { get; set; }
         public int? ShippingMethodId { get; set; }

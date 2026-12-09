@@ -125,7 +125,7 @@ public sealed class OrderReversalService : IOrderReversalService
         var inTransitGroupIds = new List<int>();
 
         if (move == OrderMove.Cancel)
-            order.Cancel();
+            order.Cancel(_timeProvider.GetUtcNow().UtcDateTime);
         else if (move == OrderMove.Return)
             order.MarkReturned();
 

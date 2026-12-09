@@ -657,6 +657,10 @@ namespace BusinessLogic.Services.Implementations
                     dto.ShippingAddress,
                     shippingPhone,
                     dto.IdempotencyKey,
+                    dto.ShippingProvince,
+                    dto.ShippingCity,
+                    dto.ShippingPostalCode,
+                    dto.CustomerNote,
                     cancellationToken);
 
                 orderId = created.OrderId;

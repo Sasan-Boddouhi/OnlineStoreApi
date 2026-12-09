@@ -309,7 +309,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         order.Status.Should().Be(OrderStatus.Returned);
 
         // 3. Returned order cannot be cancelled
-        var actCancel = () => order.Cancel();
+        var actCancel = () => order.Cancel(DateTime.UtcNow);
         actCancel.Should().Throw<InvalidOperationException>()
             .WithMessage("*cannot cancel*");
     }

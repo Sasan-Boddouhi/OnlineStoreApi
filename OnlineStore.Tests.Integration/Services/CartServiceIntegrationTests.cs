@@ -513,6 +513,10 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             string shippingAddress,
             string shippingPhone,
             string? idempotencyKey = null,
+            string? shippingProvince = null,
+            string? shippingCity = null,
+            string? shippingPostalCode = null,
+            string? customerNote = null,
             CancellationToken cancellationToken = default)
         {
             var order = new Order

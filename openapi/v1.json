@@ -31400,6 +31400,24 @@
           "shippingPhoneNumber": {
             "type": "string"
           },
+          "shippingProvince": {
+            "type": "string",
+            "description": "Batch 62: بخش‌های آدرس که روی سفارش snapshot می‌شوند (اختیاری).",
+            "nullable": true
+          },
+          "shippingCity": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingPostalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerNote": {
+            "type": "string",
+            "description": "Batch 62: یادداشت اختیاری مشتری.",
+            "nullable": true
+          },
           "description": {
             "type": "string",
             "nullable": true
@@ -32509,11 +32527,16 @@
       },
       "OrderDetailsDto": {
         "required": [
+          "canCancel",
+          "canRequestReturn",
           "discountAmount",
+          "groups",
           "isPaid",
           "items",
           "orderDate",
           "orderId",
+          "orderNumber",
+          "payment",
           "shippingAddress",
           "shippingCost",
           "shippingFullName",
@@ -32526,6 +32549,10 @@
           "orderId": {
             "type": "integer",
             "format": "int32"
+          },
+          "orderNumber": {
+            "type": "string",
+            "description": "Batch 62: شمارهٔ خوانای یکتا."
           },
           "orderDate": {
             "type": "string",
@@ -32546,6 +32573,32 @@
           },
           "shippingPhoneNumber": {
             "type": "string"
+          },
+          "shippingProvince": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingCity": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingPostalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "shippingCost": {
             "type": "number",
@@ -32567,6 +32620,28 @@
           },
           "isPaid": {
             "type": "boolean"
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderGroupDto"
+            },
+            "description": "بسته‌های فروشنده (هر فروشنده یک گروه) با اقلام همان بسته."
+          },
+          "payment": {
+            "$ref": "#/components/schemas/OrderPaymentDto"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "canRequestReturn": {
+            "type": "boolean"
+          },
+          "returnDeadlineUtc": {
+            "type": "string",
+            "description": "مهلت مرجوعی (۷ روز پس از تحویل آخرین بسته)؛ null تا تحویل.",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -32576,6 +32651,7 @@
           "discountAmount",
           "orderDate",
           "orderId",
+          "orderNumber",
           "shippingAddress",
           "shippingCost",
           "shippingFullName",
@@ -32588,6 +32664,10 @@
           "orderId": {
             "type": "integer",
             "format": "int32"
+          },
+          "orderNumber": {
+            "type": "string",
+            "description": "Batch 62: شمارهٔ خوانای یکتا."
           },
           "orderDate": {
             "type": "string",
@@ -32608,6 +32688,32 @@
           },
           "shippingPhoneNumber": {
             "type": "string"
+          },
+          "shippingProvince": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingCity": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippingPostalCode": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "paidAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "shippingCost": {
             "type": "number",
@@ -32662,6 +32768,67 @@
           "hasNext": {
             "type": "boolean",
             "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderGroupDto": {
+        "required": [
+          "items",
+          "orderSellerGroupId",
+          "sellerId",
+          "sellerName",
+          "shippingAmount",
+          "status",
+          "subTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "orderSellerGroupId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sellerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SellerGroupStatus"
+          },
+          "carrierName": {
+            "type": "string",
+            "nullable": true
+          },
+          "trackingNumber": {
+            "type": "string",
+            "nullable": true
+          },
+          "shippedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "deliveredAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "shippingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "subTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemDto"
+            }
           }
         },
         "additionalProperties": false
@@ -32730,6 +32897,33 @@
           }
         },
         "additionalProperties": false
+      },
+      "OrderPaymentDto": {
+        "required": [
+          "paymentId",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "paymentId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PaymentState"
+          },
+          "paidAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 62: پرداخت سفارش برای نمای جزئیات مشتری (وضعیت، زمان پرداخت، مرجع)."
       },
       "OrderStatus": {
         "enum": [

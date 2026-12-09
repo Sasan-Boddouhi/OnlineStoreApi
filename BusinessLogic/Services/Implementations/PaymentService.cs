@@ -781,6 +781,8 @@ public sealed class PaymentService : IPaymentService
                 issues.Add($"order {order.OrderId} already had another succeeded payment; this capture needs a refund");
 
             ApplyPaidStatus(order, issues);
+            // Batch 62: زمان اولین برداشت موفق.
+            order.MarkPaid(_timeProvider.GetUtcNow().UtcDateTime);
             _unitOfWork.Repository<Order>().Update(order);
 
             var invoice = await _unitOfWork.Repository<Invoice>()

@@ -16,6 +16,13 @@ namespace Application.Entities
 
         public DateTime OrderDate { get; set; } = DateTime.UtcNow;
 
+        /// <summary>
+        /// Batch 62 (PM-01): شمارهٔ خوانای یکتا برای مشتری و پشتیبانی. پس از درج از شناسه ساخته می‌شود
+        /// (<c>OS00000001</c>)؛ مقدار موقت تا آن لحظه یکتاست.
+        /// </summary>
+        [Required, MaxLength(20)]
+        public string OrderNumber { get; set; } = "T" + Guid.NewGuid().ToString("N")[..12];
+
         [Column(TypeName = "decimal(18,2)")]
         public decimal TotalAmount { get; private set; }
 
@@ -46,6 +53,26 @@ namespace Application.Entities
 
         [Required, MaxLength(20)]
         public string ShippingPhoneNumber { get; set; } = null!;
+
+        // Batch 62 (PM-01): snapshot آدرس، تا تغییر آدرس مشتری سفارش‌های قدیمی را عوض نکند.
+        [MaxLength(100)]
+        public string? ShippingProvince { get; set; }
+
+        [MaxLength(100)]
+        public string? ShippingCity { get; set; }
+
+        [MaxLength(20)]
+        public string? ShippingPostalCode { get; set; }
+
+        /// <summary>Batch 62: یادداشت اختیاری مشتری هنگام ثبت سفارش.</summary>
+        [MaxLength(1000)]
+        public string? CustomerNote { get; set; }
+
+        /// <summary>Batch 62: لحظهٔ اولین پرداخت موفق (UTC).</summary>
+        public DateTime? PaidAtUtc { get; private set; }
+
+        /// <summary>Batch 62: لحظهٔ لغو سفارش (UTC).</summary>
+        public DateTime? CancelledAtUtc { get; private set; }
 
         public int CustomerId { get; set; }
         public virtual Customer Customer { get; set; } = null!;
@@ -102,12 +129,16 @@ namespace Application.Entities
             Status = OrderStatus.Delivered;
         }
 
-        public void Cancel()
+        public void Cancel(DateTime cancelledAtUtc)
         {
             if (Status == OrderStatus.Shipped || Status == OrderStatus.Delivered || Status == OrderStatus.Returned)
                 throw new BusinessRuleViolationException("Cannot cancel shipped, delivered, or returned orders.", "ORDER_INVALID_STATE");
             Status = OrderStatus.Cancelled;
+            CancelledAtUtc ??= cancelledAtUtc;
         }
+
+        /// <summary>Batch 62: زمان اولین پرداخت موفق را ثبت می‌کند؛ فراخوانی تکراری مقدار اول را نگه می‌دارد.</summary>
+        public void MarkPaid(DateTime paidAtUtc) => PaidAtUtc ??= paidAtUtc;
 
         /// <summary>
         /// Phase 9 (R43): برگشت سفارش تحویل‌شده.

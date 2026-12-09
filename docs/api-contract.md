@@ -43,6 +43,10 @@ Error codes (registered in `openapi/error-codes.json`):
 
 `USER_PHONE_EXISTS` (409) is only returned after a successful verification, so only the phone's owner learns that an account exists.
 
+## Orders (Batch 62)
+
+`OrderDto` gains `orderNumber` (`OS` + 8 digits, unique), `shippingProvince`, `shippingCity`, `shippingPostalCode`, `customerNote`, `paidAtUtc` and `cancelledAtUtc`. `OrderDetailsDto` additionally returns `groups[]` (one per seller: `sellerName`, `status`, `carrierName`, `trackingNumber`, `shippedAtUtc`, `deliveredAtUtc`, `shippingAmount`, `subTotal`, `items[]`), `payment` (`state`, `paidAtUtc`, `reference`), `canCancel` (true only before the first parcel ships) and `canRequestReturn` / `returnDeadlineUtc` (7 days after the latest delivery).
+
 ## Products (Batch 61)
 
 Product bodies no longer carry `price`, `barcode`, `imageUrl` or `expirationDate` (breaking):

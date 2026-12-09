@@ -140,6 +140,8 @@ namespace DataLayer.Context
                 .HasFilter("[SellerId] IS NULL")
                 .HasDatabaseName(SinglePlatformWarehouseIndex);
             modelBuilder.Entity<Order>().HasIndex(o => o.OrderDate);
+            // Batch 62: شمارهٔ سفارش خوانا و یکتا.
+            modelBuilder.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
             modelBuilder.Entity<Order>().HasIndex(o => o.CustomerId);
             modelBuilder.Entity<Order>().HasIndex(o => o.Status);
             modelBuilder.Entity<OrderItem>().HasIndex(oi => oi.OrderId);
