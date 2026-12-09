@@ -115,6 +115,9 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/orders"] = Authenticated,
         ["GET api/v{version:apiVersion}/orders/admin"] = AuthenticatedAdminOnly,
         ["GET api/v{version:apiVersion}/orders/{id:int}"] = Authenticated,
+        // Batch 64: customers see the return requests of their own order; admins see any.
+        ["GET api/v{version:apiVersion}/orders/{orderId:int}/return-requests"] = Authenticated,
+        ["GET api/v{version:apiVersion}/return-requests"] = Authenticated,
         ["GET api/v{version:apiVersion}/products/{productId:int}/images"] = Anonymous,
         ["GET api/v{version:apiVersion}/reviews/product/pending"] = AdminOnly,
         ["GET api/v{version:apiVersion}/reviews/product/{productId:int}"] = Anonymous,
@@ -175,6 +178,10 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["POST api/v{version:apiVersion}/orders/{id:int}/cancel"] = Authenticated,
         ["POST api/v{version:apiVersion}/orders/{id:int}/deliver"] = AuthenticatedAdminOnly,
         ["POST api/v{version:apiVersion}/orders/{id:int}/return"] = AuthenticatedAdminOnly,
+        // Batch 64: the customer creates a return request; the seller/admin decides and the admin confirms the refund.
+        ["POST api/v{version:apiVersion}/orders/{orderId:int}/return-requests"] = Authenticated,
+        ["POST api/v{version:apiVersion}/return-requests/{returnRequestId:int}/decision"] = Authenticated,
+        ["POST api/v{version:apiVersion}/return-requests/{returnRequestId:int}/refund/confirm"] = AuthenticatedAdminOnly,
         ["POST api/v{version:apiVersion}/products/{productId:int}/images"] = CanManageCatalog,
         ["POST api/v{version:apiVersion}/products/{productId:int}/images/url"] = CanManageCatalog,
         ["POST api/v{version:apiVersion}/reviews/product/{id:int}/reject"] = AdminOnly,

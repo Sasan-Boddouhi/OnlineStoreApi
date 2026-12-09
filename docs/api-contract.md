@@ -50,6 +50,18 @@ Error codes (registered in `openapi/error-codes.json`):
 - `Idempotency-Key` is read as a header on both `carts/checkout` and `payments/initiate` (the header wins over the body field). A repeated checkout with the same key returns the first order; a repeated payment initiation returns the first payment.
 - Payment idempotency keys are scoped to the order (`UNIQUE(OrderId, IdempotencyKey)`, migration `Phase15_Batch63_PaymentIdempotencyScope`). The same key on a different order creates a separate payment; the previous `IDEMPOTENCY_KEY_REUSED` conflict no longer exists.
 
+## Return requests (Batch 64)
+
+A customer can request a return for one delivered parcel (`orderSellerGroupId`) within 7 days of its delivery:
+
+- `POST orders/{orderId}/return-requests` — body `{ orderSellerGroupId, reason, items: [{ orderItemId, quantity }] }`, response `returnRequestDto`. Quantities are checked against the remaining returnable quantity; pending and approved requests reserve it, so two requests can never return more than was bought. `409 RETURN_NOT_ALLOWED` (parcel not delivered), `409 RETURN_WINDOW_CLOSED`, `409 RETURN_QUANTITY_EXCEEDED`, `422 RETURN_ITEM_NOT_IN_GROUP`.
+- `GET orders/{orderId}/return-requests` — the customer's requests for that order (an admin sees any order).
+- `GET return-requests?status=&pageNumber=&pageSize=` — the seller/admin queue; a seller only sees the parcels they own.
+- `POST return-requests/{id}/decision` — body `{ approved, note?, items: [{ returnRequestItemId, restock }] }`, response `returnRequestDto`. Approval registers the returned quantities, restocks an item only when `restock` is true **and** the listing is still sellable (active listing, approved and active seller, active variant and product), marks the parcel — and the order, once every parcel is returned — `Returned`, and records `refundAmount` and `sellerClawbackAmount` (the clawback is returned only to the seller/admin and is `null` for customers). The seller share becomes a `SellerDebt` deducted from later payouts; the parcel shipping is refunded when the whole parcel is returned. Rejection (`approved=false`) changes no stock, payout or debt. `409 RETURN_ALREADY_DECIDED`.
+- `POST return-requests/{id}/refund/confirm` (admin) — body `{ bankReference, refundedAtUtc?, note? }` records the manual bank refund; `409 RETURN_REFUND_NOT_PENDING`, `409 RETURN_REFUND_ALREADY_CONFIRMED`.
+
+Partial return refunds are tracked on the return request itself. Full-order refunds still use `POST orders/{id}/return` and the payment refund queue.
+
 ## Orders (Batch 62)
 
 `OrderDto` gains `orderNumber` (`OS` + 8 digits, unique), `shippingProvince`, `shippingCity`, `shippingPostalCode`, `customerNote`, `paidAtUtc` and `cancelledAtUtc`. `OrderDetailsDto` additionally returns `groups[]` (one per seller: `sellerName`, `status`, `carrierName`, `trackingNumber`, `shippedAtUtc`, `deliveredAtUtc`, `shippingAmount`, `subTotal`, `items[]`), `payment` (`state`, `paidAtUtc`, `reference`), `canCancel` (true only before the first parcel ships) and `canRequestReturn` / `returnDeadlineUtc` (7 days after the latest delivery).

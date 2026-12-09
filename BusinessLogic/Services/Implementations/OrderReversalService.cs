@@ -161,7 +161,7 @@ public sealed class OrderReversalService : IOrderReversalService
 
             // آیتم بدون گروه (دادهٔ پیش از فاز ۳) هرگز ارسال نشده است.
             foreach (var item in order.OrderItems.Where(i => i.OrderSellerGroupId is null && i.OrderSellerGroup is null))
-                await _inventoryService.ReleaseAsync(item.ListingId, item.Quantity, cancellationToken);
+                await ReleaseRemainingStockAsync(item, cancellationToken);
         }
 
         // ---------------- ۳) تسویه‌ها و بدهی‌های بازپس‌گیری ----------------
@@ -264,7 +264,21 @@ public sealed class OrderReversalService : IOrderReversalService
     private async Task ReleaseStockAsync(Order order, OrderSellerGroup group, CancellationToken cancellationToken)
     {
         foreach (var item in order.OrderItems.Where(i => BelongsTo(i, group)))
-            await _inventoryService.ReleaseAsync(item.ListingId, item.Quantity, cancellationToken);
+            await ReleaseRemainingStockAsync(item, cancellationToken);
+    }
+
+    /// <summary>
+    /// Batch 64: بخشی از قلم ممکن است قبلاً با درخواست مرجوعی برگشته باشد. فقط باقی‌مانده آزاد می‌شود و
+    /// همان مقدار به‌عنوان مرجوع ثبت می‌گردد تا بازگشت کامل بعدی موجودی را دوباره اضافه نکند.
+    /// </summary>
+    private async Task ReleaseRemainingStockAsync(OrderItem item, CancellationToken cancellationToken)
+    {
+        var remaining = item.Quantity - item.ReturnedQuantity;
+        if (remaining <= 0)
+            return;
+
+        await _inventoryService.ReleaseAsync(item.ListingId, remaining, cancellationToken);
+        item.RegisterReturn(remaining);
     }
 
     private static bool BelongsTo(OrderItem item, OrderSellerGroup group)
@@ -293,6 +307,17 @@ public sealed class OrderReversalService : IOrderReversalService
                 .AsTracking(),
             cancellationToken);
 
+        // Batch 64: مرجوعی‌های جزئی قبلی برای همین بسته‌ها بدهی ساخته‌اند؛ نباید در بازپس‌گیری کل تسویه
+        // دوباره حساب شوند.
+        var existingGroupDebts = await _unitOfWork.Repository<SellerDebt>().ListAsync(
+            new Spec<SellerDebt>()
+                .Where(d => d.OrderSellerGroupId != null && groupIds.Contains(d.OrderSellerGroupId.Value))
+                .AsTracking(),
+            cancellationToken);
+        var debtsByGroup = existingGroupDebts
+            .GroupBy(d => d.OrderSellerGroupId!.Value)
+            .ToDictionary(g => g.Key, g => g.ToList());
+
         var what = move switch
         {
             OrderMove.Return => "returned",
@@ -309,6 +334,19 @@ public sealed class OrderReversalService : IOrderReversalService
             {
                 payout.Cancel();
                 _unitOfWork.Repository<SellerPayout>().Update(payout);
+
+                // Batch 64: بدهی مرجوعی جزئیِ همین بسته هرگز پرداخت نشد (کل تسویه لغو شد)؛ بسته می‌شود تا
+                // از تسویه‌های آینده بی‌دلیل کسر نشود.
+                if (payout.OrderSellerGroupId is { } pendingGroupId
+                    && debtsByGroup.TryGetValue(pendingGroupId, out var pendingDebts))
+                {
+                    foreach (var debt in pendingDebts.Where(d => !d.IsSettled && d.RemainingAmount > 0))
+                    {
+                        debt.ApplySettlement(debt.RemainingAmount, now);
+                        _unitOfWork.Repository<SellerDebt>().Update(debt);
+                    }
+                }
+
                 await _auditService.RecordAsync(
                     "SellerPayout.Cancelled",
                     nameof(SellerPayout),
@@ -319,15 +357,26 @@ public sealed class OrderReversalService : IOrderReversalService
             }
             else if (payout.Status == PayoutStatus.Paid)
             {
-                var debt = new SellerDebt
+                // Batch 64: بخشی از سهم فروشنده ممکن است قبلاً با مرجوعی جزئی بدهی شده باشد.
+                var alreadyClawedBack = payout.OrderSellerGroupId is { } paidGroupId
+                                        && debtsByGroup.TryGetValue(paidGroupId, out var paidDebts)
+                    ? paidDebts.Sum(d => d.OriginalAmount)
+                    : 0m;
+
+                var remaining = payout.Amount - alreadyClawedBack;
+                if (remaining > 0)
                 {
-                    SellerId = payout.SellerId,
-                    OriginalAmount = payout.Amount,
-                    Reason = $"Clawback for {what} order {order.OrderId} (Payout {payout.SellerPayoutId})",
-                    CreatedAtUtc = now
-                };
-                await _unitOfWork.Repository<SellerDebt>().AddAsync(debt, cancellationToken);
-                newDebts.Add((debt, payout));
+                    var debt = new SellerDebt
+                    {
+                        SellerId = payout.SellerId,
+                        OrderSellerGroupId = payout.OrderSellerGroupId,
+                        OriginalAmount = remaining,
+                        Reason = $"Clawback for {what} order {order.OrderId} (Payout {payout.SellerPayoutId})",
+                        CreatedAtUtc = now
+                    };
+                    await _unitOfWork.Repository<SellerDebt>().AddAsync(debt, cancellationToken);
+                    newDebts.Add((debt, payout));
+                }
             }
         }
 

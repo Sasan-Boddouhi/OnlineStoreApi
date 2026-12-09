@@ -1,4 +1,5 @@
 using Application.Common.Helpers;
+using Application.Exceptions;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -73,6 +74,17 @@ namespace Application.Entities
         [MaxLength(200)]
         public string? Description { get; set; }
 
+        /// <summary>
+        /// Batch 64: مقدار مرجوع‌شدهٔ این قلم (تجمعی). مقدار مرجوعی هر درخواست از مقدار سفارش کم می‌شود و
+        /// هیچ قلمی بیش از مقدار خریداری‌شده مرجوع نمی‌شود.
+        /// </summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal ReturnedQuantity { get; private set; }
+
+        /// <summary>مقداری که هنوز قابل مرجوع‌شدن است.</summary>
+        [NotMapped]
+        public decimal RemainingReturnableQuantity => Quantity - ReturnedQuantity;
+
         public virtual ProductReview? Review { get; set; }
 
         // سازنده بدون پارامتر برای EF Core (private یا protected)
@@ -94,6 +106,23 @@ namespace Application.Entities
             if (newQuantity <= 0) throw new ArgumentException("Quantity must be positive.");
             Quantity = newQuantity;
             TotalPrice = RialMoney.LineTotal(Quantity, UnitPrice);
+        }
+
+        /// <summary>
+        /// Batch 64: ثبت مرجوعی یک مقدار از این قلم. مقدار باید مثبت و از باقی‌ماندهٔ قابل مرجوع بیشتر نباشد؛
+        /// بنابراین دو درخواست هم‌زمان نمی‌توانند بیش از مقدار خریداری‌شده مرجوع کنند.
+        /// </summary>
+        public void RegisterReturn(decimal quantity)
+        {
+            if (quantity <= 0)
+                throw new BusinessRuleViolationException(
+                    "مقدار مرجوعی باید بزرگ‌تر از صفر باشد.", "RETURN_QUANTITY_INVALID");
+
+            if (ReturnedQuantity + quantity > Quantity)
+                throw new BusinessRuleViolationException(
+                    "مقدار مرجوعی از مقدار خریداری‌شدهٔ این قلم بیشتر است.", "RETURN_QUANTITY_EXCEEDED");
+
+            ReturnedQuantity += quantity;
         }
     }
 }

@@ -24,6 +24,12 @@ namespace Application.Entities
         [ForeignKey(nameof(SellerId))]
         public virtual Seller Seller { get; set; } = null!;
 
+        /// <summary>
+        /// Batch 64: گروه سفارشی که این بدهی از مرجوعی آن آمده است. مرجوعی جزئی بدهی می‌سازد؛ اگر بعداً
+        /// همان بسته کاملاً برگردد، بازپس‌گیری کل تسویه نباید دوباره همان مبلغ را بدهکار کند.
+        /// </summary>
+        public int? OrderSellerGroupId { get; set; }
+
         private decimal _originalAmount;
 
         /// <summary>

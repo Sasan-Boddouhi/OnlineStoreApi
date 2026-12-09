@@ -87,6 +87,10 @@ namespace DataLayer.Context
         // Batch 46 — کدهای یک‌بار مصرف پیامکی
         public DbSet<OtpCode> OtpCode { get; set; }
 
+        // Batch 64 — درخواست‌های مرجوعی (بسته‌به‌بسته)
+        public DbSet<ReturnRequest> ReturnRequest { get; set; }
+        public DbSet<ReturnRequestItem> ReturnRequestItem { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -783,6 +787,8 @@ namespace DataLayer.Context
                 entity.Property(d => d.RowVersion)
                     .IsRowVersion()
                     .IsConcurrencyToken();
+                // Batch 64: بدهی‌های هر بسته برای جلوگیری از بازپس‌گیری دوباره در مرجوعی کامل بعدی.
+                entity.HasIndex(d => d.OrderSellerGroupId);
             });
 
             modelBuilder.Entity<Order>(entity =>
@@ -790,6 +796,46 @@ namespace DataLayer.Context
                 entity.HasIndex(o => new { o.CustomerId, o.IdempotencyKey })
                     .IsUnique()
                     .HasFilter("[IdempotencyKey] IS NOT NULL");
+            });
+
+            // Batch 64 — درخواست مرجوعی در سطح بسته. هر درخواست یک بسته دارد و اقلامش snapshot می‌شوند.
+            modelBuilder.Entity<ReturnRequest>(entity =>
+            {
+                entity.HasIndex(r => r.ReturnNumber).IsUnique();
+                entity.HasIndex(r => new { r.OrderId, r.Status });
+                entity.HasIndex(r => new { r.OrderSellerGroupId, r.Status });
+                entity.HasIndex(r => new { r.CustomerId, r.Status });
+
+                entity.HasOne(r => r.Order)
+                    .WithMany()
+                    .HasForeignKey(r => r.OrderId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(r => r.Customer)
+                    .WithMany()
+                    .HasForeignKey(r => r.CustomerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(r => r.OrderSellerGroup)
+                    .WithMany()
+                    .HasForeignKey(r => r.OrderSellerGroupId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ReturnRequestItem>(entity =>
+            {
+                entity.HasIndex(i => i.ReturnRequestId);
+                entity.HasIndex(i => i.OrderItemId);
+
+                entity.HasOne(i => i.ReturnRequest)
+                    .WithMany(r => r.Items)
+                    .HasForeignKey(i => i.ReturnRequestId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(i => i.OrderItem)
+                    .WithMany()
+                    .HasForeignKey(i => i.OrderItemId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
             // Batch 46 — OTP: جست‌وجوی کد فعال هر (شماره، هدف)، سقف‌های هر شماره و بودجهٔ روزانه، پاک‌سازی منقضی‌ها.
