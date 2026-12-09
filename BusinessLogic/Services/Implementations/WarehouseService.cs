@@ -5,6 +5,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Warehouse;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -83,18 +84,23 @@ public sealed class WarehouseService : IWarehouseService
         return dto;
     }
 
-    public async Task<IReadOnlyList<WarehouseDto>> GetAllAsync(int? sellerId = null, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<WarehouseDto>> GetAllAsync(int? sellerId = null, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
+        (pageNumber, pageSize) = (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
+
         var spec = new Spec<Warehouse>()
             .Include(w => w.Address)
-            .Include(w => w.Seller);
+            .Include(w => w.Seller)
+            .OrderBy(w => w.Name);
 
         if (sellerId.HasValue)
         {
             spec.Where(w => w.SellerId == sellerId.Value);
         }
 
-        var entities = await _unitOfWork.Repository<Warehouse>().ListAsync(spec, cancellationToken);
+        var repository = _unitOfWork.Repository<Warehouse>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var entities = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
         
         var dtos = entities.Select(e =>
         {
@@ -104,7 +110,13 @@ public sealed class WarehouseService : IWarehouseService
             return dto;
         }).ToList();
 
-        return dtos;
+        return new PagedResult<WarehouseDto>
+        {
+            Items = dtos,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
     public async Task<WarehouseDto?> UpdateAsync(int userId, int warehouseId, UpdateWarehouseDto dto, CancellationToken cancellationToken = default)

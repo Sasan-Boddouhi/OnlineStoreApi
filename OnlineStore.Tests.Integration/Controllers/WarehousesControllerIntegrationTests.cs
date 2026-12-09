@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Application.Entities;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.Warehouse;
 using DataLayer.Context;
 using FluentAssertions;
@@ -118,10 +119,10 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
         var response = await Client.GetAsync("/api/v1/warehouses");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<WarehouseDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
-        list.Should().NotContain(w => w.WarehouseId == whB.WarehouseId);
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<WarehouseDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
+        page.Items.Should().NotContain(w => w.WarehouseId == whB.WarehouseId);
     }
 
     [Fact]
@@ -145,10 +146,10 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
         var response = await Client.GetAsync("/api/v1/warehouses");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<WarehouseDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
-        list.Should().Contain(w => w.WarehouseId == whB.WarehouseId);
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<WarehouseDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
+        page.Items.Should().Contain(w => w.WarehouseId == whB.WarehouseId);
     }
 
     [Fact]

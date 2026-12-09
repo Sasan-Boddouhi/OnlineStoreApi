@@ -268,9 +268,12 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/reviews/product/{review.ProductId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.ProductReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>();
+        page.Should().NotBeNull();
+        page!.PageNumber.Should().Be(1);
+        page.PageSize.Should().Be(20);
+        page.TotalCount.Should().BeGreaterThanOrEqualTo(page.Items.Count);
+        page.Items.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
     }
 
     [Fact]
@@ -282,9 +285,9 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/reviews/seller/{review.SellerId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.SellerReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
     }
 
     [Fact]
@@ -297,9 +300,9 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/reviews/product/pending");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.ProductReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
     }
 
     [Fact]
@@ -312,8 +315,8 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/reviews/seller/pending");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.SellerReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>();
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
     }
 }

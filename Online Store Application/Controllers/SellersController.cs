@@ -3,6 +3,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Seller;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,11 +52,14 @@ public class SellersController : ControllerBase
     /// <summary>دریافت فهرست تمام فروشندگان (مخصوص ادمین).</summary>
     [HttpGet]
     [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(IEnumerable<SellerDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<SellerDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<SellerDto>>> GetAll(CancellationToken cancellationToken)
-        => Ok(await _sellerService.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<SellerDto>>> GetAll(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _sellerService.GetAllAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>
     /// Phase 8 (R36): پروفایل فروشگاهِ کاربر لاگین‌شده.

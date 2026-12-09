@@ -4,6 +4,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Review;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -99,25 +100,35 @@ namespace BusinessLogic.Services.Implementations
             return reviewDto;
         }
 
-        public async Task<IEnumerable<ProductReviewDto>> GetProductReviewsAsync(
+        public async Task<PagedResult<ProductReviewDto>> GetProductReviewsAsync(
             int productId,
+            int pageNumber = 1,
+            int pageSize = 20,
             CancellationToken cancellationToken = default)
         {
-            var reviews = await _unitOfWork.Repository<ProductReview>()
-                .ListAsync(
-                    new Spec<ProductReview>()
-                        .Where(r => r.ProductId == productId && r.IsApproved)
-                        .OrderByDescending(r => r.CreatedOn),
-                    cancellationToken);
+            (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+            var spec = new Spec<ProductReview>()
+                .Where(r => r.ProductId == productId && r.IsApproved)
+                .OrderByDescending(r => r.CreatedOn);
+
+            var repository = _unitOfWork.Repository<ProductReview>();
+            var total = await repository.CountAsync(spec, cancellationToken);
+            var reviews = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
             var names = await LoadCustomerNamesAsync(reviews.Select(r => r.CustomerId), cancellationToken);
 
-            return reviews.Select(r =>
+            return new PagedResult<ProductReviewDto>
             {
-                var dto = _mapper.Map<ProductReviewDto>(r);
-                dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
-                return dto;
-            });
+                Items = reviews.Select(r =>
+                {
+                    var dto = _mapper.Map<ProductReviewDto>(r);
+                    dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
+                    return dto;
+                }).ToList(),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = total
+            };
         }
 
         // ==================== فروشنده ====================
@@ -180,25 +191,35 @@ namespace BusinessLogic.Services.Implementations
             return reviewDto;
         }
 
-        public async Task<IEnumerable<SellerReviewDto>> GetSellerReviewsAsync(
+        public async Task<PagedResult<SellerReviewDto>> GetSellerReviewsAsync(
             int sellerId,
+            int pageNumber = 1,
+            int pageSize = 20,
             CancellationToken cancellationToken = default)
         {
-            var reviews = await _unitOfWork.Repository<SellerReview>()
-                .ListAsync(
-                    new Spec<SellerReview>()
-                        .Where(r => r.SellerId == sellerId && r.IsApproved)
-                        .OrderByDescending(r => r.CreatedOn),
-                    cancellationToken);
+            (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+            var spec = new Spec<SellerReview>()
+                .Where(r => r.SellerId == sellerId && r.IsApproved)
+                .OrderByDescending(r => r.CreatedOn);
+
+            var repository = _unitOfWork.Repository<SellerReview>();
+            var total = await repository.CountAsync(spec, cancellationToken);
+            var reviews = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
             var names = await LoadCustomerNamesAsync(reviews.Select(r => r.CustomerId), cancellationToken);
 
-            return reviews.Select(r =>
+            return new PagedResult<SellerReviewDto>
             {
-                var dto = _mapper.Map<SellerReviewDto>(r);
-                dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
-                return dto;
-            });
+                Items = reviews.Select(r =>
+                {
+                    var dto = _mapper.Map<SellerReviewDto>(r);
+                    dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
+                    return dto;
+                }).ToList(),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = total
+            };
         }
 
         // ==================== بازبینی ====================
@@ -317,42 +338,58 @@ namespace BusinessLogic.Services.Implementations
             _logger.LogInformation("Seller review {ReviewId} deleted", reviewId);
         }
 
-        public async Task<IEnumerable<ProductReviewDto>> GetPendingProductReviewsAsync(CancellationToken cancellationToken = default)
+        public async Task<PagedResult<ProductReviewDto>> GetPendingProductReviewsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
         {
-            var reviews = await _unitOfWork.Repository<ProductReview>()
-                .ListAsync(
-                    new Spec<ProductReview>()
-                        .Where(r => !r.IsApproved)
-                        .OrderByDescending(r => r.CreatedOn),
-                    cancellationToken);
+            (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+            var spec = new Spec<ProductReview>()
+                .Where(r => !r.IsApproved)
+                .OrderByDescending(r => r.CreatedOn);
+
+            var repository = _unitOfWork.Repository<ProductReview>();
+            var total = await repository.CountAsync(spec, cancellationToken);
+            var reviews = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
             var names = await LoadCustomerNamesAsync(reviews.Select(r => r.CustomerId), cancellationToken);
 
-            return reviews.Select(r =>
+            return new PagedResult<ProductReviewDto>
             {
-                var dto = _mapper.Map<ProductReviewDto>(r);
-                dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
-                return dto;
-            });
+                Items = reviews.Select(r =>
+                {
+                    var dto = _mapper.Map<ProductReviewDto>(r);
+                    dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
+                    return dto;
+                }).ToList(),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = total
+            };
         }
 
-        public async Task<IEnumerable<SellerReviewDto>> GetPendingSellerReviewsAsync(CancellationToken cancellationToken = default)
+        public async Task<PagedResult<SellerReviewDto>> GetPendingSellerReviewsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
         {
-            var reviews = await _unitOfWork.Repository<SellerReview>()
-                .ListAsync(
-                    new Spec<SellerReview>()
-                        .Where(r => !r.IsApproved)
-                        .OrderByDescending(r => r.CreatedOn),
-                    cancellationToken);
+            (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+            var spec = new Spec<SellerReview>()
+                .Where(r => !r.IsApproved)
+                .OrderByDescending(r => r.CreatedOn);
+
+            var repository = _unitOfWork.Repository<SellerReview>();
+            var total = await repository.CountAsync(spec, cancellationToken);
+            var reviews = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
             var names = await LoadCustomerNamesAsync(reviews.Select(r => r.CustomerId), cancellationToken);
 
-            return reviews.Select(r =>
+            return new PagedResult<SellerReviewDto>
             {
-                var dto = _mapper.Map<SellerReviewDto>(r);
-                dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
-                return dto;
-            });
+                Items = reviews.Select(r =>
+                {
+                    var dto = _mapper.Map<SellerReviewDto>(r);
+                    dto.CustomerName = names.GetValueOrDefault(r.CustomerId, string.Empty);
+                    return dto;
+                }).ToList(),
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalCount = total
+            };
         }
 
         // ==================== ابزار داخلی ====================
@@ -411,5 +448,9 @@ namespace BusinessLogic.Services.Implementations
                 throw new BusinessException(
                     $"متن نظر حداکثر {MaxCommentLength} کاراکتر است.", "COMMENT_TOO_LONG");
         }
+
+        /// <summary>Batch 59: صفحه‌بندی یکسان برای همهٔ فهرست‌ها؛ سقف ۱۰۰.</summary>
+        private static (int PageNumber, int PageSize) NormalizePage(int pageNumber, int pageSize)
+            => (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
     }
 }

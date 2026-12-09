@@ -242,11 +242,11 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var review = await ReviewService.AddProductReviewAsync(
             buyer.UserId, product.ProductId, new CreateProductReviewDto { Rating = 5 });
 
-        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Should().BeEmpty();
+        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.Should().BeEmpty();
 
         await ReviewService.ApproveProductReviewAsync(review.ProductReviewId);
 
-        var approved = (await ReviewService.GetProductReviewsAsync(product.ProductId)).ToList();
+        var approved = (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.ToList();
 
         approved.Should().HaveCount(1);
         approved[0].ProductReviewId.Should().Be(review.ProductReviewId);
@@ -308,10 +308,10 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
             buyer.UserId, product!.ProductId, new CreateProductReviewDto { Rating = 5, Comment = "Good" });
 
         await ReviewService.ApproveProductReviewAsync(review.ProductReviewId);
-        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Should().HaveCount(1);
+        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.Should().HaveCount(1);
 
         await ReviewService.RejectProductReviewAsync(review.ProductReviewId);
-        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Should().BeEmpty();
+        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -338,10 +338,10 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
             buyer.UserId, seller.SellerId, new CreateSellerReviewDto { Rating = 4, Comment = "Good seller" });
 
         await ReviewService.ApproveSellerReviewAsync(review.SellerReviewId);
-        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Should().HaveCount(1);
+        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Items.Should().HaveCount(1);
 
         await ReviewService.RejectSellerReviewAsync(review.SellerReviewId);
-        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Should().BeEmpty();
+        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Items.Should().BeEmpty();
     }
 
     [Fact]

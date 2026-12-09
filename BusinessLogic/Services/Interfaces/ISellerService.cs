@@ -17,7 +17,7 @@ namespace BusinessLogic.Services.Interfaces
     /// اگر کاربر فروشگاه نداشته باشد null برمی‌گردد (کنترلر 404 می‌دهد).
     /// </summary>
     Task<SellerDto?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
-        Task<IReadOnlyList<SellerDto>> GetAllAsync(CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<SellerDto>> GetAllAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
         Task<SellerDto> UpdateProfileAsync(int sellerId, UpdateSellerProfileDto dto, CancellationToken cancellationToken = default);
         Task<SellerDto> UpdateAsync(int sellerId, UpdateSellerDto dto, CancellationToken cancellationToken = default);
         Task DeleteAsync(int sellerId, CancellationToken cancellationToken = default);

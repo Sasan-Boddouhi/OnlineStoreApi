@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Coupon;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -25,11 +26,14 @@ public class CouponsController : ControllerBase
 
     /// <summary>دریافت تمام کدهای تخفیف (مخصوص ادمین).</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<CouponDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<CouponDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<CouponDto>>> GetAll(CancellationToken cancellationToken)
-        => Ok(await _couponService.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<CouponDto>>> GetAll(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _couponService.GetAllAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت مشخصات کوپن بر اساس شناسه (مخصوص ادمین).</summary>
     [HttpGet("{id:int}")]

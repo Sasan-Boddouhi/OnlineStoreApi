@@ -9,6 +9,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Coupon;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 
 namespace BusinessLogic.Services.Implementations;
@@ -24,11 +25,22 @@ public sealed class CouponService : ICouponService
         _mapper = mapper;
     }
 
-    public async Task<IReadOnlyList<CouponDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<PagedResult<CouponDto>> GetAllAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
+        (pageNumber, pageSize) = (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
+
         var spec = new Spec<Coupon>().OrderBy(c => c.Code);
-        var coupons = await _unitOfWork.Repository<Coupon>().ListAsync(spec, cancellationToken);
-        return coupons.Select(c => _mapper.Map<CouponDto>(c)).ToList();
+        var repository = _unitOfWork.Repository<Coupon>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var coupons = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
+
+        return new PagedResult<CouponDto>
+        {
+            Items = coupons.Select(c => _mapper.Map<CouponDto>(c)).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
     public async Task<CouponDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)

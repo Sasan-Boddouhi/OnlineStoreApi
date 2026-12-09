@@ -2,6 +2,7 @@ using Asp.Versioning;
 using Application.Exceptions;
 using Application.Interfaces;
 using BusinessLogic.DTOs.Review;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,20 +29,25 @@ public class ReviewsController : ControllerBase
     /// <summary>دریافت نظرات در انتظار تأیید محصولات (مخصوص ادمین).</summary>
     [HttpGet("product/pending")]
     [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(IEnumerable<ProductReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<ProductReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<ProductReviewDto>>> GetPendingProductReviews(CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetPendingProductReviewsAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<ProductReviewDto>>> GetPendingProductReviews(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetPendingProductReviewsAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت نظرات تأییدشدهٔ یک محصول.</summary>
     [HttpGet("product/{productId:int}")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IEnumerable<ProductReviewDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<ProductReviewDto>>> GetProductReviews(
+    [ProducesResponseType(typeof(PagedResult<ProductReviewDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<ProductReviewDto>>> GetProductReviews(
         int productId,
-        CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetProductReviewsAsync(productId, cancellationToken));
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetProductReviewsAsync(productId, pageNumber, pageSize, cancellationToken));
 
     /// <summary>
     /// ثبت نظر محصول. فقط برای خریدارانی که سفارششان تحویل شده است.
@@ -107,20 +113,25 @@ public class ReviewsController : ControllerBase
     /// <summary>دریافت نظرات در انتظار تأیید فروشندگان (مخصوص ادمین).</summary>
     [HttpGet("seller/pending")]
     [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(IEnumerable<SellerReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<SellerReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<SellerReviewDto>>> GetPendingSellerReviews(CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetPendingSellerReviewsAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<SellerReviewDto>>> GetPendingSellerReviews(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetPendingSellerReviewsAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت نظرات تأییدشدهٔ یک فروشنده.</summary>
     [HttpGet("seller/{sellerId:int}")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IEnumerable<SellerReviewDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<SellerReviewDto>>> GetSellerReviews(
+    [ProducesResponseType(typeof(PagedResult<SellerReviewDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<SellerReviewDto>>> GetSellerReviews(
         int sellerId,
-        CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetSellerReviewsAsync(sellerId, cancellationToken));
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetSellerReviewsAsync(sellerId, pageNumber, pageSize, cancellationToken));
 
     /// <summary>ثبت نظر برای فروشنده.</summary>
     [HttpPost("seller/{sellerId:int}")]

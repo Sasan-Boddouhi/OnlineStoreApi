@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Application.Common.Constants;
 using Application.Exceptions;
 using BusinessLogic.DTOs.Warehouse;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -47,9 +48,13 @@ public class WarehousesController : ControllerBase
 
     /// <summary>دریافت فهرست انبارها.</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<WarehouseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<WarehouseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetAll([FromQuery] int? sellerId, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] int? sellerId,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
         if (!await IsAdminAsync(cancellationToken))
         {
@@ -57,13 +62,13 @@ public class WarehousesController : ControllerBase
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
             if (seller == null)
             {
-                return Ok(Array.Empty<WarehouseDto>());
+                return Ok(new PagedResult<WarehouseDto> { PageNumber = pageNumber, PageSize = pageSize });
             }
 
             sellerId = seller.SellerId;
         }
 
-        var warehouses = await _warehouseService.GetAllAsync(sellerId, cancellationToken);
+        var warehouses = await _warehouseService.GetAllAsync(sellerId, pageNumber, pageSize, cancellationToken);
         return Ok(warehouses);
     }
 

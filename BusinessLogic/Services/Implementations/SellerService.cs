@@ -149,15 +149,26 @@ public sealed class SellerService : ISellerService
         return _mapper.Map<SellerPublicDto>(entity);
     }
 
-    public async Task<IReadOnlyList<SellerDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<PagedResult<SellerDto>> GetAllAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        var rows = await _unitOfWork.Repository<Seller>()
-            .ListAsync(new Spec<Seller>().Include(s => s.BankAccount), cancellationToken);
+        (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+
+        var spec = new Spec<Seller>()
+            .Include(s => s.BankAccount)
+            .OrderBy(s => s.StoreName);
+
+        var repository = _unitOfWork.Repository<Seller>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var rows = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
         // Phase 9 (R33): امتیاز از ستون کش‌شدهٔ Seller خوانده می‌شود؛ کوئری اضافی لازم نیست.
-        var dtos = rows.Select(s => _mapper.Map<SellerDto>(s)).ToList();
-
-        return dtos;
+        return new PagedResult<SellerDto>
+        {
+            Items = rows.Select(s => _mapper.Map<SellerDto>(s)).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
     public async Task<SellerDto> UpdateProfileAsync(int sellerId, UpdateSellerProfileDto dto, CancellationToken cancellationToken = default)
