@@ -11,6 +11,7 @@ using AutoMapper;
 using BusinessLogic.DTOs.Coupon;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 
 namespace BusinessLogic.Services.Implementations;
 
@@ -104,5 +105,49 @@ public sealed class CouponService : ICouponService
         _unitOfWork.Repository<Coupon>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
+    }
+
+    /// <inheritdoc />
+    public async Task<PagedResult<CouponUsageDto>> GetUsageAsync(
+        int couponId,
+        int pageNumber = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        (pageNumber, pageSize) = (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
+
+        if (!await _unitOfWork.Repository<Coupon>().AnyAsync(c => c.CouponId == couponId, cancellationToken))
+            throw new NotFoundException("کد تخفیف یافت نشد.", "COUPON_NOT_FOUND");
+
+        var query = _unitOfWork.Repository<Order>()
+            .Query()
+            .AsNoTracking()
+            .Where(o => o.CouponId == couponId);
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(o => o.OrderDate)
+            .ThenByDescending(o => o.OrderId)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .Select(o => new CouponUsageDto
+            {
+                OrderId = o.OrderId,
+                OrderNumber = o.OrderNumber,
+                OrderDate = o.OrderDate,
+                Status = o.Status,
+                CustomerId = o.CustomerId,
+                DiscountAmount = o.DiscountAmount,
+                TotalAmount = o.TotalAmount
+            })
+            .ToListAsync(cancellationToken);
+
+        return new PagedResult<CouponUsageDto>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 }

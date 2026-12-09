@@ -196,6 +196,10 @@ namespace DataLayer.Context
             modelBuilder.Entity<RolePermission>().HasIndex(rp => rp.RoleId);
             modelBuilder.Entity<AuditLog>().HasIndex(a => a.OccurredOnUtc);
             modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.UserId, a.Action });
+            // Batch 66: ایندکس‌های فیلترهای پنل ادمین (کنش+زمان، موجودیت+شناسه، کاربر+زمان).
+            modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.Action, a.OccurredOnUtc });
+            modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.EntityName, a.EntityId });
+            modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.UserId, a.OccurredOnUtc });
 
             // Marketplace (Phase 2)
             modelBuilder.Entity<Seller>().HasIndex(s => s.UserId).IsUnique();

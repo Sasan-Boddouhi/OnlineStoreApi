@@ -1,4 +1,5 @@
 using Asp.Versioning;
+using Application.Entities;
 using BusinessLogic.DTOs.Payment;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -98,6 +99,28 @@ public class PaymentsController : ControllerBase
         [FromBody] VerifyByAuthorityRequest body,
         CancellationToken cancellationToken)
         => Ok(await _paymentService.VerifyByAuthorityAsync(body.Authority ?? string.Empty, cancellationToken));
+
+    /// <summary>
+    /// Batch 66 — فهرست صفحه‌بندی‌شدهٔ پرداخت‌ها برای ادمین: فیلتر وضعیت، درگاه، سفارش و بازهٔ تاریخ؛
+    /// جدیدترین اول. خروجی شامل جزئیات درگاه است.
+    /// </summary>
+    [HttpGet]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(BusinessLogic.DTOs.Shared.PagedResult<PaymentDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<BusinessLogic.DTOs.Shared.PagedResult<PaymentDto>>> GetAll(
+        [FromQuery] PaymentState? state,
+        [FromQuery] PaymentGatewayType? gateway,
+        [FromQuery] int? orderId,
+        [FromQuery] DateTime? fromUtc,
+        [FromQuery] DateTime? toUtc,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _paymentService.GetPaymentsAsync(
+            state, gateway, orderId, fromUtc, toUtc, pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت پرداخت بر اساس شناسه سفارش.</summary>
     [HttpGet("order/{orderId:int}")]

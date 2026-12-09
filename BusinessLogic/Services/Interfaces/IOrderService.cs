@@ -31,8 +31,16 @@ namespace BusinessLogic.Services.Interfaces
         // دریافت جزئیات یک سفارش متعلق به کاربر جاری (یا ادمین)
         Task<OrderDetailsDto?> GetOrderDetailsAsync(int userId, int orderId, CancellationToken cancellationToken = default);
 
-        // دریافت فهرست سفارش‌ها برای پنل ادمین با صفحه‌بندی و فیلتر وضعیت
-        Task<PagedResult<OrderDto>> GetAdminOrdersAsync(OrderStatus? status, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        // دریافت فهرست سفارش‌ها برای پنل ادمین با صفحه‌بندی و فیلتر وضعیت/تاریخ/تلفن/شماره سفارش (Batch 66)
+        Task<PagedResult<OrderDto>> GetAdminOrdersAsync(
+            OrderStatus? status,
+            int pageNumber = 1,
+            int pageSize = 20,
+            DateTime? fromUtc = null,
+            DateTime? toUtc = null,
+            string? phoneNumber = null,
+            string? orderNumber = null,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         // لغو سفارش (اگر امکان‌پذیر باشد)
         Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default);

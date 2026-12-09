@@ -579,6 +579,52 @@ public sealed class PaymentService : IPaymentService
         return payment is null ? null : ToOwnerDto(payment);
     }
 
+    /// <inheritdoc />
+    public async Task<BusinessLogic.DTOs.Shared.PagedResult<PaymentDto>> GetPaymentsAsync(
+        PaymentState? state,
+        PaymentGatewayType? gateway,
+        int? orderId,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        int pageNumber = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        (pageNumber, pageSize) = NormalizePaging(pageNumber, pageSize);
+
+        var from = fromUtc?.ToUniversalTime();
+        var to = toUtc?.ToUniversalTime();
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+            throw new UnprocessableEntityException("بازهٔ تاریخ نامعتبر است؛ ابتدا باید پیش از پایان باشد.", "VALIDATION_ERROR");
+
+        var spec = new Spec<Payment>();
+        if (state.HasValue)
+            spec.Where(p => p.State == state.Value);
+        if (gateway.HasValue)
+            spec.Where(p => p.Gateway == gateway.Value);
+        if (orderId.HasValue)
+            spec.Where(p => p.OrderId == orderId.Value);
+        if (from.HasValue)
+            spec.Where(p => p.PaymentDate >= from.Value);
+        if (to.HasValue)
+            spec.Where(p => p.PaymentDate <= to.Value);
+
+        spec.OrderByDescending(p => p.PaymentDate).ThenByDescending(p => p.PaymentId);
+
+        var repository = _unitOfWork.Repository<Payment>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var items = await repository.ListAsync(
+            spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
+
+        return new BusinessLogic.DTOs.Shared.PagedResult<PaymentDto>
+        {
+            Items = items.Select(ToDto).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
+    }
+
     /// <summary>همهٔ پرداخت‌های سفارش، ردیابی‌شده (برای لغو/ادعا در همان واحد کار).</summary>
     private async Task<List<Payment>> ListOrderPaymentsAsync(int orderId, CancellationToken cancellationToken)
         => (await _unitOfWork.Repository<Payment>().ListAsync(

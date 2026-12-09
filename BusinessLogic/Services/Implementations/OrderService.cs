@@ -775,15 +775,39 @@ public sealed class OrderService : IOrderService
         OrderStatus? status,
         int pageNumber = 1,
         int pageSize = 20,
+        DateTime? fromUtc = null,
+        DateTime? toUtc = null,
+        string? phoneNumber = null,
+        string? orderNumber = null,
         CancellationToken cancellationToken = default)
     {
         if (pageNumber < 1) pageNumber = 1;
         if (pageSize < 1) pageSize = 20;
         if (pageSize > 100) pageSize = 100;
 
+        var from = fromUtc?.ToUniversalTime();
+        var to = toUtc?.ToUniversalTime();
+        if (from.HasValue && to.HasValue && from.Value > to.Value)
+            throw new UnprocessableEntityException("بازهٔ تاریخ نامعتبر است؛ ابتدا باید پیش از پایان باشد.", "VALIDATION_ERROR");
+
         var spec = new Spec<Order>().OrderByDescending(o => o.OrderDate);
         if (status.HasValue)
             spec.Where(o => o.Status == status.Value);
+        if (from.HasValue)
+            spec.Where(o => o.OrderDate >= from.Value);
+        if (to.HasValue)
+            spec.Where(o => o.OrderDate <= to.Value);
+        if (!string.IsNullOrWhiteSpace(phoneNumber))
+        {
+            // Batch 66: جست‌وجوی تلفن با همان شکل استاندارد 09… انجام می‌شود.
+            var normalizedPhone = IranianPhoneNumber.NormalizeOrThrow(phoneNumber);
+            spec.Where(o => o.ShippingPhoneNumber == normalizedPhone);
+        }
+        if (!string.IsNullOrWhiteSpace(orderNumber))
+        {
+            var number = orderNumber.Trim();
+            spec.Where(o => o.OrderNumber == number);
+        }
 
         var totalCount = await _unitOfWork.Repository<Order>().CountAsync(spec, cancellationToken);
 

@@ -1,3 +1,4 @@
+using Application.Entities;
 using BusinessLogic.DTOs.Payment;
 
 namespace BusinessLogic.Services.Interfaces;
@@ -21,6 +22,20 @@ public interface IPaymentService
     // Batch 58 (PM-09): HandleWebhook حذف شد؛ تأیید پرداخت فقط از مسیر verify/تطبیق است.
 
     Task<PaymentDto?> GetByOrderAsync(int orderId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Batch 66 — فهرست صفحه‌بندی‌شدهٔ پرداخت‌ها برای ادمین با فیلتر وضعیت، درگاه، سفارش و بازهٔ تاریخ.
+    /// جدیدترین پرداخت اول. خروجی کامل (شامل جزئیات درگاه) است؛ فقط ادمین مجاز است.
+    /// </summary>
+    Task<BusinessLogic.DTOs.Shared.PagedResult<PaymentDto>> GetPaymentsAsync(
+        PaymentState? state,
+        PaymentGatewayType? gateway,
+        int? orderId,
+        DateTime? fromUtc,
+        DateTime? toUtc,
+        int pageNumber = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Phase 9 (R43) / Batch 41 / Batch 42 — <b>درخواست</b> برگشت وجه توسط ادمین.

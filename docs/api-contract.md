@@ -50,6 +50,14 @@ Error codes (registered in `openapi/error-codes.json`):
 - `Idempotency-Key` is read as a header on both `carts/checkout` and `payments/initiate` (the header wins over the body field). A repeated checkout with the same key returns the first order; a repeated payment initiation returns the first payment.
 - Payment idempotency keys are scoped to the order (`UNIQUE(OrderId, IdempotencyKey)`, migration `Phase15_Batch63_PaymentIdempotencyScope`). The same key on a different order creates a separate payment; the previous `IDEMPOTENCY_KEY_REUSED` conflict no longer exists.
 
+## Admin queries (Batch 66)
+
+- `GET payments?state=&gateway=&orderId=&fromUtc=&toUtc=&pageNumber=&pageSize=` (admin) — paged payments, newest first, with the admin-only gateway details (`gatewayFee`, `gatewayFeeType`, `cardPanMasked`).
+- `GET audit-logs?userId=&action=&entityName=&entityId=&fromUtc=&toUtc=&pageNumber=&pageSize=` (admin) — append-only audit records, newest first. `action`, `entityName` and `entityId` are exact matches.
+- `GET orders/admin` gains `fromUtc`, `toUtc`, `phoneNumber` (normalised to `09xxxxxxxxx`; an invalid number is 422 `INVALID_PHONE_NUMBER`) and `orderNumber` (exact).
+- `GET coupons/{id}/usage?pageNumber=&pageSize=` (admin) — the orders that used the coupon, newest first, with `orderId`, `orderNumber`, `orderDate`, `status`, `customerId`, `discountAmount` and `totalAmount`; 404 `COUPON_NOT_FOUND`.
+- Migration `Phase15_Batch66_AuditLogIndex` adds `(Action, OccurredOnUtc)`, `(EntityName, EntityId)` and `(UserId, OccurredOnUtc)` indexes to `AuditLog`.
+
 ## Seller self-service (Batch 65)
 
 All three endpoints resolve the seller from the token; no seller id is accepted from the route.

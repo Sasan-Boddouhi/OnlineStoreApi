@@ -132,7 +132,13 @@ namespace DataLayer.Migrations
 
                     b.HasIndex("OccurredOnUtc");
 
+                    b.HasIndex("Action", "OccurredOnUtc");
+
+                    b.HasIndex("EntityName", "EntityId");
+
                     b.HasIndex("UserId", "Action");
+
+                    b.HasIndex("UserId", "OccurredOnUtc");
 
                     b.ToTable("AuditLog");
                 });

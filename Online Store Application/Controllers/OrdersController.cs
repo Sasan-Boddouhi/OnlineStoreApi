@@ -48,11 +48,16 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PagedResult<OrderDto>>> GetAdminOrders(
         [FromQuery] OrderStatus? status,
+        [FromQuery] DateTime? fromUtc,
+        [FromQuery] DateTime? toUtc,
+        [FromQuery] string? phoneNumber,
+        [FromQuery] string? orderNumber,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await _orderService.GetAdminOrdersAsync(status, pageNumber, pageSize, cancellationToken);
+        var result = await _orderService.GetAdminOrdersAsync(
+            status, pageNumber, pageSize, fromUtc, toUtc, phoneNumber, orderNumber, cancellationToken);
         return Ok(result);
     }
 
