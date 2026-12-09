@@ -282,7 +282,6 @@ public sealed class ProductService : IProductService
     {
         using var activity = ActivitySource.StartActivity("Product.Create", ActivityKind.Internal);
         activity?.SetTag("product.name", dto.Name);
-        activity?.SetTag("product.price", dto.Price);
         activity?.SetTag("product.subcategory_id", dto.SubcategoryId);
 
         _logger.LogInformation("Creating product with name: {ProductName}", dto.Name);
@@ -297,16 +296,19 @@ public sealed class ProductService : IProductService
         {
             await EnsureValidProductCreationAsync(dto, cancellationToken);
             var entity = _mapper.Map<Product>(dto);
+            entity.Slug = await ResolveUniqueSlugAsync(ProductSlug.FromName(dto.Name), null, cancellationToken);
             await _unitOfWork.Repository<Product>().AddAsync(entity, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             // Phase 7 (R26): فروشنده فقط روی واریانت می‌تواند پیشنهاد فروش بسازد.
             // بدون واریانت پیش‌فرض، هر محصول تازه‌ساخته‌شده عملاً غیرقابل عرضه بود.
+            // Batch 61: بارکد محصول به واریانت پیش‌فرض منتقل می‌شود.
             await _unitOfWork.Repository<ProductVariant>().AddAsync(
                 new ProductVariant
                 {
                     ProductId = entity.ProductId,
                     Name = DefaultVariantName,
+                    Barcode = string.IsNullOrWhiteSpace(dto.Barcode) ? null : dto.Barcode,
                     IsActive = true
                 },
                 cancellationToken);
@@ -322,7 +324,7 @@ public sealed class ProductService : IProductService
             _logger.LogInformation("Product created successfully with ID: {ProductId}", entity.ProductId);
             activity?.SetTag("product.id", entity.ProductId);
             activity?.SetStatus(ActivityStatusCode.Ok);
-            return _mapper.Map<ProductDto>(entity);
+            return await LoadProductDtoAsync(entity.ProductId, cancellationToken) ?? _mapper.Map<ProductDto>(entity);
         }
         catch (AppException)
         {
@@ -374,21 +376,12 @@ public sealed class ProductService : IProductService
             if (dto.BrandId.HasValue && dto.BrandId != entity.BrandId)
                 await EnsureBrandAssignableAsync(dto.BrandId.Value, cancellationToken);
 
-            // Phase 9 (R40): تغییر قیمت باید ردپا داشته باشد.
-            // قیمت مهم‌ترین فیلد تجاری است و تا امروز هیچ سابقه‌ای از تغییرش نبود.
-            var previousPrice = entity.Price;
+            // Batch 61: نام که عوض شود، شناسهٔ سئو هم بازسازی می‌شود (یکتا با پسوند عددی).
+            var nameChanged = !string.Equals(entity.Name, dto.Name, StringComparison.Ordinal);
+            if (nameChanged)
+                entity.Slug = await ResolveUniqueSlugAsync(ProductSlug.FromName(dto.Name), entity.ProductId, cancellationToken);
 
             _mapper.Map(dto, entity);
-
-            if (previousPrice != entity.Price)
-            {
-                await _auditService.RecordAsync(
-                    "Product.PriceChanged",
-                    nameof(Product),
-                    entity.ProductId.ToString(),
-                    $"from={previousPrice} to={entity.Price}",
-                    cancellationToken);
-            }
 
             _unitOfWork.Repository<Product>().Update(entity);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -485,9 +478,6 @@ public sealed class ProductService : IProductService
         if (string.IsNullOrWhiteSpace(dto.Name))
             throw new BusinessException("نام محصول الزامی است.", "PRODUCT_NAME_REQUIRED");
 
-        if (dto.Price <= 0)
-            throw new BusinessException("قیمت محصول باید بیشتر از صفر باشد.", "PRODUCT_PRICE_INVALID");
-
         if (dto.SubcategoryId <= 0)
             throw new BusinessException("زیردسته‌بندی نامعتبر است.", "INVALID_SUBCATEGORY");
 
@@ -512,6 +502,51 @@ public sealed class ProductService : IProductService
 
         if (!assignable)
             throw new UnprocessableEntityException("برند انتخاب‌شده وجود ندارد یا غیرفعال است.", "INVALID_BRAND");
+    }
+
+    /// <summary>
+    /// Batch 61 (S9): شناسهٔ یکتای سئو؛ در تصادم پسوند عددی اضافه می‌شود.
+    /// </summary>
+    private async Task<string> ResolveUniqueSlugAsync(
+        string baseSlug,
+        int? excludeProductId,
+        CancellationToken cancellationToken)
+    {
+        var slug = baseSlug;
+        var suffix = 2;
+
+        while (await _unitOfWork.Repository<Product>()
+                   .AnyAsync(p => p.Slug == slug && (excludeProductId == null || p.ProductId != excludeProductId),
+                       cancellationToken))
+        {
+            var suffixText = $"-{suffix++}";
+            var trimmed = baseSlug.Length + suffixText.Length > 120
+                ? baseSlug[..Math.Max(1, 120 - suffixText.Length)]
+                : baseSlug;
+            slug = trimmed.Trim('-') + suffixText;
+        }
+
+        return slug;
+    }
+
+    /// <summary>Batch 61: پروجکشن کامل بدون دخالت کش (برای پاسخ تازهٔ ساخت).</summary>
+    private async Task<ProductDto?> LoadProductDtoAsync(int id, CancellationToken cancellationToken)
+    {
+        var spec = new Spec<Product>().Where(p => p.ProductId == id && p.IsActive);
+        return await _unitOfWork.Repository<Product>()
+            .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
+    }
+
+    /// <summary>Batch 61: محصول فعال بر اساس شناسهٔ سئو؛ null اگر نباشد یا حذف‌شده باشد.</summary>
+    public async Task<ProductDto?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return null;
+
+        var normalized = slug.Trim();
+        var spec = new Spec<Product>().Where(p => p.Slug == normalized && p.IsActive);
+        return await _unitOfWork.Repository<Product>()
+            .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
     }
 
     #endregion

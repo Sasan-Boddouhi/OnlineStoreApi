@@ -21,7 +21,6 @@ public class ProductImagesControllerIntegrationTests : ControllerIntegrationTest
         var prod = new Product
         {
             Name = "P-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };

@@ -29,7 +29,6 @@ public class Phase15Batch48cImageHostTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "B48c-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };

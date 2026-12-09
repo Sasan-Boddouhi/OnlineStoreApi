@@ -369,7 +369,7 @@ public class Phase15Batch06CheckoutGuardTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B6-{Guid.NewGuid():N}",
-            Price = ItemPrice,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

@@ -40,7 +40,6 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "InvP-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };

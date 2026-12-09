@@ -10,7 +10,7 @@ public class FilterParserTests
     private static QueryParseContext<Product> CreateContext(HashSet<string>? allowed = null)
         => new()
         {
-            AllowedFields = allowed ?? new HashSet<string> { "Name", "Price", "CategoryId" },
+            AllowedFields = allowed ?? new HashSet<string> { "Name", "ReviewCount", "CategoryId" },
             CaseInsensitive = true
         };
 
@@ -26,7 +26,7 @@ public class FilterParserTests
     public void TryParse_ValidGt_ReturnsOk()
     {
         var parser = new FilterParser();
-        var result = parser.TryParse<Product>("Price gt 100", CreateContext());
+        var result = parser.TryParse<Product>("ReviewCount gt 100", CreateContext());
         result.Success.Should().BeTrue();
     }
 
@@ -35,10 +35,10 @@ public class FilterParserTests
     {
         var parser = new FilterParser();
         var context = CreateContext(new HashSet<string> { "Name" });
-        var result = parser.TryParse<Product>("Price eq 100", context);
+        var result = parser.TryParse<Product>("ReviewCount eq 100", context);
         result.Success.Should().BeFalse();
         // Batch 60: پیام‌ها فارسی شدند؛ نام فیلد و کد خطا همچنان ثابت‌اند.
-        result.Errors.Should().ContainSingle(e => e.Message.Contains("Price") && e.Code == "filter_parse_error");
+        result.Errors.Should().ContainSingle(e => e.Message.Contains("ReviewCount") && e.Code == "filter_parse_error");
     }
 
     [Fact]
@@ -77,15 +77,15 @@ public class FilterParserTests
 
     private static readonly Product[] Sample =
     {
-        P(1, "apple", 5m),
-        P(2, "apple", 50m),
-        P(3, "banana", 5m),
-        P(4, "banana", 50m),
-        P(5, "cherry", 500m),
+        P(1, "apple", 5),
+        P(2, "apple", 50),
+        P(3, "banana", 5),
+        P(4, "banana", 50),
+        P(5, "cherry", 500),
     };
 
-    private static Product P(int id, string name, decimal price)
-        => new() { ProductId = id, Name = name, Price = price, SubcategoryId = 1 };
+    private static Product P(int id, string name, int price)
+        => new() { ProductId = id, Name = name, ReviewCount = price, SubcategoryId = 1 };
 
     private static int[] Apply(string filter)
     {
@@ -102,7 +102,7 @@ public class FilterParserTests
     public void TryParse_TwoConditionsWithAnd_AppliesBoth()
     {
         // پیش از Batch 60 فقط شرط اول اعمال می‌شد و نتیجه {1, 2} بود.
-        Apply("Name eq 'apple' and Price gt 10").Should().Equal(2);
+        Apply("Name eq 'apple' and ReviewCount gt 10").Should().Equal(2);
     }
 
     [Fact]
@@ -115,28 +115,28 @@ public class FilterParserTests
     public void TryParse_AndBindsTighterThanOr()
     {
         // a or (b and c)
-        Apply("Name eq 'cherry' or Name eq 'banana' and Price lt 10").Should().Equal(3, 5);
+        Apply("Name eq 'cherry' or Name eq 'banana' and ReviewCount lt 10").Should().Equal(3, 5);
     }
 
     [Fact]
     public void TryParse_ParenthesesAndNot_AreApplied()
     {
-        Apply("(Name eq 'apple' or Name eq 'banana') and not Price gt 10").Should().Equal(1, 3);
+        Apply("(Name eq 'apple' or Name eq 'banana') and not ReviewCount gt 10").Should().Equal(1, 3);
     }
 
     [Fact]
     public void TryParse_KeywordsAreCaseInsensitive()
     {
-        Apply("Name EQ 'apple' AND Price GT 10").Should().Equal(2);
+        Apply("Name EQ 'apple' AND ReviewCount GT 10").Should().Equal(2);
     }
 
     [Theory]
     [InlineData("Name eq 'apple' garbage")]
-    [InlineData("Name eq 'apple' Price gt 10")]
+    [InlineData("Name eq 'apple' ReviewCount gt 10")]
     [InlineData("Name eq 'apple' and")]
     [InlineData("Name eq 'apple' or")]
     [InlineData("Name eq 'apple' )")]
-    [InlineData("Name eq 'apple', Price gt 1")]
+    [InlineData("Name eq 'apple', ReviewCount gt 1")]
     public void TryParse_TrailingOrDanglingTokens_Fail(string filter)
     {
         // پیش از Batch 60 هر چیزی پس از اولین مقایسه بی‌صدا نادیده گرفته می‌شد.
@@ -203,7 +203,7 @@ public class FilterParserTests
     [Fact]
     public void TryParse_FieldInDifferentCase_ResolvesToSameProperty()
     {
-        Apply("nAmE eq 'apple' and PRICE gt 10").Should().Equal(2);
+        Apply("nAmE eq 'apple' and REVIEWCOUNT gt 10").Should().Equal(2);
     }
 
     // ==================== Expression cache (F-24) ====================

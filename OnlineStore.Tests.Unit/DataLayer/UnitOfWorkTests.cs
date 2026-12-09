@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using DataLayer.Context;
 using DataLayer.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -41,7 +41,7 @@ public class UnitOfWorkTests : IDisposable
     [Fact]
     public async Task SaveChangesAsync_ShouldPersistChanges()
     {
-        var product = new Product { Name = "Saved", Price = 10, SubcategoryId = 1 };
+        var product = new Product { Name = "Saved", SubcategoryId = 1 };
         _context.Product.Add(product);
         var result = await _unitOfWork.SaveChangesAsync();
         Assert.Equal(1, result);

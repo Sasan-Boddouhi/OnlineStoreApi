@@ -11,14 +11,12 @@ namespace BusinessLogic.DTOs.Product
     {
         public int ProductId { get; set; }
         public string Name { get; set; } = string.Empty;
-        public decimal Price { get; set; }
         public int SubcategoryId { get; set; }
         public string Description { get; set; } = string.Empty;
 
-        public string? ImageUrl { get; set; }
-        public string? Barcode { get; set; }
+        // Batch 61: Price/Barcode/ImageUrl/ExpirationDate از محصول حذف شدند (قیمت روی Listing،
+        // بارکد روی واریانت، تصویر شاخص از گالری).
         public UnitOfMeasurement? Unit { get; set; }
-        public DateTime? ExpirationDate { get; set; }
         public bool? IsActive { get; set; }
         /// <summary>
         /// برند تازهٔ محصول. null یعنی «بدون تغییر» (مانند Unit/IsActive)، نه «حذف برند».

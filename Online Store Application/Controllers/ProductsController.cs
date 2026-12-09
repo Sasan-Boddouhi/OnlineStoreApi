@@ -103,6 +103,23 @@ public class ProductsController : ControllerBase
         return Ok(result);
     }
 
+    // ================= GET BY SLUG =================
+    /// <summary>Batch 61: دریافت محصول فعال بر اساس شناسهٔ یکتای سئو.</summary>
+    [HttpGet("by-slug/{slug}")]
+    [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ProductDetail)]
+    [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDto>> GetProductBySlug(string slug)
+    {
+        var product = await _productService.GetBySlugAsync(slug);
+
+        if (product is null)
+            return NotFound();
+
+        return Ok(product);
+    }
+
     // ================= GET BY ID =================
     /// <summary>دریافت مشخصات کامل یک محصول بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]

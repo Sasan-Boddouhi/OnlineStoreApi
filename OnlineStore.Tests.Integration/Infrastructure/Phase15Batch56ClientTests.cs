@@ -276,7 +276,7 @@ public class Phase15Batch56ClientTests : IClassFixture<BffTestFactory>, IAsyncLi
         var product = new Product
         {
             Name = $"B56-{Guid.NewGuid():N}",
-            Price = 100_000m,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

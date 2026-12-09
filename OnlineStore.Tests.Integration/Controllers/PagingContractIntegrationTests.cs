@@ -114,7 +114,6 @@ public class PagingContractIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "PageProduct-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = subcategoryId,
             Unit = UnitOfMeasurement.Piece
         };

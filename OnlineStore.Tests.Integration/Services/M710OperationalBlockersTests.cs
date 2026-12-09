@@ -104,9 +104,9 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"Test Phone-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
-            ImageUrl = "https://example.com/phone.jpg"
+            
         };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();

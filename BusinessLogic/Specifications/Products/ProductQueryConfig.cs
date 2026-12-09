@@ -11,11 +11,10 @@ public static class ProductQueryConfig
     public static readonly string[] AllowedFields =
     {
         "name",
-        "price",
+        "slug",
         "description",
         "subcategory.subcategoryname",
         "isactive",
-        "ExpirationDate",
         "brandid",
         "brand.name",
         "brand.slug"
@@ -28,7 +27,7 @@ public static class ProductQueryConfig
         {
             ProductId = p.ProductId,
             Name = p.Name,
-            Price = p.Price,
+            Slug = p.Slug,
             Description = p.Description,
             SubcategoryId = p.SubcategoryId,
             SubcategoryName = p.Subcategory != null ? p.Subcategory.SubcategoryName : string.Empty,
@@ -39,10 +38,43 @@ public static class ProductQueryConfig
             BrandId = p.BrandId,
             BrandName = p.Brand != null ? p.Brand.Name : null,
             IsActive = p.IsActive,
-            Barcode = p.Barcode,
             Unit = p.Unit,
-            ImageUrl = p.ImageUrl,
-            ExpirationDate = p.ExpirationDate,
+
+            // Batch 61: قیمت/موجودی/تعداد فروشنده/تصویر شاخص از پیشنهادها و گالری محاسبه می‌شوند.
+            // SQLite نه Min و نه ORDER BY روی decimal را پشتیبانی می‌کند؛ مرتب‌سازی روی double انجام
+            // و سپس به decimal برگردانده می‌شود (همان روش موجود برای قیمت پیشنهادها).
+            MinPrice = p.Variants
+                .Where(v => v.IsActive)
+                .SelectMany(v => v.Listings)
+                .Where(l => l.Status == SellerProductStatus.Active
+                            && l.Seller != null
+                            && l.Seller.Status == SellerStatus.Approved
+                            && l.Seller.IsActive)
+                .OrderBy(l => (double)l.Price)
+                .Select(l => (decimal?)(double)l.Price)
+                .FirstOrDefault(),
+            SellerCount = p.Variants
+                .Where(v => v.IsActive)
+                .SelectMany(v => v.Listings)
+                .Where(l => l.Status == SellerProductStatus.Active
+                            && l.Seller != null
+                            && l.Seller.Status == SellerStatus.Approved
+                            && l.Seller.IsActive)
+                .Select(l => l.SellerId)
+                .Distinct()
+                .Count(),
+            InStock = p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
+                l.Status == SellerProductStatus.Active
+                && l.Seller != null
+                && l.Seller.Status == SellerStatus.Approved
+                && l.Seller.IsActive
+                && l.Inventories.Any(inv => inv.IsActive && inv.Quantity > 0))),
+            PrimaryImageUrl = p.Images
+                .OrderByDescending(i => i.IsPrimary)
+                .ThenBy(i => i.SortOrder)
+                .ThenBy(i => i.ProductImageId)
+                .Select(i => i.Url)
+                .FirstOrDefault(),
             Images = p.Images
                 .OrderBy(i => i.SortOrder)
                 .ThenBy(i => i.ProductImageId)

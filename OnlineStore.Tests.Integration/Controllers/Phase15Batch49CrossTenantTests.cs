@@ -435,7 +435,6 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "B49-P-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };
@@ -481,7 +480,6 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "B49-P-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             BrandId = brandId
@@ -504,7 +502,6 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
     {
         ProductId = product.ProductId,
         Name = product.Name,
-        Price = product.Price,
         SubcategoryId = product.SubcategoryId,
         Description = "Batch 49",
         BrandId = brandId

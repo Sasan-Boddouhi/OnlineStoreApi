@@ -29,7 +29,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var dto = new CreateProductDto
         {
             Name = "محصول تست",
-            Price = 150000,
             SubcategoryId = 1 // Seed این ID را ایجاد می‌کند
         };
 
@@ -53,7 +52,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var dto = new CreateProductDto
         {
             Name = "محصول بدون احراز",
-            Price = 100,
             SubcategoryId = 1
         };
 
@@ -71,7 +69,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var dto = new CreateProductDto
         {
             Name = "Invalid Sub",
-            Price = 10,
             SubcategoryId = 9999
         };
 
@@ -89,7 +86,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var dto = new CreateProductDto
         {
             Name = "",
-            Price = 10,
             SubcategoryId = 1
         };
 
@@ -113,7 +109,7 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
             await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
             {
                 Name = $"List Product {i}",
-                Price = i * 10,
+                
                 SubcategoryId = 1
             }, TestJson.Options);
         }
@@ -150,7 +146,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var createdResponse = await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
         {
             Name = "Single Product",
-            Price = 20,
             SubcategoryId = 1
         }, TestJson.Options);
         var created = await createdResponse.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
@@ -183,7 +178,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var createdResponse = await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
         {
             Name = "Before Update",
-            Price = 50,
             SubcategoryId = 1
         }, TestJson.Options);
         var created = await createdResponse.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
@@ -192,7 +186,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         {
             ProductId = created!.ProductId,
             Name = "After Update",
-            Price = 75,
             SubcategoryId = 1
         };
 
@@ -200,7 +193,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var updated = await response.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
         updated!.Name.Should().Be("After Update");
-        updated.Price.Should().Be(75);
     }
 
     [Fact]
@@ -214,7 +206,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         {
             ProductId = 5,
             Name = "x",
-            Price = 1,
             SubcategoryId = 1
         };
 
@@ -229,7 +220,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         {
             ProductId = 1,
             Name = "x",
-            Price = 1,
             SubcategoryId = 1
         };
         var response = await Client.PutAsJsonAsync("/api/v1/products/1", updateDto, TestJson.Options);
@@ -249,7 +239,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var createdResponse = await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
         {
             Name = "To Delete",
-            Price = 1,
             SubcategoryId = 1
         }, TestJson.Options);
         var created = await createdResponse.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
@@ -295,7 +284,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var prodRes = await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
         {
             Name = "P-" + Guid.NewGuid().ToString("N"),
-            Price = 1000,
             SubcategoryId = 1
         }, TestJson.Options);
         var product = await prodRes.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
@@ -333,7 +321,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var prodRes = await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
         {
             Name = "P-" + Guid.NewGuid().ToString("N"),
-            Price = 1000,
             SubcategoryId = 1
         }, TestJson.Options);
         var product = await prodRes.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);
@@ -365,7 +352,6 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
         var prodRes = await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
         {
             Name = "P-" + Guid.NewGuid().ToString("N"),
-            Price = 1000,
             SubcategoryId = 1
         }, TestJson.Options);
         var product = await prodRes.Content.ReadFromJsonAsync<ProductDto>(TestJson.Options);

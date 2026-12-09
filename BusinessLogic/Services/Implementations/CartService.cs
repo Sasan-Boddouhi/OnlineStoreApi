@@ -154,10 +154,19 @@ namespace BusinessLogic.Services.Implementations
             if (productIds.Count == 0)
                 return new Dictionary<int, (string Name, string? ImageUrl)>();
 
-            var spec = new Spec<Product>().Where(p => productIds.Contains(p.ProductId));
+            var spec = new Spec<Product>()
+                .Where(p => productIds.Contains(p.ProductId))
+                .Include(p => p.Images);
             var products = await _unitOfWork.Repository<Product>().ListAsync(spec, cancellationToken);
 
-            return products.ToDictionary(p => p.ProductId, p => (p.Name, p.ImageUrl));
+            return products.ToDictionary(
+                p => p.ProductId,
+                p => (p.Name, (string?)p.Images
+                    .OrderByDescending(i => i.IsPrimary)
+                    .ThenBy(i => i.SortOrder)
+                    .ThenBy(i => i.ProductImageId)
+                    .Select(i => i.Url)
+                    .FirstOrDefault()));
         }
 
         private async Task<Dictionary<int, string>> LoadProductNamesAsync(

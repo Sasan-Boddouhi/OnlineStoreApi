@@ -15,7 +15,7 @@ public class QueryCacheKeyTests
 
     private static QueryParseContext<Product> CreateContext() => new()
     {
-        AllowedFields = new HashSet<string> { "Name", "Price" },
+        AllowedFields = new HashSet<string> { "Name", "ReviewCount" },
         CaseInsensitive = true
     };
 
@@ -41,8 +41,8 @@ public class QueryCacheKeyTests
     [Fact]
     public void ToCacheKey_SameQueryParsedTwice_IsStable()
     {
-        var key1 = Parse("Name contains 'phone'", "-Price").ToCacheKey("products");
-        var key2 = Parse("Name contains 'phone'", "-Price").ToCacheKey("products");
+        var key1 = Parse("Name contains 'phone'", "-ReviewCount").ToCacheKey("products");
+        var key2 = Parse("Name contains 'phone'", "-ReviewCount").ToCacheKey("products");
 
         key1.Should().Be(key2);
     }
@@ -61,16 +61,16 @@ public class QueryCacheKeyTests
     {
         // پیش از F-23 مرتب‌سازی فقط با نام نوعش در کلید می‌آمد و این دو کلید یکسان بودند.
         var byName = Parse(null, "Name").ToCacheKey("products");
-        var byPrice = Parse(null, "Price").ToCacheKey("products");
+        var byReviewCount = Parse(null, "ReviewCount").ToCacheKey("products");
 
-        byName.Should().NotBe(byPrice);
+        byName.Should().NotBe(byReviewCount);
     }
 
     [Fact]
     public void ToCacheKey_DifferentSortDirections_DiffersKey()
     {
-        var asc = Parse(null, "Price").ToCacheKey("products");
-        var desc = Parse(null, "-Price").ToCacheKey("products");
+        var asc = Parse(null, "ReviewCount").ToCacheKey("products");
+        var desc = Parse(null, "-ReviewCount").ToCacheKey("products");
 
         asc.Should().NotBe(desc);
     }

@@ -150,7 +150,7 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B57-{Guid.NewGuid():N}",
-            Price = 100_000m,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

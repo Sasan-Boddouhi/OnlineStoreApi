@@ -27,6 +27,9 @@ public interface IProductService
         CancellationToken cancellationToken = default);
 
     Task<ProductDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>Batch 61: محصول فعال بر اساس شناسهٔ یکتای سئو.</summary>
+    Task<ProductDto?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default);
     Task<ProductDto> CreateAsync(CreateProductDto dto, CancellationToken cancellationToken = default);
     Task<ProductDto?> UpdateAsync(UpdateProductDto dto, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);

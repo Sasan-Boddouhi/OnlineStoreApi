@@ -526,7 +526,7 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B5-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

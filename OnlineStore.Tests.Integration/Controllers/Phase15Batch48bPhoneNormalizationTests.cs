@@ -286,7 +286,7 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
         var product = new Product
         {
             Name = $"B48b-{Guid.NewGuid():N}",
-            Price = ItemPrice,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

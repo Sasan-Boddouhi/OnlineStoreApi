@@ -54,7 +54,6 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "P-" + Guid.NewGuid().ToString("N"),
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };

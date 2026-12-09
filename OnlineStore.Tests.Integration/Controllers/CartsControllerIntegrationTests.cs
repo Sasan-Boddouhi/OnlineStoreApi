@@ -48,7 +48,6 @@ public class CartsControllerIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "CartP-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };

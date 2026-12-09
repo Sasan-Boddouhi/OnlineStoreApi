@@ -98,11 +98,21 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"Test Phone-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
-            ImageUrl = "https://example.com/phone.jpg"
+            
         };
         DbContext.Product.Add(product);
+        await DbContext.SaveChangesAsync();
+
+        // Batch 61: تصویر شاخص از گالری می‌آید.
+        DbContext.ProductImage.Add(new ProductImage
+        {
+            ProductId = product.ProductId,
+            Url = "https://example.com/phone.jpg",
+            SortOrder = 0,
+            IsPrimary = true
+        });
         await DbContext.SaveChangesAsync();
 
         var variant = new ProductVariant

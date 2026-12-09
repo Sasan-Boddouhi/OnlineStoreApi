@@ -80,6 +80,7 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/payments/refunds"] = AdminOnly,
         ["GET api/v{version:apiVersion}/payments/review"] = AdminOnly,
         ["GET api/v{version:apiVersion}/Products"] = Anonymous,
+        ["GET api/v{version:apiVersion}/Products/by-slug/{slug}"] = Anonymous,
         ["GET api/v{version:apiVersion}/Products/{id:int}"] = Anonymous,
         ["GET api/v{version:apiVersion}/Products/{id:int}/attributes"] = Anonymous,
         ["GET api/v{version:apiVersion}/Products/{id:int}/variants"] = Anonymous,

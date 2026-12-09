@@ -463,7 +463,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P8-{Guid.NewGuid():N}", Price = price, SubcategoryId = 1
+            Name = $"P8-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();

@@ -220,7 +220,7 @@ public class Phase10InventoryTests : BaseIntegrationTest
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
             Name = $"P10-{Guid.NewGuid():N}",
-            Price = 100m,
+            
             SubcategoryId = 1
         });
 

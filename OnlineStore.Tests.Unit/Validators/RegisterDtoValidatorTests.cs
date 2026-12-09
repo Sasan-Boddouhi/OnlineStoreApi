@@ -95,16 +95,8 @@ public class CreateProductDtoValidatorTests
     [Fact]
     public void ValidProduct_Passes()
     {
-        var dto = new CreateProductDto { Name = "Laptop", Price = 1000, SubcategoryId = 1 };
+        var dto = new CreateProductDto { Name = "Laptop", SubcategoryId = 1 };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveAnyValidationErrors();
-    }
-
-    [Fact]
-    public void PriceZero_Fails()
-    {
-        var dto = new CreateProductDto { Name = "Laptop", Price = 0, SubcategoryId = 1 };
-        var result = _validator.TestValidate(dto);
-        result.ShouldHaveValidationErrorFor(x => x.Price);
     }
 }

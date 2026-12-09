@@ -70,7 +70,6 @@ public class ProductServiceTests
         {
             ProductId = id,
             Name = name,
-            Price = price,
             SubcategoryId = subcategoryId,
             IsActive = isActive
         };
@@ -82,7 +81,7 @@ public class ProductServiceTests
         {
             ProductId = id,
             Name = name,
-            Price = price,
+            Slug = $"test-{id}",
             SubcategoryId = subcategoryId,
             SubcategoryName = subcategoryName,
             CategoryId = categoryId,
@@ -93,7 +92,7 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_ValidDto_CreatesProduct()
     {
-        var dto = new CreateProductDto { Name = "New", Price = 50, SubcategoryId = 1 };
+        var dto = new CreateProductDto { Name = "New", SubcategoryId = 1 };
         var product = CreateProduct(10, name: "New", price: 50);
         var productDto = CreateProductDto(10, name: "New", price: 50);
 
@@ -124,31 +123,15 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_EmptyName_ThrowsBusinessException()
     {
-        var dto = new CreateProductDto { Name = "   ", Price = 10, SubcategoryId = 1 };
+        var dto = new CreateProductDto { Name = "   ", SubcategoryId = 1 };
         Func<Task> act = () => _productService.CreateAsync(dto);
         await act.Should().ThrowAsync<BusinessException>().WithMessage("*نام محصول*");
     }
 
     [Fact]
-    public async Task CreateAsync_ZeroPrice_ThrowsBusinessException()
-    {
-        var dto = new CreateProductDto { Name = "Test", Price = 0, SubcategoryId = 1 };
-        Func<Task> act = () => _productService.CreateAsync(dto);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("*قیمت*");
-    }
-
-    [Fact]
-    public async Task CreateAsync_NegativePrice_ThrowsBusinessException()
-    {
-        var dto = new CreateProductDto { Name = "Test", Price = -5, SubcategoryId = 1 };
-        Func<Task> act = () => _productService.CreateAsync(dto);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("*قیمت*");
-    }
-
-    [Fact]
     public async Task CreateAsync_InvalidSubcategory_ThrowsBusinessException()
     {
-        var dto = new CreateProductDto { Name = "Test", Price = 10, SubcategoryId = 999 };
+        var dto = new CreateProductDto { Name = "Test", SubcategoryId = 999 };
         _subcategoryRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<ProductSubcategory, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
         Func<Task> act = () => _productService.CreateAsync(dto);
         await act.Should().ThrowAsync<NotFoundException>().WithMessage("*زیردسته*");
@@ -157,7 +140,7 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_DuplicateName_ThrowsBusinessException()
     {
-        var dto = new CreateProductDto { Name = "Duplicate", Price = 100, SubcategoryId = 1 };
+        var dto = new CreateProductDto { Name = "Duplicate", SubcategoryId = 1 };
         _subcategoryRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<ProductSubcategory, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         _productRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<Product, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Func<Task> act = () => _productService.CreateAsync(dto);
@@ -167,7 +150,7 @@ public class ProductServiceTests
     [Fact]
     public async Task CreateAsync_SaveFails_ThrowsBusinessException()
     {
-        var dto = new CreateProductDto { Name = "Good", Price = 10, SubcategoryId = 1 };
+        var dto = new CreateProductDto { Name = "Good", SubcategoryId = 1 };
         var product = CreateProduct(name: "Good");
         _subcategoryRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<ProductSubcategory, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         _productRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<Product, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
@@ -185,7 +168,7 @@ public class ProductServiceTests
     {
         var productId = 5;
         var existing = CreateProduct(productId, name: "Old", price: 30);
-        var updateDto = new UpdateProductDto { ProductId = productId, Name = "New", Price = 50, SubcategoryId = 1 };
+        var updateDto = new UpdateProductDto { ProductId = productId, Name = "New", SubcategoryId = 1 };
         var updatedDto = CreateProductDto(productId, name: "New", price: 50);
 
         _productRepoMock.Setup(r => r.GetByIdAsync(productId, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
@@ -219,7 +202,7 @@ public class ProductServiceTests
     public async Task UpdateAsync_DuplicateName_ThrowsBusinessException()
     {
         var existing = CreateProduct(1, name: "Old");
-        var updateDto = new UpdateProductDto { ProductId = 1, Name = "ExistingName", Price = 10, SubcategoryId = 1 };
+        var updateDto = new UpdateProductDto { ProductId = 1, Name = "ExistingName", SubcategoryId = 1 };
         _productRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(existing);
         _productRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<Product, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Func<Task> act = () => _productService.UpdateAsync(updateDto);

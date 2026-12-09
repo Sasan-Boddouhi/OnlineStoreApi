@@ -138,7 +138,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
     }
 
     private static Product NewProduct(string name, decimal price = 50)
-        => new() { Name = name, Price = price, SubcategoryId = 1 };
+        => new() { Name = name, SubcategoryId = 1 };
 
     [Fact]
     public async Task CreateEmptyOrderAsync_ValidCustomer_CreatesOrder()

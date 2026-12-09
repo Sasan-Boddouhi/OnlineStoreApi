@@ -66,7 +66,7 @@ public class Phase15Batch45bWholeRialValidationTests : ControllerIntegrationTest
     private async Task<int> CreateVariantAsync()
     {
         var db = GetService<AppDbContext>();
-        var product = new Product { Name = "B45b-" + Guid.NewGuid().ToString("N"), Price = 100, SubcategoryId = 1, Unit = UnitOfMeasurement.Kilogram };
+        var product = new Product { Name = "B45b-" + Guid.NewGuid().ToString("N"), SubcategoryId = 1, Unit = UnitOfMeasurement.Kilogram };
         db.Product.Add(product);
         await db.SaveChangesAsync();
 

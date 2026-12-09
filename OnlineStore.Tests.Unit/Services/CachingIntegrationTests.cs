@@ -33,6 +33,7 @@ public class CachingIntegrationTests
         {
             ProductId = 42,
             Name = "Cached Product",
+            Slug = "cached-product",
             SubcategoryId = 1,
             SubcategoryName = "Sub1",
             CategoryId = 2,
@@ -143,6 +144,7 @@ public class CachingIntegrationTests
                 {
                     ProductId = 1,
                     Name = "Cached P1",
+                    Slug = "cached-p1",
                     SubcategoryId = 1,
                     SubcategoryName = "Sub1",
                     CategoryId = 1,

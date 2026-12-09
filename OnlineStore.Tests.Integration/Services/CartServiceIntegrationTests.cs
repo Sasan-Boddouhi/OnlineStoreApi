@@ -68,7 +68,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync(string name, decimal price)
     {
-        var product = new Product { Name = name, Price = price, SubcategoryId = 1 };
+        var product = new Product { Name = name, SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;

@@ -447,7 +447,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B45c-{unit}-{Guid.NewGuid():N}",
-            Price = Price,
+            
             SubcategoryId = 1,
             Unit = unit,
             IsActive = true

@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Options;
@@ -13,8 +13,8 @@ using OnlineStore.Tests.Integration.Infrastructure;
 namespace OnlineStore.Tests.Integration.Services;
 
 /// <summary>
-/// Phase 5 — گالری تصاویر محصول.
-/// ذخیره‌سازی با Fake جایگزین می‌شود تا تست به دیسک وابسته نباشد.
+/// Phase 5 � ????? ?????? ?????.
+/// ?????????? ?? Fake ??????? ?????? ?? ??? ?? ???? ?????? ?????.
 /// </summary>
 public class ProductImageServiceIntegrationTests : BaseIntegrationTest
 {
@@ -34,7 +34,7 @@ public class ProductImageServiceIntegrationTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync()
     {
-        var product = new Product { Name = $"Img-{Guid.NewGuid():N}", Price = 10, SubcategoryId = 1 };
+        var product = new Product { Name = $"Img-{Guid.NewGuid():N}", SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -104,7 +104,7 @@ public class ProductImageServiceIntegrationTests : BaseIntegrationTest
         images[0].ProductImageId.Should().Be(second.ProductImageId);
         images[0].IsPrimary.Should().BeTrue();
 
-        // Batch 48c: آدرس خارجی هرگز به StorageService (حذف فایل محلی) نمی‌رسد.
+        // Batch 48c: ???? ????? ???? ?? StorageService (??? ???? ????) ???????.
         _storage.Deleted.Should().BeEmpty();
     }
 

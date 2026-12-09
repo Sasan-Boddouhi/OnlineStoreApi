@@ -275,7 +275,7 @@ public class Phase9RefundTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9R-{Guid.NewGuid():N}", Price = price, SubcategoryId = 1
+            Name = $"P9R-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();

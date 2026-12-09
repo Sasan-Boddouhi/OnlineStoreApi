@@ -272,7 +272,7 @@ public class Phase15Batch51LedgerTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B51-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

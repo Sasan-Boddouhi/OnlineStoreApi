@@ -164,21 +164,21 @@ public class Phase15Batch48ValidatorTests
     [Fact]
     public void Product_NameMatchesColumn100()
     {
-        var ok = new CreateProductDto { Name = Len(100), Price = 1, SubcategoryId = 1 };
-        var bad = new CreateProductDto { Name = Len(101), Price = 1, SubcategoryId = 1 };
+        var ok = new CreateProductDto { Name = Len(100), SubcategoryId = 1 };
+        var bad = new CreateProductDto { Name = Len(101), SubcategoryId = 1 };
         new CreateProductDtoValidator().Validate(ok).IsValid.Should().BeTrue();
         new CreateProductDtoValidator().Validate(bad).IsValid.Should().BeFalse();
-        new UpdateProductDtoValidator().Validate(new UpdateProductDto { ProductId = 1, Name = Len(100), Price = 1, SubcategoryId = 1 }).IsValid.Should().BeTrue();
-        new UpdateProductDtoValidator().Validate(new UpdateProductDto { ProductId = 1, Name = Len(101), Price = 1, SubcategoryId = 1 }).IsValid.Should().BeFalse();
+        new UpdateProductDtoValidator().Validate(new UpdateProductDto { ProductId = 1, Name = Len(100), SubcategoryId = 1 }).IsValid.Should().BeTrue();
+        new UpdateProductDtoValidator().Validate(new UpdateProductDto { ProductId = 1, Name = Len(101), SubcategoryId = 1 }).IsValid.Should().BeFalse();
     }
 
     [Fact]
     public void Product_DescriptionAndBarcodeMatchColumns()
     {
-        var ok = new CreateProductDto { Name = "n", Price = 1, SubcategoryId = 1, Description = Len(250), Barcode = Len(20) };
+        var ok = new CreateProductDto { Name = "n", SubcategoryId = 1, Description = Len(250), Barcode = Len(20) };
         new CreateProductDtoValidator().Validate(ok).IsValid.Should().BeTrue();
-        var d = new CreateProductDto { Name = "n", Price = 1, SubcategoryId = 1, Description = Len(251) };
-        var b = new CreateProductDto { Name = "n", Price = 1, SubcategoryId = 1, Barcode = Len(21) };
+        var d = new CreateProductDto { Name = "n", SubcategoryId = 1, Description = Len(251) };
+        var b = new CreateProductDto { Name = "n", SubcategoryId = 1, Barcode = Len(21) };
         new CreateProductDtoValidator().Validate(d).IsValid.Should().BeFalse();
         new CreateProductDtoValidator().Validate(b).IsValid.Should().BeFalse();
     }

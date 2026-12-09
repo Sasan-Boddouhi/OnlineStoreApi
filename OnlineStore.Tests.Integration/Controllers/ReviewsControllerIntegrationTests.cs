@@ -55,7 +55,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var customer = new Customer { UserId = user.UserId };
         db.Customer.Add(customer);
 
-        var product = new Product { Name = "P-" + Guid.NewGuid().ToString("N"), Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = "P-" + Guid.NewGuid().ToString("N"), SubcategoryId = 1 };
         db.Product.Add(product);
         await db.SaveChangesAsync();
 

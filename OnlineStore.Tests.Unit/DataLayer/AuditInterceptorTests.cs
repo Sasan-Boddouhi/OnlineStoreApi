@@ -33,7 +33,7 @@ public class AuditInterceptorTests
     [Fact]
     public void SavingChanges_OnAddedEntity_SetsAuditFields()
     {
-        var product = new Product { Name = "Test", Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = "Test", SubcategoryId = 1 };
         _context.Product.Add(product);
         _context.SaveChanges();
 
@@ -46,7 +46,7 @@ public class AuditInterceptorTests
     [Fact]
     public void SavingChanges_OnModifiedEntity_UpdatesModificationFields()
     {
-        var product = new Product { Name = "Original", Price = 50, SubcategoryId = 1 };
+        var product = new Product { Name = "Original", SubcategoryId = 1 };
         _context.Product.Add(product);
         _context.SaveChanges();
 
@@ -63,7 +63,7 @@ public class AuditInterceptorTests
     [Fact]
     public void SavingChanges_OnModifiedEntity_PreservesCreatedOnAndCreatedByIdEvenIfOverwritten()
     {
-        var product = new Product { Name = "Original", Price = 50, SubcategoryId = 1 };
+        var product = new Product { Name = "Original", SubcategoryId = 1 };
         _context.Product.Add(product);
         _context.SaveChanges();
 
@@ -91,7 +91,7 @@ public class AuditInterceptorTests
             .Options;
         var context = new AppDbContext(options, new[] { interceptor });
 
-        var product = new Product { Name = "NoUser", Price = 10, SubcategoryId = 1 };
+        var product = new Product { Name = "NoUser", SubcategoryId = 1 };
         context.Product.Add(product);
         context.SaveChanges();
 

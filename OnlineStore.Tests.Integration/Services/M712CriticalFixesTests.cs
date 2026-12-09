@@ -92,7 +92,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"P-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

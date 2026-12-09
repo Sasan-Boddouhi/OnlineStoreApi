@@ -42,3 +42,12 @@ Error codes (registered in `openapi/error-codes.json`):
 | `RATE_LIMIT_EXCEEDED` | 429 (`Retry-After`) | send limits: one code per phone per 120 s, 5 per hour, 10 per day; per-IP limits on send and verify |
 
 `USER_PHONE_EXISTS` (409) is only returned after a successful verification, so only the phone's owner learns that an account exists.
+
+## Products (Batch 61)
+
+Product bodies no longer carry `price`, `barcode`, `imageUrl` or `expirationDate` (breaking):
+
+- `price`/stock belong to seller listings; `ProductDto` exposes `minPrice` (lowest active, approved-seller listing price, `null` when none), `inStock`, `sellerCount` and `primaryImageUrl` (the gallery image with `IsPrimary`, otherwise the lowest `sortOrder`).
+- `barcode` lives on `ProductVariant`; the create body still accepts `barcode` and stores it on the default variant.
+- `GET products/by-slug/{slug}` returns the same `ProductDto` for an active product (404 otherwise). `slug` is generated from the name, unique, and regenerated when the name changes.
+- The mini-language no longer accepts `price` or `ExpirationDate` as filter fields (`400 INVALID_QUERY`); price filtering is not part of the mini-language.

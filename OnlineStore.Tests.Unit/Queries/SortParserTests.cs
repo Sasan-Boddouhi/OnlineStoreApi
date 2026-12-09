@@ -7,12 +7,12 @@ namespace OnlineStore.Tests.Unit.Queries;
 public class SortParserTests
 {
     // یک متد کمکی برای ساخت Product با پر کردن تمام فیلدهای required
-    private static Product CreateProduct(int id, string name, decimal price) =>
+    private static Product CreateProduct(int id, string name, int reviewCount) =>
         new()
         {
             ProductId = id,
             Name = name,
-            Price = price,
+            ReviewCount = reviewCount,
             SubcategoryId = 1
         };
 
@@ -21,7 +21,7 @@ public class SortParserTests
     {
         var context = new QueryParseContext<Product>
         {
-            AllowedFields = new HashSet<string> { "Name", "Price" },
+            AllowedFields = new HashSet<string> { "Name", "ReviewCount" },
             CaseInsensitive = true
         };
         var result = SortParser.TryParse<Product>("Name asc", context);
@@ -34,10 +34,10 @@ public class SortParserTests
     {
         var context = new QueryParseContext<Product>
         {
-            AllowedFields = new HashSet<string> { "Name", "Price" },
+            AllowedFields = new HashSet<string> { "Name", "ReviewCount" },
             CaseInsensitive = true
         };
-        var result = SortParser.TryParse<Product>("-Price", context);
+        var result = SortParser.TryParse<Product>("-ReviewCount", context);
         result.Success.Should().BeTrue();
     }
 
@@ -46,7 +46,7 @@ public class SortParserTests
     {
         var context = new QueryParseContext<Product>
         {
-            AllowedFields = new HashSet<string> { "Name", "Price" },
+            AllowedFields = new HashSet<string> { "Name", "ReviewCount" },
             CaseInsensitive = true
         };
         var result = SortParser.TryParse<Product>("Name desc", context);
@@ -58,10 +58,10 @@ public class SortParserTests
     {
         var context = new QueryParseContext<Product>
         {
-            AllowedFields = new HashSet<string> { "Name", "Price" },
+            AllowedFields = new HashSet<string> { "Name", "ReviewCount" },
             CaseInsensitive = true
         };
-        var result = SortParser.TryParse<Product>("Name asc, Price desc", context);
+        var result = SortParser.TryParse<Product>("Name asc, ReviewCount desc", context);
         result.Success.Should().BeTrue();
         result.Value.Should().HaveCount(2);
     }
@@ -74,7 +74,7 @@ public class SortParserTests
             AllowedFields = new HashSet<string> { "Name" },
             CaseInsensitive = true
         };
-        var result = SortParser.TryParse<Product>("Price asc", context);
+        var result = SortParser.TryParse<Product>("ReviewCount asc", context);
         result.Success.Should().BeFalse();
         result.Errors.Should().ContainSingle(e => e.Message.Contains("not allowed"));
     }

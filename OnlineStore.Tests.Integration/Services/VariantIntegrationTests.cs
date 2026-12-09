@@ -35,7 +35,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync(string name = "Galaxy S23")
     {
-        var product = new Product { Name = $"{name}-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = $"{name}-{Guid.NewGuid():N}", SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -240,7 +240,6 @@ public class VariantIntegrationTests : BaseIntegrationTest
         {
             ProductId = 1,
             Name = "P",
-            Price = 10,
             SubcategoryId = 1,
             IsActive = true,
             Variants = new List<ProductVariant>

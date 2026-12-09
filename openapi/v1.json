@@ -13819,6 +13819,161 @@
         }
       }
     },
+    "/api/v1/products/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Batch 61: دریافت محصول فعال بر اساس شناسهٔ یکتای سئو.",
+        "operationId": "Products_GetProductBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}": {
       "get": {
         "tags": [
@@ -31653,7 +31808,6 @@
       "CreateProductDto": {
         "required": [
           "name",
-          "price",
           "subcategoryId",
           "unit"
         ],
@@ -31663,11 +31817,6 @@
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
-          },
-          "price": {
-            "minimum": 0.01,
-            "type": "number",
-            "format": "double"
           },
           "unit": {
             "$ref": "#/components/schemas/UnitOfMeasurement"
@@ -31679,20 +31828,12 @@
           "barcode": {
             "maxLength": 20,
             "type": "string",
+            "description": "Batch 61: بارکد به واریانت پیش‌فرض منتقل می‌شود.",
             "nullable": true
           },
           "description": {
             "maxLength": 250,
             "type": "string",
-            "nullable": true
-          },
-          "imageUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "expirationDate": {
-            "type": "string",
-            "format": "date-time",
             "nullable": true
           },
           "brandId": {
@@ -33160,11 +33301,13 @@
           "categoryId",
           "categoryName",
           "images",
+          "inStock",
           "isActive",
           "name",
-          "price",
           "productId",
           "reviewCount",
+          "sellerCount",
+          "slug",
           "subcategoryId",
           "subcategoryName",
           "unit",
@@ -33179,9 +33322,9 @@
           "name": {
             "type": "string"
           },
-          "price": {
-            "type": "number",
-            "format": "double"
+          "slug": {
+            "type": "string",
+            "description": "Batch 61: شناسهٔ یکتای سئو؛ مسیر `GET products/by-slug/{slug}`."
           },
           "description": {
             "type": "string",
@@ -33204,19 +33347,6 @@
           "categoryName": {
             "type": "string"
           },
-          "barcode": {
-            "type": "string",
-            "nullable": true
-          },
-          "imageUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "expirationDate": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
           "unit": {
             "$ref": "#/components/schemas/UnitOfMeasurement"
           },
@@ -33227,6 +33357,26 @@
           },
           "brandName": {
             "type": "string",
+            "nullable": true
+          },
+          "minPrice": {
+            "type": "number",
+            "description": "Batch 61: کمترین قیمت پیشنهادهای فعال و قابل نمایش؛ null اگر پیشنهادی نباشد.",
+            "format": "double",
+            "nullable": true
+          },
+          "inStock": {
+            "type": "boolean",
+            "description": "Batch 61: دست‌کم یک پیشنهاد قابل خرید با موجودی فعال بیشتر از صفر دارد."
+          },
+          "sellerCount": {
+            "type": "integer",
+            "description": "Batch 61: تعداد فروشندگان متمایز با پیشنهاد فعال و قابل نمایش.",
+            "format": "int32"
+          },
+          "primaryImageUrl": {
+            "type": "string",
+            "description": "Batch 61: تصویر شاخص گالری (IsPrimary، وگرنه اولین تصویر بر اساس SortOrder).",
             "nullable": true
           },
           "images": {
@@ -35192,7 +35342,6 @@
           "clearBrand",
           "description",
           "name",
-          "price",
           "productId",
           "subcategoryId",
           "unit"
@@ -35206,10 +35355,6 @@
           "name": {
             "type": "string"
           },
-          "price": {
-            "type": "number",
-            "format": "double"
-          },
           "subcategoryId": {
             "type": "integer",
             "format": "int32"
@@ -35217,21 +35362,8 @@
           "description": {
             "type": "string"
           },
-          "imageUrl": {
-            "type": "string",
-            "nullable": true
-          },
-          "barcode": {
-            "type": "string",
-            "nullable": true
-          },
           "unit": {
             "$ref": "#/components/schemas/UnitOfMeasurement"
-          },
-          "expirationDate": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
           },
           "isActive": {
             "type": "boolean",

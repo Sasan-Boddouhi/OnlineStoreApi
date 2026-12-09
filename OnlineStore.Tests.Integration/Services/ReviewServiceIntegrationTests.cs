@@ -64,7 +64,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync()
     {
-        var product = new Product { Name = $"Rev-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = $"Rev-{Guid.NewGuid():N}", SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -135,7 +135,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var (buyer, customer) = await CreateCustomerAsync();
         var (sellerUser, _) = await CreateCustomerAsync();
         var product = await CreateProductAsync();
-        var (seller, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, product.Price);
+        var (seller, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, 100m);
 
         SetCurrentUser(buyer.UserId);
 
@@ -188,7 +188,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var (buyer, customer) = await CreateCustomerAsync();
         var (sellerUser, _) = await CreateCustomerAsync();
         var product = await CreateProductAsync();
-        var (_, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, product.Price);
+        var (_, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, 100m);
 
         SetCurrentUser(buyer.UserId);
 
@@ -274,7 +274,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var (stranger, _) = await CreateCustomerAsync();
         var (sellerUser, _) = await CreateCustomerAsync();
         var product = await CreateProductAsync();
-        var (seller, _) = await CreateListingAsync(sellerUser.UserId, product.ProductId, product.Price);
+        var (seller, _) = await CreateListingAsync(sellerUser.UserId, product.ProductId, 100m);
 
         var act = () => ReviewService.AddSellerReviewAsync(
             stranger.UserId, seller.SellerId, new CreateSellerReviewDto { Rating = 1 });

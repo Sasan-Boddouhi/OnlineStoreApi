@@ -121,48 +121,19 @@ public class Phase9HardeningTests : BaseIntegrationTest
         page.TotalCount.Should().Be(1);
     }
 
-    // ==================== R40 — AuditLog ====================
-
-    [Fact]
-    public async Task ProductPriceChange_WritesAuditLog()
-    {
-        var (_, _) = await CreateCustomerAsync();
-        var product = await ProductService.CreateAsync(new CreateProductDto
-        {
-            Name = $"P9-PRICE-{Guid.NewGuid():N}", Price = 100m, SubcategoryId = 1
-        });
-
-        await ProductService.UpdateAsync(new UpdateProductDto
-        {
-            ProductId = product.ProductId,
-            Name = product.Name,
-            Price = 250m,
-            SubcategoryId = 1
-        });
-
-        var log = await DbContext.AuditLog.AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Action == "Product.PriceChanged"
-                                   && a.EntityId == product.ProductId.ToString());
-
-        log.Should().NotBeNull();
-        log!.EntityName.Should().Be(nameof(Product));
-        log.Details.Should().Contain("from=100").And.Contain("to=250");
-    }
-
-    [Fact]
+    // ==================== R40 — AuditLog ====================[Fact]
     public async Task ProductUpdate_WithoutPriceChange_WritesNoAudit()
     {
         // بدون این تست، «همیشه حسابرسی کن» می‌توانست لاگ را پر کند از نویز.
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-NOPRICE-{Guid.NewGuid():N}", Price = 100m, SubcategoryId = 1
+            Name = $"P9-NOPRICE-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         await ProductService.UpdateAsync(new UpdateProductDto
         {
             ProductId = product.ProductId,
             Name = product.Name,
-            Price = 100m,
             SubcategoryId = 1
         });
 
@@ -178,7 +149,7 @@ public class Phase9HardeningTests : BaseIntegrationTest
     {
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-DEL-{Guid.NewGuid():N}", Price = 50m, SubcategoryId = 1
+            Name = $"P9-DEL-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         (await ProductService.DeleteAsync(product.ProductId)).Should().BeTrue();
@@ -494,7 +465,7 @@ public class Phase9HardeningTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-{Guid.NewGuid():N}", Price = price, SubcategoryId = 1
+            Name = $"P9-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();

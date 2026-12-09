@@ -47,7 +47,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
             Name = $"AutoVariant-{Guid.NewGuid():N}",
-            Price = 100,
+            
             SubcategoryId = 1
         });
 
@@ -67,7 +67,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"Sellable-{Guid.NewGuid():N}", Price = 50, SubcategoryId = 1
+            Name = $"Sellable-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
@@ -115,7 +115,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"Cart-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1
+            Name = $"Cart-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
         var defaultVariant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
@@ -357,7 +357,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
     private async Task<ProductDto> CreateProductAsync()
         => await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P7-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1
+            Name = $"P7-{Guid.NewGuid():N}", SubcategoryId = 1
         });
 
     private async Task<SellerProductDto> CreateListingWithStockAsync(Seller seller, string variantName, decimal price)

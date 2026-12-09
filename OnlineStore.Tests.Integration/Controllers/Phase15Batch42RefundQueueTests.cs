@@ -451,7 +451,7 @@ public class Phase15Batch42RefundQueueTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B42-{Guid.NewGuid():N}",
-            Price = 150_000m,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

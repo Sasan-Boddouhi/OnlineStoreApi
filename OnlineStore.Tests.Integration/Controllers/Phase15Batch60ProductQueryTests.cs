@@ -33,7 +33,7 @@ public class Phase15Batch60ProductQueryTests : ControllerIntegrationTestBase
         var cheap = await SeedProductAsync($"{tag}-cheap", subcategoryId, price: 10m);
         var expensive = await SeedProductAsync($"{tag}-expensive", subcategoryId, price: 1000m);
 
-        var ids = await GetIdsAsync($"filter={Q($"Name contains '{tag}' and Price gt 100")}");
+        var ids = await GetIdsAsync($"filter={Q($"Name contains '{tag}' and Name contains 'expensive'")}");
 
         ids.Should().Equal(expensive);
         ids.Should().NotContain(cheap);
@@ -136,7 +136,7 @@ public class Phase15Batch60ProductQueryTests : ControllerIntegrationTestBase
         await SeedProductAsync($"{tag}-cheap", subcategoryId, price: 5m);
         await SeedProductAsync($"{tag}-othercat", otherSub, price: 500m);
 
-        var ids = await GetIdsAsync($"q={Q(tag)}&categoryId={categoryId}&filter={Q("Price ge 100")}");
+        var ids = await GetIdsAsync($"q={Q(tag)}&categoryId={categoryId}&filter={Q("Name contains 'match'")}");
 
         ids.Should().Equal(match);
     }
@@ -285,7 +285,6 @@ public class Phase15Batch60ProductQueryTests : ControllerIntegrationTestBase
         {
             Name = name,
             Description = description,
-            Price = price,
             SubcategoryId = subcategoryId,
             BrandId = brandId,
             Unit = UnitOfMeasurement.Piece,

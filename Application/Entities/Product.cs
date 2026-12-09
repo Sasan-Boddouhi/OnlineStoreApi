@@ -19,17 +19,18 @@ namespace Application.Entities
         public required string Name { get; set; }
         [MaxLength(250)]
         public string? Description { get; set; }
+
+        /// <summary>
+        /// Batch 61 (S3، S9، PM-02): شناسهٔ یکتای سئو. در ساخت/ویرایش از نام ساخته می‌شود و برای رکوردهای
+        /// قدیمی در مایگریشن پر می‌شود. قیمت، بارکد، تصویر شاخص و تاریخ انقضا دیگر روی محصول نیستند:
+        /// قیمت و موجودی از پیشنهاد فروش، بارکد از واریانت، و تصویر شاخص از گالری خوانده می‌شوند.
+        /// </summary>
         [Required]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal Price { get; set; }
+        [MaxLength(120)]
+        public string Slug { get; set; } = "product-" + Guid.NewGuid().ToString("N")[..12];
 
         [Required]
         public UnitOfMeasurement Unit { get; set; }
-        [MaxLength(20)]
-        public string? Barcode { get; set; }
-        [MaxLength(500)]
-        public string? ImageUrl { get; set; }
-        public DateTime? ExpirationDate { get; set; }
 
         [Required]
         public required int SubcategoryId { get; set; }

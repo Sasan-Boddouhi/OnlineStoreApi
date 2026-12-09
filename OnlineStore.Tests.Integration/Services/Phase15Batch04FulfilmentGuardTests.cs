@@ -546,7 +546,7 @@ public class Phase15Batch04FulfilmentGuardTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B4-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

@@ -240,7 +240,11 @@ public sealed class OrderService : IOrderService
             throw new NotFoundException("پیشنهاد فروش یافت نشد.", "LISTING_NOT_FOUND");
 
         var product = listing.Variant != null && listing.Variant.ProductId > 0
-            ? await _unitOfWork.Repository<Product>().GetByIdAsync(listing.Variant.ProductId, cancellationToken)
+            ? await _unitOfWork.Repository<Product>().FirstOrDefaultAsync(
+                new Spec<Product>()
+                    .Where(p => p.ProductId == listing.Variant.ProductId)
+                    .Include(p => p.Images),
+                cancellationToken)
             : null;
 
         // Batch 6 (F-15): محصول یا واریانت حذف‌شده (غیرفعال) قابل خرید نیست.
@@ -264,7 +268,7 @@ public sealed class OrderService : IOrderService
             VariantId = listing.VariantId,
             ProductName = product?.Name,
             VariantName = listing.Variant?.Name ?? listing.Variant?.Sku,
-            ProductImageUrl = product?.ImageUrl,
+            ProductImageUrl = PrimaryImageUrl(product),
             SellerStoreName = listing.Seller?.StoreName
         };
 
@@ -331,7 +335,9 @@ public sealed class OrderService : IOrderService
 
         var products = productIds.Count > 0
             ? (await _unitOfWork.Repository<Product>()
-                .ListAsync(new Spec<Product>().Where(p => productIds.Contains(p.ProductId)), cancellationToken))
+                .ListAsync(new Spec<Product>()
+                    .Where(p => productIds.Contains(p.ProductId))
+                    .Include(p => p.Images), cancellationToken))
                 .ToDictionary(p => p.ProductId)
             : new Dictionary<int, Product>();
 
@@ -373,7 +379,7 @@ public sealed class OrderService : IOrderService
                 VariantId = listing.VariantId,
                 ProductName = product?.Name,
                 VariantName = listing.Variant?.Name ?? listing.Variant?.Sku,
-                ProductImageUrl = product?.ImageUrl,
+                ProductImageUrl = PrimaryImageUrl(product),
                 SellerStoreName = listing.Seller?.StoreName
             };
 
@@ -416,6 +422,15 @@ public sealed class OrderService : IOrderService
     /// </summary>
     private static bool IsCatalogEntryActive(SellerProduct listing, [NotNullWhen(true)] Product? product)
         => listing.Variant is { IsActive: true } && product is { IsActive: true };
+
+    /// <summary>Batch 61: تصویر شاخص گالری همان تصویری است که روی اقلام سفارش snapshot می‌شود.</summary>
+    private static string? PrimaryImageUrl(Product? product) =>
+        product?.Images
+            .OrderByDescending(i => i.IsPrimary)
+            .ThenBy(i => i.SortOrder)
+            .ThenBy(i => i.ProductImageId)
+            .Select(i => i.Url)
+            .FirstOrDefault();
 
     #endregion
 

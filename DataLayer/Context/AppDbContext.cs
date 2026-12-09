@@ -112,7 +112,8 @@ namespace DataLayer.Context
             // ------------------- Indexes -------------------
             modelBuilder.Entity<User>().HasIndex(u => u.PhoneNumber).IsUnique();
             modelBuilder.Entity<Product>().HasIndex(p => p.Name);
-            modelBuilder.Entity<Product>().HasIndex(p => p.Barcode).IsUnique();
+            // Batch 61: اسلاگ یکتای سئو جای بارکدِ محصول را می‌گیرد (بارکد روی واریانت است).
+            modelBuilder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             modelBuilder.Entity<ProductCategory>().HasIndex(c => c.CategoryName).IsUnique();
             modelBuilder.Entity<ProductSubcategory>().HasIndex(sc => sc.SubcategoryName).IsUnique();
             // Phase 2: نام انبار به‌ازای فروشنده یکتاست، نه سراسری.

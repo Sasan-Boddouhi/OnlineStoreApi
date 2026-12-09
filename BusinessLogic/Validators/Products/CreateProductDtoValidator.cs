@@ -11,9 +11,6 @@ public class CreateProductDtoValidator : AbstractValidator<CreateProductDto>
             .NotEmpty().WithMessage("نام محصول الزامی است")
             .MaximumLength(100).WithMessage("نام محصول حداکثر 100 کاراکتر می‌تواند باشد");
 
-        RuleFor(x => x.Price)
-            .GreaterThan(0).WithMessage("قیمت محصول باید بزرگتر از صفر باشد");
-
         RuleFor(x => x.SubcategoryId)
             .GreaterThan(0).WithMessage("شناسه زیردسته‌بندی نامعتبر است");
 

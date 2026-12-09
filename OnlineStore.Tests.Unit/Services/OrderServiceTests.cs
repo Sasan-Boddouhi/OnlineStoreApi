@@ -171,8 +171,8 @@ public class OrderServiceTests
         };
 
         var productRepoMock = new Mock<IGenericRepository<Product>>();
-        productRepoMock.Setup(r => r.GetByIdAsync(5, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Product { ProductId = 5, Name = "P", Price = 100, SubcategoryId = 1, IsActive = true });
+        productRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Product>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Product { ProductId = 5, Name = "P", SubcategoryId = 1, IsActive = true });
         _uowMock.Setup(u => u.Repository<Product>()).Returns(productRepoMock.Object);
 
         SetupOwnedCustomer();

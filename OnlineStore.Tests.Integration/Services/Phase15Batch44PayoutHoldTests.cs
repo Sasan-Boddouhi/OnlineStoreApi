@@ -438,7 +438,7 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B44-{Guid.NewGuid():N}",
-            Price = price,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

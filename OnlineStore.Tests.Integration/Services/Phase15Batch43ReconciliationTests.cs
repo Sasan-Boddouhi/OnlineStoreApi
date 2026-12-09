@@ -1071,7 +1071,7 @@ public class Phase15Batch43ReconciliationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B43-{Guid.NewGuid():N}",
-            Price = 150_000m,
+            
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

@@ -159,7 +159,6 @@ public class Phase15Batch49bBrandClearTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "B49b-P-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             BrandId = brandId
@@ -173,7 +172,6 @@ public class Phase15Batch49bBrandClearTests : ControllerIntegrationTestBase
     {
         ProductId = product.ProductId,
         Name = product.Name,
-        Price = product.Price,
         SubcategoryId = product.SubcategoryId,
         Description = "Batch 49b",
         BrandId = brandId,
