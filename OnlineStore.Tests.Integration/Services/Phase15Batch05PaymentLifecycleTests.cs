@@ -34,7 +34,6 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
 {
     private IOrderService OrderService => GetService<IOrderService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
-    private IPaymentSignatureValidator SignatureValidator => GetService<IPaymentSignatureValidator>();
     private AppDbContext DbContext => GetService<AppDbContext>();
     private ScriptedPaymentGateway Gateway => Factory.PaymentGateway;
 
@@ -73,20 +72,6 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
         (await PaymentStateAsync(initiation.PaymentId)).Should().Be(PaymentState.Cancelled);
         var notVerified = await AuditDetailsAsync(initiation.PaymentId, "Payment.NotVerified");
         notVerified.Should().ContainSingle().Which.Should().Contain("ORDER_NOT_PAYABLE");
-    }
-
-    [Fact]
-    public async Task Webhook_AfterOrderCancelled_DoesNotCallGateway()
-    {
-        var seeded = await CreateOrderAsync(sellers: 1);
-        var initiation = await PaymentService.InitiateAsync(seeded.OrderId, null);
-        await ForceOrderStatusAsync(seeded.OrderId, OrderStatus.Cancelled);
-
-        var act = () => SendSucceededWebhookAsync(initiation.Authority!);
-
-        (await act.Should().ThrowAsync<ConflictException>()).Which.Code.Should().Be("ORDER_NOT_PAYABLE");
-        Gateway.VerifyCalls.Should().BeEmpty();
-        (await PaymentStateAsync(initiation.PaymentId)).Should().NotBe(PaymentState.Succeeded);
     }
 
     // ==================== F-06: سفارش پرداخت‌شده ====================
@@ -400,12 +385,6 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
         var fake = (FakeCurrentUserService)GetService<ICurrentUserService>();
         fake.CurrentUserId = userId;
         fake.CurrentUserRole = role;
-    }
-
-    private Task<PaymentDto> SendSucceededWebhookAsync(string authority)
-    {
-        var payload = $"{{\"authority\":\"{authority}\",\"status\":\"succeeded\"}}";
-        return PaymentService.HandleWebhookAsync(payload, SignatureValidator.Sign(payload));
     }
 
     private AbandonedOrderCleanupService NewCleanup()

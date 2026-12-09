@@ -104,6 +104,13 @@ builder.Services.AddApiVersioning(options =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
+
+// Batch 58: یک سبک مسیر — URLهای تولیدشده و مستندشده با حروف کوچک.
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteOptions>(options =>
+{
+    options.LowercaseUrls = true;
+    options.LowercaseQueryStrings = false;
+});
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
@@ -208,7 +215,7 @@ builder.Services.AddProductImageUrlOptions(builder.Configuration);
 builder.Services.AddScoped<IStorageService, LocalStorageService>();
 // ---------------- Phase 8: Payment ----------------
 // F-01/F-14: در Production (و هر محیط غیر Development/Testing) راه‌اندازی شکست می‌خورد
-// مگر اینکه Provider=Zarinpal، EnableRealGateway=true، MerchantId و WebhookSecret تنظیم شده باشند،
+// مگر اینکه Provider=Zarinpal، EnableRealGateway=true و MerchantId تنظیم شده باشند،
 // و CorsOrigins با دامنهٔ واقعی فرانت‌اند مشخص شده باشد.
 builder.Services.AddProductionSafeConfiguration(builder.Configuration);
 
@@ -231,8 +238,7 @@ builder.Services.AddScoped<IPaymentGateway>(sp =>
     };
 });
 
-// بدون ثبت صریح، اعتبارسنجی امضا وجود نداشت و همهٔ webhookها رد می‌شدند.
-builder.Services.AddScoped<IPaymentSignatureValidator, PaymentSignatureValidator>();
+// Batch 58: webhook و IPaymentSignatureValidator حذف شدند؛ تأیید پرداخت با verify/استعلام است.
 
 // ---------------- Phase 9: Hardening ----------------
 builder.Services.Configure<AbandonedPaymentSettings>(

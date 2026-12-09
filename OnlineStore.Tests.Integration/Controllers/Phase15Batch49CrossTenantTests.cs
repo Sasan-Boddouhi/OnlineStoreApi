@@ -170,7 +170,8 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
         var otherWarehouse = await CreateWarehouseAsync(other.SellerId, (await CreateAddressAsync(other.UserId)).AddressId);
         var token = await GetAdminTokenAsync();
 
-        var response = await SendAsync(HttpMethod.Post, $"/api/v1/inventory/add-stock/{listingId}", token, new
+        // Batch 58: POST /inventory/add-stock was removed; stock is added through the listing route.
+        var response = await SendAsync(HttpMethod.Post, $"/api/v1/listings/{listingId}/inventory", token, new
         {
             Quantity = 5,
             WarehouseId = otherWarehouse.WarehouseId
@@ -179,24 +180,8 @@ public class Phase15Batch49CrossTenantTests : ControllerIntegrationTestBase
         await AssertProblemAsync(response, HttpStatusCode.Forbidden, "WAREHOUSE_FORBIDDEN");
     }
 
-    [Fact]
-    public async Task Admin_CreateInventory_InWarehouseOfAnotherSeller_IsForbidden()
-    {
-        var seller = await CreateSellerAsync();
-        var listingId = await CreateListingAsync(seller.SellerId);
-        var other = await CreateSellerAsync();
-        var otherWarehouse = await CreateWarehouseAsync(other.SellerId, (await CreateAddressAsync(other.UserId)).AddressId);
-        var token = await GetAdminTokenAsync();
-
-        var response = await SendAsync(HttpMethod.Post, "/api/v1/inventory", token, new
-        {
-            ListingId = listingId,
-            WarehouseId = otherWarehouse.WarehouseId,
-            InitialQuantity = 5
-        });
-
-        await AssertProblemAsync(response, HttpStatusCode.Forbidden, "WAREHOUSE_FORBIDDEN");
-    }
+    // Batch 58 (PM-09): Admin_CreateInventory_InWarehouseOfAnotherSeller_IsForbidden was removed
+    // with POST /inventory (N10). The same warehouse rule is covered by the listing-route tests above.
 
     [Fact]
     public async Task Seller_AddStock_IntoOwnWarehouse_Succeeds()

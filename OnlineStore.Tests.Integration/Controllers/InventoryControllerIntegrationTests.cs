@@ -1,8 +1,5 @@
 using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
-using BusinessLogic.DTOs.Listing;
 using DataLayer.Context;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
@@ -112,53 +109,6 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    [Fact]
-    public async Task CreateInventory_Admin_ReturnsCreated()
-    {
-        var (listing, warehouse) = await SeedListingAndWarehouseAsync();
-        var token = await GetAdminTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var dto = new CreateInventoryDto
-        {
-            ListingId = listing.ListingId,
-            WarehouseId = warehouse.WarehouseId,
-            InitialQuantity = 50
-        };
-
-        var response = await Client.PostAsJsonAsync("/api/v1/inventory", dto);
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-    }
-
-    [Fact]
-    public async Task CreateInventory_Unauthorized_Returns401()
-    {
-        Client.DefaultRequestHeaders.Authorization = null;
-        var dto = new CreateInventoryDto
-        {
-            ListingId = 1,
-            WarehouseId = 1,
-            InitialQuantity = 10
-        };
-
-        var response = await Client.PostAsJsonAsync("/api/v1/inventory", dto);
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task AddStock_Admin_ReturnsOk()
-    {
-        var (listing, warehouse) = await SeedListingAndWarehouseAsync();
-        var token = await GetAdminTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var dto = new AddStockDto
-        {
-            WarehouseId = warehouse.WarehouseId,
-            Quantity = 25
-        };
-
-        var response = await Client.PostAsJsonAsync($"/api/v1/inventory/add-stock/{listing.ListingId}", dto);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
+    // Batch 58 (PM-09): tests for POST /inventory and POST /inventory/add-stock were removed
+    // with the endpoints (N10); stock is added through POST /listings/{id}/inventory.
 }

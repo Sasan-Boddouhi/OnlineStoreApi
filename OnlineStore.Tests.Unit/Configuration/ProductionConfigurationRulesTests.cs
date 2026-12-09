@@ -12,7 +12,6 @@ public class ProductionConfigurationRulesTests
         Provider = "Zarinpal",
         EnableRealGateway = true,
         MerchantId = "merchant",
-        WebhookSecret = "secret",
         CallbackUrl = "https://shop.example.com/payment/callback"
     };
 
@@ -39,7 +38,8 @@ public class ProductionConfigurationRulesTests
         var errors = ProductionConfigurationRules.ValidatePaymentGateway(new PaymentGatewaySettings(), "Production");
 
         // Batch 40: پیش‌فرض CallbackUrl (localhost) هم در Production رد می‌شود.
-        errors.Should().HaveCount(5); // Provider, EnableRealGateway, MerchantId, WebhookSecret, CallbackUrl
+        // Batch 58: WebhookSecret حذف شد (Provider, EnableRealGateway, MerchantId, CallbackUrl).
+        errors.Should().HaveCount(4);
     }
 
     [Theory]

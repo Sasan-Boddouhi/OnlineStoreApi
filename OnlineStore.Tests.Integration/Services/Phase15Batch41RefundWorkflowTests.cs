@@ -34,7 +34,6 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
     private IInventoryService InventoryService => GetService<IInventoryService>();
-    private IPaymentSignatureValidator SignatureValidator => GetService<IPaymentSignatureValidator>();
     private AppDbContext DbContext => GetService<AppDbContext>();
     private ScriptedPaymentGateway Gateway => Factory.PaymentGateway;
     private DateTime ClockNow => Factory.Clock.GetUtcNow().UtcDateTime;
@@ -456,21 +455,6 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
         (await AuditDetailsAsync(nameof(Payment), paymentId, "Payment.ReviewRequired")).Should().ContainSingle();
     }
 
-    [Fact]
-    public async Task FailureWebhook_WhenThePaymentsVerifyStarted_DoesNotFailThePayment()
-    {
-        var seeded = await CreateOrderAsync(sellers: 1);
-        var paymentId = await AddPaymentAsync(seeded.OrderId, PaymentState.Pending, verifyStartedAtUtc: DateTime.UtcNow);
-        var authority = (await PaymentAsync(paymentId)).TransactionId!;
-
-        var payload = $"{{\"authority\":\"{authority}\",\"status\":\"failed\"}}";
-        var dto = await PaymentService.HandleWebhookAsync(payload, SignatureValidator.Sign(payload));
-
-        dto.State.Should().Be(PaymentState.Pending);
-        DbContext.ChangeTracker.Clear();
-        (await PaymentAsync(paymentId)).State.Should().Be(PaymentState.Pending);
-    }
-
     // ==================== RefundPending در مسیرهای دیگر ====================
 
     [Fact]
@@ -488,23 +472,6 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
         DbContext.ChangeTracker.Clear();
         (await GroupStatusAsync(seeded.Groups[0].GroupId)).Should().Be(SellerGroupStatus.Shipped);
         (await PayoutsAsync(seeded.OrderId)).Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task DuplicateSuccessWebhook_ForARefundPendingPayment_IsIgnored()
-    {
-        var seeded = await CreateOrderAsync(sellers: 1);
-        var paid = await PayAsync(seeded);
-        await ForcePaymentStateAsync(paid.PaymentId, PaymentState.RefundPending);
-        var verifyCallsBefore = Gateway.VerifyCalls.Count;
-
-        var payload = $"{{\"authority\":\"{paid.Authority}\",\"status\":\"succeeded\"}}";
-        var dto = await PaymentService.HandleWebhookAsync(payload, SignatureValidator.Sign(payload));
-
-        dto.State.Should().Be(PaymentState.RefundPending);
-        Gateway.VerifyCalls.Should().HaveCount(verifyCallsBefore);
-        DbContext.ChangeTracker.Clear();
-        (await PaymentAsync(paid.PaymentId)).State.Should().Be(PaymentState.RefundPending);
     }
 
     // ==================== helpers ====================

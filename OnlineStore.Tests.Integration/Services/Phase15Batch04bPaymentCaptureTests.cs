@@ -34,7 +34,6 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
 
     private IOrderService OrderService => GetService<IOrderService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
-    private IPaymentSignatureValidator SignatureValidator => GetService<IPaymentSignatureValidator>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
     public Phase15Batch04bPaymentCaptureTests(IntegrationTestFactory<Program> factory) : base(factory) { }
@@ -61,23 +60,6 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
         (await ReviewEntriesAsync(initiation.PaymentId)).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Webhook_AfterAdminConfirmedUnpaidOrder_Succeeds()
-    {
-        var seeded = await CreateOrderAsync(sellers: 2);
-        await OrderService.ConfirmOrderAsync(seeded.OrderId);
-
-        SetCurrentUser(seeded.BuyerUserId, "Customer");
-        var initiation = await PaymentService.InitiateAsync(seeded.OrderId, null);
-
-        var result = await SendSucceededWebhookAsync(initiation.Authority!);
-
-        result.State.Should().Be(PaymentState.Succeeded);
-        await AssertPaymentSucceededAsync(initiation.PaymentId, initiation.Authority!);
-        (await OrderStatusAsync(seeded.OrderId)).Should().Be(OrderStatus.Processing);
-        (await ReviewEntriesAsync(initiation.PaymentId)).Should().BeEmpty();
-    }
-
     // ==================== داده‌های باقی‌مانده (پیش از Batch 4) ====================
 
     [Fact]
@@ -101,28 +83,6 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
         var review = await ReviewEntriesAsync(initiation.PaymentId);
         review.Should().ContainSingle()
             .Which.Should().Contain($"group {seeded.GroupIds[0]} was Shipped");
-    }
-
-    [Fact]
-    public async Task Webhook_PendingOrderWithCancelledLeftoverGroup_RecordsSucceeded_AndFlagsForReview()
-    {
-        var seeded = await CreateOrderAsync(sellers: 2);
-        await ForceGroupStatusAsync(seeded.GroupIds[1], SellerGroupStatus.Cancelled);
-
-        SetCurrentUser(seeded.BuyerUserId, "Customer");
-        var initiation = await PaymentService.InitiateAsync(seeded.OrderId, null);
-
-        var result = await SendSucceededWebhookAsync(initiation.Authority!);
-
-        result.State.Should().Be(PaymentState.Succeeded);
-        await AssertPaymentSucceededAsync(initiation.PaymentId, initiation.Authority!);
-        (await OrderStatusAsync(seeded.OrderId)).Should().Be(OrderStatus.Processing);
-        (await GroupStatusAsync(seeded.GroupIds[0])).Should().Be(SellerGroupStatus.Processing);
-        (await GroupStatusAsync(seeded.GroupIds[1])).Should().Be(SellerGroupStatus.Cancelled);
-
-        var review = await ReviewEntriesAsync(initiation.PaymentId);
-        review.Should().ContainSingle()
-            .Which.Should().Contain($"group {seeded.GroupIds[1]} was Cancelled");
     }
 
     [Fact]
@@ -222,12 +182,6 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
         var fake = (FakeCurrentUserService)GetService<ICurrentUserService>();
         fake.CurrentUserId = userId;
         fake.CurrentUserRole = role;
-    }
-
-    private Task<PaymentDto> SendSucceededWebhookAsync(string authority)
-    {
-        var payload = $"{{\"authority\":\"{authority}\",\"status\":\"succeeded\"}}";
-        return PaymentService.HandleWebhookAsync(payload, SignatureValidator.Sign(payload));
     }
 
     private async Task AssertPaymentSucceededAsync(int paymentId, string authority)
@@ -421,10 +375,9 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
             unitOfWork,
             sp.GetRequiredService<IMapper>(),
             gateway ?? new FakePaymentGateway(),
-            sp.GetRequiredService<IPaymentSignatureValidator>(),
             currentUser,
             new AuditService(unitOfWork, currentUser),
-            // Batch 41: دو وابستگی تازهٔ سازنده. این تست‌ها فقط verify/webhook را می‌سنجند و به برگشت وجه نمی‌رسند،
+            // Batch 41: دو وابستگی تازهٔ سازنده. این تست‌ها فقط verify را می‌سنجند و به برگشت وجه نمی‌رسند،
             // پس روال برگرداندن سفارشِ همان scope کافی است؛ ساعت، ساعت تست کارخانه است.
             sp.GetRequiredService<IOrderReversalService>(),
             sp.GetRequiredService<ILedgerService>(), // Batch 51: سند دفتر در همان تراکنش

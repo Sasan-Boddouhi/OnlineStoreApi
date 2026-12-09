@@ -17,7 +17,7 @@ using OnlineStore.Tests.Integration.Infrastructure;
 namespace OnlineStore.Tests.Integration.Services;
 
 /// <summary>
-/// Phase 8 — پرداخت: idempotency، ماشین حالت، webhook، برگشت وجه،
+/// Phase 8 — پرداخت: idempotency، ماشین حالت، برگشت وجه،
 /// R35 (DeliveredAt)، R36 (sellers/me) و R37 (تسویه در داشبورد).
 /// </summary>
 public class Phase8PaymentTests : BaseIntegrationTest
@@ -27,8 +27,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
     private IOrderService OrderService => GetService<IOrderService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
-    private IPaymentSignatureValidator SignatureValidator => GetService<IPaymentSignatureValidator>();
-    private AppDbContext DbContext => GetService<AppDbContext>();
+        private AppDbContext DbContext => GetService<AppDbContext>();
 
     public Phase8PaymentTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
@@ -199,73 +198,6 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         again.State.Should().Be(PaymentState.Succeeded);
         again.PaymentId.Should().Be(initiation.PaymentId);
-    }
-
-    // ==================== Webhook ====================
-
-    [Fact]
-    public async Task Webhook_WithValidSignature_CompletesPayment()
-    {
-        var (order, buyerUser) = await CreatePayableOrderAsync(75m);
-        SetCurrentUser(buyerUser, "Customer");
-
-        var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
-
-        var payload = $"{{\"authority\":\"{initiation.Authority}\",\"status\":\"succeeded\"}}";
-        var signature = SignatureValidator.Sign(payload);
-
-        var result = await PaymentService.HandleWebhookAsync(payload, signature);
-
-        result.State.Should().Be(PaymentState.Succeeded);
-    }
-
-    [Fact]
-    public async Task Webhook_WithInvalidSignature_IsRejectedBeforeAnyChange()
-    {
-        var (order, buyerUser) = await CreatePayableOrderAsync(75m);
-        SetCurrentUser(buyerUser, "Customer");
-
-        var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
-
-        var payload = $"{{\"authority\":\"{initiation.Authority}\",\"status\":\"succeeded\"}}";
-
-        var act = () => PaymentService.HandleWebhookAsync(payload, "deadbeef");
-
-        var ex = await act.Should().ThrowAsync<ForbiddenException>();
-        ex.And.Code.Should().Be("INVALID_SIGNATURE");
-
-        // هیچ تغییری نباید رخ داده باشد.
-        var payment = await DbContext.Payment.AsNoTracking()
-            .FirstAsync(p => p.PaymentId == initiation.PaymentId);
-        payment.State.Should().Be(PaymentState.Pending);
-    }
-
-    [Fact]
-    public async Task Webhook_WithoutSignature_IsRejected()
-    {
-        var payload = "{\"authority\":\"x\",\"status\":\"succeeded\"}";
-
-        var act = () => PaymentService.HandleWebhookAsync(payload, null);
-
-        await act.Should().ThrowAsync<ForbiddenException>();
-    }
-
-    [Fact]
-    public async Task Webhook_Duplicate_DoesNotRegressState()
-    {
-        var (order, buyerUser) = await CreatePayableOrderAsync(75m);
-        SetCurrentUser(buyerUser, "Customer");
-
-        var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
-        var payload = $"{{\"authority\":\"{initiation.Authority}\",\"status\":\"succeeded\"}}";
-        var signature = SignatureValidator.Sign(payload);
-
-        await PaymentService.HandleWebhookAsync(payload, signature);
-
-        // همان webhook دوباره
-        var second = await PaymentService.HandleWebhookAsync(payload, signature);
-
-        second.State.Should().Be(PaymentState.Succeeded);
     }
 
     // ==================== برگشت وجه ====================

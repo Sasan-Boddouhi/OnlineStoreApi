@@ -825,29 +825,6 @@ public class Phase15Batch43ReconciliationTests : ControllerIntegrationTestBase
         toAdmin.GatewayFeeType.Should().Be("Merchant");
     }
 
-    [Fact]
-    public async Task Webhook_DoesNotReturnGatewayDetails_ToAnUnidentifiedCaller()
-    {
-        var open = await CreatePendingPaymentAsync();
-        Gateway.EnqueueVerifyResult(PaymentVerificationResult.Verified("REF-4321") with
-        {
-            Fee = 7_500m,
-            FeeType = "Merchant",
-            CardPanMasked = "603799******1234"
-        });
-        // فراخوان webhook کاربر نیست: نه ادمین است و نه مالکیتش ثابت شده.
-        SetCurrentUser(open.BuyerUserId, "Customer");
-        var payload = $"{{\"authority\":\"{open.Authority}\",\"status\":\"succeeded\"}}";
-
-        var dto = await PaymentService.HandleWebhookAsync(payload, GetService<IPaymentSignatureValidator>().Sign(payload));
-
-        dto.State.Should().Be(PaymentState.Succeeded);
-        dto.CardPanMasked.Should().BeNull("only the verified owner and admins see the masked card");
-        dto.GatewayFee.Should().BeNull();
-        DbContext.ChangeTracker.Clear();
-        (await PaymentAsync(open.PaymentId)).CardPanMasked.Should().Be("603799******1234");
-    }
-
     // ==================== helpers ====================
 
     private sealed record OpenPayment(int PaymentId, string Authority, int OrderId, int BuyerUserId);

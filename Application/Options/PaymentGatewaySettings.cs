@@ -14,9 +14,6 @@ public class PaymentGatewaySettings
     /// <summary>آدرس بازگشت کاربر پس از پرداخت.</summary>
     public string CallbackUrl { get; set; } = "https://localhost:5173/payment/callback";
 
-    /// <summary>راز امضای webhook. اگر خالی باشد، webhook غیرفعال است.</summary>
-    public string? WebhookSecret { get; set; }
-
     /// <summary>
     /// آدرس پایهٔ درگاه زرین‌پال؛ هم API (pg/v4/payment/*.json) و هم صفحهٔ پرداخت (pg/StartPay/{authority})
     /// از همین یک تنظیم ساخته می‌شوند (Batch 5، F-28). مستند v4 زرین‌پال: https://payment.zarinpal.com

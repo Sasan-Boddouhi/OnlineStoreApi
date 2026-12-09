@@ -60,8 +60,7 @@ public static class ProductionConfigurationRules
             if (string.IsNullOrWhiteSpace(settings.MerchantId))
                 errors.Add("PaymentGatewaySettings:MerchantId باید در Production تنظیم شود.");
 
-            if (string.IsNullOrWhiteSpace(settings.WebhookSecret))
-                errors.Add("PaymentGatewaySettings:WebhookSecret must be configured in production environment.");
+            // Batch 58: webhook و WebhookSecret حذف شدند؛ تأیید پرداخت فقط با verify/استعلام است.
 
             // Batch 40 (SEC-09): درگاه کاربر را به همین آدرس برمی‌گرداند؛ پیش‌فرض localhost در Production یعنی
             // پرداخت‌کننده به ماشین خودش فرستاده می‌شود و http یعنی Authority در مسیر قابل شنود است.

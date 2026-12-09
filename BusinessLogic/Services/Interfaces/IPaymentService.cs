@@ -18,11 +18,7 @@ public interface IPaymentService
     /// <summary>تأیید پرداخت پس از بازگشت کاربر از درگاه.</summary>
     Task<PaymentDto> VerifyAsync(string authority, CancellationToken cancellationToken = default);
 
-    /// <summary>پردازش webhook درگاه؛ امضا اولین و تنها عامل احراز هویت است.</summary>
-    Task<PaymentDto> HandleWebhookAsync(
-        string payload,
-        string? signature,
-        CancellationToken cancellationToken = default);
+    // Batch 58 (PM-09): HandleWebhook حذف شد؛ تأیید پرداخت فقط از مسیر verify/تطبیق است.
 
     Task<PaymentDto?> GetByOrderAsync(int orderId, CancellationToken cancellationToken = default);
 

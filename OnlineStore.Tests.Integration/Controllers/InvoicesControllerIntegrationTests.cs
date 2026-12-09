@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Invoice;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Online_Store_Application.Controllers;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
 
@@ -86,16 +84,8 @@ public class InvoicesControllerIntegrationTests : ControllerIntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
-    [Fact]
-    public async Task MarkAsPaid_Admin_ReturnsOk()
-    {
-        var (_, invoice) = await SeedOrderAndInvoiceAsync();
-        var token = await GetAdminTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var response = await Client.PostAsync($"/api/v1/invoices/{invoice.InvoiceId}/pay", null);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
+    // Batch 58 (PM-09): tests for POST /invoices and POST /invoices/{id}/pay were removed with
+    // the endpoints (N10); invoices are created and paid automatically by the order payment flow.
 
     [Fact]
     public async Task GetById_Unauthorized_Returns401()

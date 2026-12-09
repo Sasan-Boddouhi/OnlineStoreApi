@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AutoMapper;
 using Application.Common.Constants;
 using Application.Common.Helpers;
@@ -37,7 +36,6 @@ public sealed class PaymentService : IPaymentService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly IPaymentGateway _gateway;
-    private readonly IPaymentSignatureValidator _signatureValidator;
     private readonly ICurrentUserService _currentUser;
     private readonly IAuditService _auditService;
     private readonly IOrderReversalService _orderReversalService;
@@ -50,7 +48,6 @@ public sealed class PaymentService : IPaymentService
         IUnitOfWork unitOfWork,
         IMapper mapper,
         IPaymentGateway gateway,
-        IPaymentSignatureValidator signatureValidator,
         ICurrentUserService currentUser,
         IAuditService auditService,
         IOrderReversalService orderReversalService,
@@ -62,7 +59,6 @@ public sealed class PaymentService : IPaymentService
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _gateway = gateway;
-        _signatureValidator = signatureValidator;
         _currentUser = currentUser;
         _auditService = auditService;
         _orderReversalService = orderReversalService;
@@ -562,77 +558,7 @@ public sealed class PaymentService : IPaymentService
     }
 
     // ==================== Webhook ====================
-
-    public async Task<PaymentDto> HandleWebhookAsync(
-        string payload,
-        string? signature,
-        CancellationToken cancellationToken = default)
-    {
-        // 1) امضا اول از همه — قبل از هر تفسیری از payload.
-        if (!_signatureValidator.Verify(payload, signature))
-        {
-            _logger.LogWarning("Rejected webhook with invalid signature.");
-            throw new ForbiddenException("امضای webhook نامعتبر است.", "INVALID_SIGNATURE");
-        }
-
-        // 2) تفسیر payload
-        WebhookPayload parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize<WebhookPayload>(payload, JsonOptions)
-                ?? throw new JsonException("Empty payload");
-        }
-        catch (JsonException)
-        {
-            throw new BusinessException("بدنهٔ webhook نامعتبر است.", "INVALID_WEBHOOK_PAYLOAD");
-        }
-
-        if (string.IsNullOrWhiteSpace(parsed.Authority))
-            throw new BusinessException("Authority در webhook موجود نیست.", "INVALID_WEBHOOK_PAYLOAD");
-
-        var payment = await GetByAuthorityAsync(parsed.Authority, cancellationToken);
-
-        // 3) idempotent: webhook تکراری نباید وضعیت را عقب ببرد (پرداختِ در انتظار برگشت وجه هم قبلاً ثبت شده است).
-        if (payment.State is PaymentState.Succeeded or PaymentState.RefundPending or PaymentState.Refunded)
-        {
-            _logger.LogInformation("Duplicate webhook for payment {PaymentId} ignored", payment.PaymentId);
-            return ToDto(payment);
-        }
-
-        if (parsed.IsSuccessful)
-        {
-            // حتی با webhook، نتیجهٔ درگاه دوباره راستی‌آزمایی می‌شود؛ همان گاردهای verify (Batch 5).
-            return await VerifyWithGatewayAsync(payment, "webhook");
-        }
-
-        if (payment.State != PaymentState.Pending)
-            throw new ConflictException("این پرداخت در وضعیت قابل تأیید نیست.", "PAYMENT_NOT_VERIFIABLE");
-
-        // Batch 5 (F-07): اگر Verify این پرداخت آغاز شده و نتیجه‌اش نامعلوم است، پیام «ناموفق» آن را Failed نمی‌کند.
-        if (PaymentLifecycle.IsVerificationUnresolved(payment))
-        {
-            _logger.LogWarning(
-                "Failure webhook for payment {PaymentId} ignored: its verification outcome is still unknown", payment.PaymentId);
-            return ToDto(payment);
-        }
-
-        payment.TransitionTo(PaymentState.Failed, note: parsed.Status);
-        await AuditAsync("Payment.Failed", payment.PaymentId, parsed.Status, cancellationToken);
-
-        try
-        {
-            _unitOfWork.Repository<Payment>().Update(payment);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException ex)
-        {
-            _logger.LogWarning(ex, "Concurrency conflict on webhook for payment {PaymentId}. Likely already processed by redirect verification.", payment.PaymentId);
-            var reloaded = await GetByAuthorityAsync(parsed.Authority, cancellationToken);
-            return ToDto(reloaded);
-        }
-
-        return ToDto(payment);
-    }
+    // Batch 58 (N10/PM-09): endpoint و امضای webhook حذف شدند. وضعیت پرداخت فقط از مسیر Verify/تطبیق ثبت می‌شود.
 
     /// <summary>
     /// پرداخت سفارش: پرداخت موفق اگر هست، وگرنه آخرین پرداخت. (Batch 5: با لغو پرداخت‌های جایگزین‌شده، یک سفارش
@@ -1042,23 +968,6 @@ public sealed class PaymentService : IPaymentService
 
         throw new UnprocessableEntityException(
             $"برای کلاینت «{target}» آدرس بازگشت تنظیم نشده است.", "INVALID_RETURN_TARGET");
-    }
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
-
-    /// <summary>بدنهٔ استاندارد webhook (مستقل از درگاه).</summary>
-    private sealed class WebhookPayload
-    {
-        public string? Authority { get; set; }
-        public string? Status { get; set; }
-
-        public bool IsSuccessful
-            => string.Equals(Status, "succeeded", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(Status, "success", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(Status, "ok", StringComparison.OrdinalIgnoreCase);
     }
 
     // ==================== Phase 9 (R43) / Batch 41 — برگشت وجه ادمین ====================

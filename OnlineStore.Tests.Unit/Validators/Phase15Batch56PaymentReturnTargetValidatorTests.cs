@@ -38,7 +38,6 @@ public class Phase15Batch56PaymentReturnTargetValidatorTests
         {
             Provider = "Zarinpal",
             MerchantId = "merchant",
-            WebhookSecret = "secret",
             EnableRealGateway = true,
             CallbackUrl = "https://shop.example.com/payment/callback",
             ReturnTargets = new Dictionary<string, string> { ["android"] = "http://app.example.com/callback" }

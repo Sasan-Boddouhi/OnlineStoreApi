@@ -16,7 +16,7 @@ namespace Online_Store_Application.Controllers;
 /// </summary>
 [ApiController]
 [ApiVersion(1.0)]
-[Route("api/v{version:apiVersion}/[controller]")]
+[Route("api/v{version:apiVersion}/payments")]
 public class PaymentsController : ControllerBase
 {
     private readonly IPaymentService _paymentService;
@@ -98,31 +98,6 @@ public class PaymentsController : ControllerBase
         [FromBody] VerifyByAuthorityRequest body,
         CancellationToken cancellationToken)
         => Ok(await _paymentService.VerifyByAuthorityAsync(body.Authority ?? string.Empty, cancellationToken));
-
-    /// <summary>
-    /// Webhook درگاه.
-    ///
-    /// این endpoint [AllowAnonymous] است چون درگاه JWT نمی‌فرستد.
-    /// احراز هویت آن **فقط** امضای دیجیتال هدر `X-Payment-Signature` است،
-    /// و امضا قبل از هر تفسیری از بدنه بررسی می‌شود.
-    /// </summary>
-    [HttpPost("webhook")]
-    [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Webhook(CancellationToken cancellationToken)
-    {
-        // بدنهٔ خام لازم است؛ بازسازی JSON امضا را می‌شکند.
-        using var reader = new StreamReader(Request.Body);
-        var payload = await reader.ReadToEndAsync(cancellationToken);
-
-        var signature = Request.Headers["X-Payment-Signature"].FirstOrDefault();
-
-        await _paymentService.HandleWebhookAsync(payload, signature, cancellationToken);
-
-        // پاسخ 200 حتی برای webhook تکراری: درگاه نباید دوباره تلاش کند.
-        return Ok(new { received = true });
-    }
 
     /// <summary>دریافت پرداخت بر اساس شناسه سفارش.</summary>
     [HttpGet("order/{orderId:int}")]
