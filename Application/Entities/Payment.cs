@@ -14,7 +14,7 @@ namespace Application.Entities
     ///    <b>ماسک‌شده</b> است که خودِ درگاه پس از پرداخت برمی‌گرداند (<see cref="CardPanMasked"/>).
     /// 2) تغییر وضعیت فقط از مسیر <see cref="TransitionTo"/> ممکن است،
     ///    تا انتقال غیرمجاز (مثل Pending → Succeeded بی‌تأیید درگاه) ممکن نباشد.
-    /// 3) IdempotencyKey در سطح دیتابیس یکتاست، نه فقط در کد.
+    /// 3) IdempotencyKey برای هر سفارش در سطح دیتابیس یکتاست، نه فقط در کد (Batch 63).
     /// </summary>
     [Table("Payment")]
     public class Payment : AuditableEntity
@@ -62,8 +62,9 @@ namespace Application.Entities
         public PaymentGatewayType Gateway { get; set; } = PaymentGatewayType.Manual;
 
         /// <summary>
-        /// کلید یکتای idempotency.
-        /// اگر کلاینت دو بار درخواست بدهد، همان پرداخت قبلی برگردانده می‌شود.
+        /// کلید idempotency در محدودهٔ سفارش (<see cref="OrderId"/>).
+        /// اگر کلاینت دو بار برای همان سفارش درخواست بدهد، همان پرداخت قبلی برگردانده می‌شود؛
+        /// همان کلید روی سفارش دیگری مجاز است و پرداخت مستقل می‌سازد (Batch 63).
         /// </summary>
         [MaxLength(64)]
         public string? IdempotencyKey { get; set; }

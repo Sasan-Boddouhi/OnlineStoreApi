@@ -1236,10 +1236,6 @@ namespace DataLayer.Migrations
 
                     b.HasKey("PaymentId");
 
-                    b.HasIndex("IdempotencyKey")
-                        .IsUnique()
-                        .HasFilter("[IdempotencyKey] IS NOT NULL");
-
                     b.HasIndex("InvoiceId");
 
                     b.HasIndex("OrderId");
@@ -1249,6 +1245,10 @@ namespace DataLayer.Migrations
                     b.HasIndex("TransactionId")
                         .IsUnique()
                         .HasFilter("[TransactionId] IS NOT NULL");
+
+                    b.HasIndex("OrderId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasFilter("[IdempotencyKey] IS NOT NULL");
 
                     b.ToTable("Payment");
                 });

@@ -6,6 +6,12 @@ namespace BusinessLogic.DTOs.Cart
     /// </summary>
     public class CheckoutDto
     {
+        /// <summary>
+        /// Batch 63: آدرس ذخیره‌شدهٔ کاربر. اگر داده شود، مالکیت آن سنجیده و بخش‌های آدرس از همان
+        /// ردیف snapshot می‌شوند؛ فیلدهای متنی زیر فقط برای کلاینت‌هایی است که آدرس ذخیره‌شده ندارند.
+        /// </summary>
+        public int? AddressId { get; set; }
+
         public string ShippingFullName { get; set; } = null!;
         public string ShippingAddress { get; set; } = null!;
         public string ShippingPhoneNumber { get; set; } = null!;

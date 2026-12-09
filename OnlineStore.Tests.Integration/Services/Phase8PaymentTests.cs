@@ -103,7 +103,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task InitiatePayment_SameKeyDifferentOrder_IsRejected()
+    public async Task InitiatePayment_SameKeyOnDifferentOrders_IsScopedToEachOrder()
     {
         var (firstOrder, buyerUser) = await CreatePayableOrderAsync(50m);
         var (secondOrder, _) = await CreatePayableOrderAsync(60m, buyerUser);
@@ -111,12 +111,19 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         var key = $"key-{Guid.NewGuid():N}";
 
-        await PaymentService.InitiateAsync(firstOrder.OrderId, key);
+        // Batch 63: the idempotency key is scoped to the order. The same key on a second order creates a
+        // separate payment; only a replay on the same order returns the earlier payment.
+        var first = await PaymentService.InitiateAsync(firstOrder.OrderId, key);
+        var second = await PaymentService.InitiateAsync(secondOrder.OrderId, key);
 
-        var act = () => PaymentService.InitiateAsync(secondOrder.OrderId, key);
+        first.IsReplay.Should().BeFalse();
+        second.IsReplay.Should().BeFalse();
+        second.PaymentId.Should().NotBe(first.PaymentId);
+        second.OrderId.Should().Be(secondOrder.OrderId);
 
-        var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 54 (API-06): reused idempotency key is 409
-        ex.And.Code.Should().Be("IDEMPOTENCY_KEY_REUSED");
+        var replay = await PaymentService.InitiateAsync(secondOrder.OrderId, key);
+        replay.IsReplay.Should().BeTrue();
+        replay.PaymentId.Should().Be(second.PaymentId);
     }
 
     [Fact]

@@ -6,7 +6,7 @@ namespace Online_Store_Application.Swagger;
 
 /// <summary>
 /// Batch 67 (API-05): هدرهای سفارشی در امضای اکشن‌ها نیستند و خودکار مستند نمی‌شوند.
-/// <c>X-Cart-Session</c> روی عملیات سبد و checkout، <c>Idempotency-Key</c> روی آغاز پرداخت، و
+/// <c>X-Cart-Session</c> روی عملیات سبد و checkout، <c>Idempotency-Key</c> روی checkout و آغاز پرداخت، و
 /// <c>X-Client-Platform</c> / <c>X-App-Version</c> (اختیاری) روی همهٔ عملیات اضافه می‌شوند.
 /// </summary>
 public sealed class HeaderParametersFilter : IOperationFilter
@@ -19,10 +19,12 @@ public sealed class HeaderParametersFilter : IOperationFilter
             Add(operation, "X-Cart-Session",
                 "Guest cart identifier. Send it for guests; signed-in users are identified by the token.");
 
-        if (controller == "Payments" && context.ApiDescription.RelativePath is { } path
-            && path.EndsWith("payments/initiate", StringComparison.OrdinalIgnoreCase))
+        // Batch 63: checkout also accepts the idempotency key as a header (the header wins over the body).
+        if (context.ApiDescription.RelativePath is { } path
+            && (path.EndsWith("payments/initiate", StringComparison.OrdinalIgnoreCase)
+                || path.EndsWith("carts/checkout", StringComparison.OrdinalIgnoreCase)))
             Add(operation, "Idempotency-Key",
-                "Unique key per payment attempt; a repeated request with the same key returns the same payment.");
+                "Unique key per request; a repeated request with the same key returns the same result.");
 
         Add(operation, "X-Client-Platform", "Optional client platform name, for example web, android or ios.");
         Add(operation, "X-App-Version", "Optional client application version.");

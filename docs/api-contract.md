@@ -16,7 +16,7 @@ The script builds the API, starts it in the `Testing` environment with placehold
 - **Operation ids** are `{Controller}_{Action}`. An action reachable by a second route gets the suffix `_Alias` on that route (`SellerPayouts_Pay` and `SellerPayouts_Pay_Alias`).
 - **Errors.** Every operation lists 400, 404, 409, 422, 429 and 500, plus 401 and 403 when it needs authentication, all as `application/problem+json` with the shared `ProblemDetails` schema (`ValidationProblemDetails` for 400 and 422). Each error response carries `x-error-codes`, the registry codes that use that status.
 - **Required members.** A non-nullable C# member is `required`; `string?` and `int?` are optional and `nullable`.
-- **Headers.** `X-Cart-Session` on cart operations, `Idempotency-Key` on `payments/initiate`, optional `X-Client-Platform` and `X-App-Version` on every operation.
+- **Headers.** `X-Cart-Session` on cart operations, `Idempotency-Key` on `payments/initiate` and `carts/checkout` (Batch 63), optional `X-Client-Platform` and `X-App-Version` on every operation.
 - **Enums** are PascalCase strings in requests and responses (Batch 55). The schema is `type: string` with the names in `enum`; a numeric value or an unknown name is a 422.
 - **Dates** are UTC ISO-8601 with the `Z` marker (Batch 55); the EF model forces `DateTimeKind.Utc` on read and write.
 - **Money** is whole Rial in JSON: a money field is written as an integer (`1500000`, never `1500000.00`) and a fractional money value in a request is a 422 (Batch 55). Quantities and percentages stay decimal.
@@ -42,6 +42,13 @@ Error codes (registered in `openapi/error-codes.json`):
 | `RATE_LIMIT_EXCEEDED` | 429 (`Retry-After`) | send limits: one code per phone per 120 s, 5 per hour, 10 per day; per-IP limits on send and verify |
 
 `USER_PHONE_EXISTS` (409) is only returned after a successful verification, so only the phone's owner learns that an account exists.
+
+## Checkout (Batch 63)
+
+- `POST carts/quote` previews the checkout totals without writing anything. Body `{ couponCode?, shippingMethodId? }`; response `cartQuoteDto` with `items`, `totalItems`, `itemsTotal`, `discountAmount`, `discountCappedByMinimumPayable`, `shippingTotal`, `payableTotal`, `shippingMethodId`, `couponCode`, `couponApplied` and `groups[]` (`sellerId`, `sellerStoreName`, `subTotal`, `discountAmount`, `shippingAmount`). It applies the same stock, quantity, shipping-method and coupon rules as checkout, but creates no order, reserves no stock and does not consume the coupon. It works for guests (`X-Cart-Session`) and signed-in users.
+- `POST carts/checkout` accepts `addressId` — the user's saved address. Ownership is checked (`403 ADDRESS_FORBIDDEN`, `404 ADDRESS_NOT_FOUND`) and the order snapshots the saved name, address, province, city and postal code; the free-text `shippingFullName`/`shippingAddress`/`shippingProvince`/`shippingCity`/`shippingPostalCode` are then ignored. `shippingPhoneNumber` is always required because `Address` stores no phone. Without `addressId` the free-text contract is unchanged.
+- `Idempotency-Key` is read as a header on both `carts/checkout` and `payments/initiate` (the header wins over the body field). A repeated checkout with the same key returns the first order; a repeated payment initiation returns the first payment.
+- Payment idempotency keys are scoped to the order (`UNIQUE(OrderId, IdempotencyKey)`, migration `Phase15_Batch63_PaymentIdempotencyScope`). The same key on a different order creates a separate payment; the previous `IDEMPOTENCY_KEY_REUSED` conflict no longer exists.
 
 ## Orders (Batch 62)
 

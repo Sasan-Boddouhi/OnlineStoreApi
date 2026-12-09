@@ -165,10 +165,11 @@ namespace DataLayer.Context
                 .HasFilter("[TransactionId] IS NOT NULL");
 
             // Phase 8 — Idempotency در سطح دیتابیس، نه فقط کد.
+            // Batch 63: کلید به ازای هر سفارش یکتاست؛ همان کلید روی سفارش دیگر پرداخت مستقل می‌سازد.
             // فیلتر لازم است چون SQL Server فقط یک NULL را در ایندکس یکتا می‌پذیرد
             // و پرداخت‌های بدون کلید (مثلاً دستی) باید بتوانند چندتایی باشند.
             modelBuilder.Entity<Payment>()
-                .HasIndex(p => p.IdempotencyKey)
+                .HasIndex(p => new { p.OrderId, p.IdempotencyKey })
                 .IsUnique()
                 .HasFilter("[IdempotencyKey] IS NOT NULL");
 

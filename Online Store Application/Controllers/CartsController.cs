@@ -29,6 +29,9 @@ public class CartsController : ControllerBase
     /// <summary>هدر شناسهٔ نشست برای سبد مهمان.</summary>
     public const string SessionHeader = "X-Cart-Session";
 
+    /// <summary>Batch 63: کلید idempotency درخواست checkout (هدر بر بدنه مقدم است).</summary>
+    public const string IdempotencyHeader = "Idempotency-Key";
+
     private readonly ICartService _cartService;
     private readonly ICurrentUserService _currentUser;
 
@@ -127,16 +130,45 @@ public class CartsController : ControllerBase
         return Ok(await _cartService.MergeAnonymousCartAsync(sessionId, userId, cancellationToken));
     }
 
-    /// <summary>تبدیل سبد به سفارش.</summary>
+    /// <summary>
+    /// Batch 63 — پیش‌فاکتور سبد: همان مبالغ checkout (جمع اقلام، تخفیف، ارسال و مبلغ قابل پرداخت)
+    /// بدون ساخت سفارش، رزرو موجودی یا مصرف کوپن. برای مهمان و کاربر کار می‌کند.
+    /// </summary>
+    [HttpPost("quote")]
+    [AllowAnonymous]
+    [EnableRateLimiting("CheckoutLimiter")]
+    [ProducesResponseType(typeof(CartQuoteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<CartQuoteDto>> Quote(
+        [FromBody] CartQuoteRequest dto,
+        CancellationToken cancellationToken)
+        => Ok(await _cartService.QuoteAsync(UserId, SessionId, dto, cancellationToken));
+
+    /// <summary>
+    /// تبدیل سبد به سفارش.
+    /// Batch 63: کلید idempotency از هدر <c>Idempotency-Key</c> یا بدنه خوانده می‌شود؛ درخواست تکراری
+    /// با همان کلید همان سفارش را برمی‌گرداند و سفارش دوم ساخته نمی‌شود.
+    /// </summary>
     [HttpPost("checkout")]
     [Authorize]
     [EnableRateLimiting("CheckoutLimiter")]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<OrderDto>> Checkout(
         [FromBody] CheckoutDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _cartService.CheckoutAsync(UserId, SessionId, dto, cancellationToken));
+    {
+        var headerKey = Request.Headers[IdempotencyHeader].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(headerKey))
+            dto.IdempotencyKey = headerKey;
+
+        return Ok(await _cartService.CheckoutAsync(UserId, SessionId, dto, cancellationToken));
+    }
 }

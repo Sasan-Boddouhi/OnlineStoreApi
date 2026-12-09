@@ -8,17 +8,26 @@ public class CheckoutDtoValidator : AbstractValidator<CheckoutDto>
 {
     public CheckoutDtoValidator()
     {
+        // Batch 63: با addressId، آدرس از دفترچهٔ آدرس کاربر snapshot می‌شود و متن آزاد لازم نیست.
+        // بدون addressId همان مسیر قبلی است و هر سه فیلد متنی الزامی‌اند.
         RuleFor(x => x.ShippingFullName)
-            .NotEmpty().WithMessage("نام تحویل‌گیرنده الزامی است.")
+            .NotEmpty().When(x => !x.AddressId.HasValue)
+            .WithMessage("نام تحویل‌گیرنده الزامی است.")
             .MaximumLength(100).WithMessage("نام تحویل‌گیرنده نباید بیش از ۱۰۰ کاراکتر باشد.");
 
         RuleFor(x => x.ShippingAddress)
-            .NotEmpty().WithMessage("آدرس تحویل الزامی است.")
+            .NotEmpty().When(x => !x.AddressId.HasValue)
+            .WithMessage("آدرس تحویل الزامی است.")
             .MaximumLength(500).WithMessage("آدرس تحویل نباید بیش از ۵۰۰ کاراکتر باشد.");
 
+        // شمارهٔ تحویل‌گیرنده همیشه لازم است: Address شمارهٔ تماس ندارد.
         RuleFor(x => x.ShippingPhoneNumber)
             .NotEmpty().WithMessage("شماره تماس الزامی است.")
             .MustBeIranianMobile();
+
+        RuleFor(x => x.AddressId)
+            .GreaterThan(0).When(x => x.AddressId.HasValue)
+            .WithMessage("شناسهٔ آدرس معتبر نیست.");
 
         RuleFor(x => x.Description)
             .MaximumLength(500).WithMessage("توضیحات نباید بیش از ۵۰۰ کاراکتر باشد.");

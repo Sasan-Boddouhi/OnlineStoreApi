@@ -18,7 +18,8 @@ namespace BusinessLogic.Services.Implementations;
 /// Phase 8 — سرویس پرداخت.
 ///
 /// سه اصل غیرقابل مذاکره:
-/// 1) Idempotency در سطح دیتابیس: UNIQUE(IdempotencyKey) + فیلتر NULL.
+/// 1) Idempotency در سطح دیتابیس: UNIQUE(OrderId, IdempotencyKey) + فیلتر NULL (Batch 63).
+///    کلید در محدودهٔ همان سفارش یکتاست؛ دو سفارش می‌توانند همان کلید را داشته باشند.
 ///    اگر دو درخواست همزمان برسند، دیتابیس یکی را رد می‌کند و ما همان رکورد موجود
 ///    را برمی‌گردانیم؛ نه اینکه خطا بدهیم و کاربر دو بار پول بدهد.
 /// 2) هیچ‌گاه اطلاعات کارت ذخیره نمی‌شود؛ فقط Authority درگاه.
@@ -100,18 +101,14 @@ public sealed class PaymentService : IPaymentService
 
         if (key is not null)
         {
-            var existing = await FindByKeyAsync(key, cancellationToken);
+            // Batch 63: کلید در محدودهٔ همین سفارش جست‌وجو می‌شود؛ همان کلید روی سفارش دیگری ردیف تازه می‌سازد.
+            var existing = await FindByKeyAsync(key, orderId, cancellationToken);
 
             if (existing is not null)
             {
-                // همان کلید، همان سفارش ⇒ replay بی‌خطر.
-                if (existing.OrderId != orderId)
-                    throw new ConflictException(
-                        "این IdempotencyKey قبلاً برای سفارش دیگری استفاده شده است.",
-                        "IDEMPOTENCY_KEY_REUSED");
-
                 _logger.LogInformation(
-                    "Idempotent replay for key {Key}, payment {PaymentId}", key, existing.PaymentId);
+                    "Idempotent replay for key {Key} of order {OrderId}, payment {PaymentId}",
+                    key, orderId, existing.PaymentId);
 
                 return ToReplayResult(existing, orderId);
             }
@@ -205,9 +202,9 @@ public sealed class PaymentService : IPaymentService
         catch (DbUpdateException ex) when (key is not null && ex is not DbUpdateConcurrencyException)
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
-            _logger.LogWarning(ex, "Concurrent payment insert for key {Key}; returning existing", key);
+            _logger.LogWarning(ex, "Concurrent payment insert for key {Key} of order {OrderId}; returning existing", key, orderId);
 
-            var winner = await FindByKeyAsync(key, cancellationToken);
+            var winner = await FindByKeyAsync(key, orderId, cancellationToken);
 
             if (winner is null)
                 throw;
@@ -616,10 +613,11 @@ public sealed class PaymentService : IPaymentService
         return payment;
     }
 
-    private async Task<Payment?> FindByKeyAsync(string key, CancellationToken cancellationToken)
+    /// <summary>Batch 63: IdempotencyKey فقط در محدودهٔ سفارش یکتاست، پس جست‌وجو هم با OrderId انجام می‌شود.</summary>
+    private async Task<Payment?> FindByKeyAsync(string key, int orderId, CancellationToken cancellationToken)
         => await _unitOfWork.Repository<Payment>()
             .FirstOrDefaultAsync(
-                new Spec<Payment>().Where(p => p.IdempotencyKey == key),
+                new Spec<Payment>().Where(p => p.OrderId == orderId && p.IdempotencyKey == key),
                 cancellationToken);
 
     /// <summary>
@@ -937,8 +935,21 @@ public sealed class PaymentService : IPaymentService
         return invoice;
     }
 
+    /// <summary>
+    /// Batch 63: کلید می‌تواند از هدر <c>Idempotency-Key</c> بیاید و از اعتبارسنج بدنه عبور نکند؛
+    /// طول ستون Payment.IdempotencyKey سقف دارد، پس همین‌جا هم سنجیده می‌شود.
+    /// </summary>
     private static string? NormalizeKey(string? key)
-        => string.IsNullOrWhiteSpace(key) ? null : key.Trim();
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+
+        var trimmed = key.Trim();
+        if (trimmed.Length > 64)
+            throw new UnprocessableEntityException("کلید یکتایی نباید بیش از ۶۴ کاراکتر باشد.", "VALIDATION_ERROR");
+
+        return trimmed;
+    }
 
     private PaymentGatewayType ResolveGatewayType()
         => Enum.TryParse<PaymentGatewayType>(_settings.Provider, ignoreCase: true, out var parsed)

@@ -31,6 +31,7 @@ namespace BusinessLogic.Services.Implementations
         private readonly IMapper _mapper;
         private readonly IPricingService _pricingService;
         private readonly PaymentGatewaySettings _gatewaySettings;
+        private readonly CommissionSettings _commissionSettings;
 
         public CartService(
             IUnitOfWork unitOfWork,
@@ -39,7 +40,8 @@ namespace BusinessLogic.Services.Implementations
             IOrderService orderService,
             IMapper mapper,
             IPricingService pricingService,
-            IOptions<PaymentGatewaySettings> gatewaySettings)
+            IOptions<PaymentGatewaySettings> gatewaySettings,
+            IOptions<CommissionSettings> commissionSettings)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;
@@ -48,6 +50,7 @@ namespace BusinessLogic.Services.Implementations
             _mapper = mapper;
             _pricingService = pricingService;
             _gatewaySettings = gatewaySettings.Value;
+            _commissionSettings = commissionSettings.Value;
         }
 
         public CartService(
@@ -56,7 +59,8 @@ namespace BusinessLogic.Services.Implementations
             IInventoryService inventoryService,
             IOrderService orderService)
             : this(unitOfWork, logger, inventoryService, orderService, null!,
-                new PricingService(), Options.Create(new PaymentGatewaySettings()))
+                new PricingService(), Options.Create(new PaymentGatewaySettings()),
+                Options.Create(new CommissionSettings()))
         {
         }
 
@@ -169,14 +173,6 @@ namespace BusinessLogic.Services.Implementations
                     .FirstOrDefault()));
         }
 
-        private async Task<Dictionary<int, string>> LoadProductNamesAsync(
-            Dictionary<int, SellerProduct> listings,
-            CancellationToken cancellationToken)
-        {
-            var info = await LoadProductInfoAsync(listings, cancellationToken);
-            return info.ToDictionary(k => k.Key, v => v.Value.Name);
-        }
-
         private async Task<SellerProduct> LoadActiveListingAsync(int listingId, CancellationToken cancellationToken)
         {
             var listing = await _unitOfWork.Repository<SellerProduct>()
@@ -236,6 +232,174 @@ namespace BusinessLogic.Services.Implementations
             if (available < quantity)
                 // Batch 7b: کمبود موجودی تعارض وضعیت است (409)، هم‌سو با Inventory.Reserve در دامنه.
                 throw new ConflictException("موجودی کافی نیست.", "INSUFFICIENT_STOCK");
+        }
+
+        /// <summary>
+        /// Batch 63 — اعتبارسنجی مشترک اقلام سبد برای quote و checkout: Listing موجود و قابل خرید،
+        /// مقدار مجاز واحد کالا و موجودی کافی. دیکشنری Listingها برگردانده می‌شود تا فراخوان دوباره نخواند.
+        /// </summary>
+        private async Task<Dictionary<int, SellerProduct>> LoadAndValidateItemsAsync(
+            Cart cart,
+            CancellationToken cancellationToken)
+        {
+            var listings = await LoadListingsAsync(cart.Items.Select(i => i.ListingId), cancellationToken);
+
+            foreach (var item in cart.Items.OrderBy(i => i.CartItemId))
+            {
+                if (!listings.TryGetValue(item.ListingId, out var listing))
+                    throw new NotFoundException(
+                        $"پیشنهاد فروش {item.ListingId} دیگر موجود نیست.", "LISTING_NOT_FOUND");
+
+                await EnsureListingPurchasableAsync(
+                    listing,
+                    $"«{listing.Variant?.Name ?? listing.VariantId.ToString()}» دیگر قابل خرید نیست.",
+                    cancellationToken);
+
+                // Batch 45c: قلمی که پیش از 45c با مقدار نامعتبر در سبد مانده، به سفارش نمی‌رسد.
+                await ListingQuantityRule.EnsureValidAsync(_unitOfWork, item.ListingId, item.Quantity, cancellationToken);
+                await EnsureStockAsync(item.ListingId, item.Quantity, cancellationToken);
+            }
+
+            return listings;
+        }
+
+        /// <summary>
+        /// Batch 63 — هزینهٔ هر بسته از روش ارسال فعال خوانده می‌شود (همان قاعدهٔ Batch 6/F-11 و Batch 45/N4).
+        /// اگر هیچ روش فعالی وجود ندارد، ارسال رایگان است؛ وگرنه انتخاب روش الزامی است.
+        /// </summary>
+        private async Task<decimal> ResolveShippingFeePerParcelAsync(
+            int? shippingMethodId,
+            CancellationToken cancellationToken)
+        {
+            if (shippingMethodId.HasValue)
+            {
+                var shippingMethod = await _unitOfWork.Repository<ShippingMethod>()
+                    .GetByIdAsync(shippingMethodId.Value, cancellationToken);
+                if (shippingMethod is null || !shippingMethod.IsActive)
+                    throw new UnprocessableEntityException("روش ارسال نامعتبر یا غیرفعال است.", "INVALID_SHIPPING_METHOD");
+
+                return shippingMethod.BaseCost;
+            }
+
+            if (await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.IsActive, cancellationToken))
+                throw new UnprocessableEntityException("انتخاب روش ارسال برای ثبت سفارش الزامی است.", "SHIPPING_METHOD_REQUIRED");
+
+            return 0;
+        }
+
+        /// <summary>Batch 63 — کوپن اعتبارسنجی‌شده و ورودی قیمت‌گذاری آن.</summary>
+        private sealed record ResolvedCoupon(Coupon Entity, PricingCoupon Pricing);
+
+        /// <summary>
+        /// Batch 63 — اعتبارسنجی کوپن در یک نقطه، مشترک بین quote و checkout (انقضا، سقف کلی، سقف هر کاربر
+        /// و حداقل مبلغ سفارش). برای مهمان <paramref name="customerId"/> خالی است و سقف هر کاربر در checkout
+        /// (که مشتری الزامی است) سنجیده می‌شود؛ quote فقط پیش‌نمایش است.
+        /// </summary>
+        private async Task<ResolvedCoupon?> ResolveCouponAsync(
+            string? couponCode,
+            int? customerId,
+            Cart cart,
+            IReadOnlyDictionary<int, SellerProduct> listings,
+            CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(couponCode))
+                return null;
+
+            var normalizedCode = couponCode.Trim().ToUpperInvariant();
+            var couponEntity = await _unitOfWork.Repository<Coupon>()
+                .FirstOrDefaultAsync(new Spec<Coupon>().Where(c => c.Code == normalizedCode && c.IsActive).AsTracking(), cancellationToken);
+
+            if (couponEntity is null)
+                throw new UnprocessableEntityException("کد تخفیف معتبر نیست.", "INVALID_COUPON");
+
+            if (couponEntity.ExpiresAtUtc.HasValue && couponEntity.ExpiresAtUtc.Value < DateTime.UtcNow)
+                throw new UnprocessableEntityException("کد تخفیف منقضی شده است.", "COUPON_EXPIRED");
+
+            // بررسی سقف استفاده کلی کوپن (M7.12)
+            if (couponEntity.UsageLimit.HasValue && couponEntity.UsedCount >= couponEntity.UsageLimit.Value)
+                throw new UnprocessableEntityException("ظرفیت استفاده از این کد تخفیف به پایان رسیده است.", "COUPON_LIMIT_REACHED");
+
+            // بررسی سقف استفاده به ازای هر کاربر — به استثنای سفارش‌های لغوشده (M7.13)
+            if (customerId.HasValue && couponEntity.UsageLimitPerUser.HasValue)
+            {
+                var userUsageCount = await _unitOfWork.Repository<Order>()
+                    .CountAsync(new Spec<Order>().Where(o => o.CustomerId == customerId.Value && o.CouponId == couponEntity.CouponId && o.Status != OrderStatus.Cancelled), cancellationToken);
+
+                if (userUsageCount >= couponEntity.UsageLimitPerUser.Value)
+                    throw new UnprocessableEntityException("شما به سقف مجاز استفاده از این کد تخفیف رسیده‌اید.", "COUPON_LIMIT_REACHED");
+            }
+
+            var itemsTotal = cart.Items.Sum(i =>
+            {
+                listings.TryGetValue(i.ListingId, out var l);
+                return RialMoney.LineTotal(i.Quantity, l?.Price ?? i.UnitPrice);
+            });
+
+            if (couponEntity.MinOrderAmount.HasValue && itemsTotal < couponEntity.MinOrderAmount.Value)
+                throw new UnprocessableEntityException($"حداقل مبلغ سفارش برای اعمال این کد تخفیف {couponEntity.MinOrderAmount.Value:N0} است.", "COUPON_MIN_AMOUNT_NOT_MET");
+
+            // Batch 45 (FIN-06/FIN-09): مبلغ تخفیف فقط در PricingService حساب می‌شود (ریال کامل، سقف N7).
+            return new ResolvedCoupon(
+                couponEntity,
+                new PricingCoupon(couponEntity.DiscountPercentage, couponEntity.MaxDiscountAmount, couponEntity.FundedBy));
+        }
+
+        /// <summary>
+        /// Batch 63 — snapshot آدرس ذخیره‌شده برای checkout. مالکیت آدرس سنجیده می‌شود (IDOR) و نام، متن آدرس،
+        /// استان، شهر و کد پستی از همان ردیف خوانده می‌شوند تا تغییر بعدی آدرس، سفارش ثبت‌شده را عوض نکند.
+        /// </summary>
+        private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode)>
+            ResolveAddressSnapshotAsync(int userId, int addressId, CancellationToken cancellationToken)
+        {
+            var address = await _unitOfWork.Repository<Address>()
+                .FirstOrDefaultAsync(new Spec<Address>().Where(a => a.AddressId == addressId), cancellationToken);
+
+            if (address is null)
+                throw new NotFoundException("آدرس یافت نشد.", "ADDRESS_NOT_FOUND");
+
+            if (address.UserId != userId)
+                throw new ForbiddenException("این آدرس متعلق به کاربر دیگری است.", "ADDRESS_FORBIDDEN");
+
+            var city = await _unitOfWork.Repository<City>().GetByIdAsync(address.CityId, cancellationToken);
+            var province = city is null
+                ? null
+                : await _unitOfWork.Repository<Province>().GetByIdAsync(city.ProvinceId, cancellationToken);
+
+            var fullName = $"{address.RecipientFirstName} {address.RecipientLastName}".Trim();
+
+            return (fullName, BuildAddressText(address), province?.ProvinceName, city?.CityName, address.PostalCode);
+        }
+
+        /// <summary>متن خوانای آدرس از بخش‌های ساختاریافته؛ حداکثر ۵۰۰ نویسه (ستون Order.ShippingAddress).</summary>
+        private static string BuildAddressText(Address address)
+        {
+            var parts = new List<string> { address.StreetAddress.Trim() };
+
+            if (!string.IsNullOrWhiteSpace(address.Plaque))
+                parts.Add($"پلاک {address.Plaque.Trim()}");
+            if (!string.IsNullOrWhiteSpace(address.Unit))
+                parts.Add($"واحد {address.Unit.Trim()}");
+            if (!string.IsNullOrWhiteSpace(address.ExtraDescription))
+                parts.Add(address.ExtraDescription.Trim());
+
+            var text = string.Join("، ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+            return text.Length <= 500 ? text : text[..500];
+        }
+
+        /// <summary>
+        /// Batch 63 — کلید idempotency از هدر یا بدنه می‌آید و ممکن است از اعتبارسنج بدنه عبور نکرده باشد؛
+        /// طول ستون Order.IdempotencyKey سقف دارد، پس همان‌جا هم سنجیده می‌شود.
+        /// </summary>
+        private static string? NormalizeIdempotencyKey(string? key)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+                return null;
+
+            var trimmed = key.Trim();
+            if (trimmed.Length > 100)
+                throw new UnprocessableEntityException("کلید یکتایی نباید بیش از ۱۰۰ کاراکتر باشد.", "VALIDATION_ERROR");
+
+            return trimmed;
         }
 
         /// <summary>
@@ -497,6 +661,76 @@ namespace BusinessLogic.Services.Implementations
             return await MapCartAsync(userCart, cancellationToken);
         }
 
+        /// <summary>
+        /// Batch 63 — پیش‌فاکتور سبد. هیچ ردیفی نوشته نمی‌شود: نه سفارش، نه رزرو موجودی، نه افزایش
+        /// شمارندهٔ کوپن. همان اعتبارسنجی‌های checkout اجرا می‌شوند تا عددی که کاربر می‌بیند با عددی که
+        /// پرداخت می‌کند یکی باشد (ارسال هر بسته، سقف کوپن و کمترین مبلغ درگاه).
+        /// </summary>
+        public async Task<CartQuoteDto> QuoteAsync(
+            int? userId,
+            string? sessionId,
+            CartQuoteRequest dto,
+            CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(dto);
+
+            var cart = await FindCartAsync(userId, sessionId, tracking: false, cancellationToken);
+
+            if (cart is null || cart.Items.Count == 0)
+                throw new BusinessException("سبد خرید خالی است.", "CART_EMPTY");
+
+            var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
+
+            var customerId = userId.HasValue
+                ? (await _unitOfWork.Repository<Customer>()
+                    .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId.Value), cancellationToken))?.CustomerId
+                : null;
+
+            var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
+            var coupon = await ResolveCouponAsync(dto.CouponCode, customerId, cart, listings, cancellationToken);
+
+            var groups = cart.Items
+                .GroupBy(i => listings[i.ListingId].SellerId)
+                .Select(g =>
+                {
+                    var subTotal = g.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].Price));
+                    var rate = listings[g.First().ListingId].Seller?.CommissionRate ?? _commissionSettings.DefaultRate;
+                    return new PricingGroupInput(g.Key, subTotal, rate);
+                })
+                .ToList();
+
+            var pricing = _pricingService.Calculate(new PricingRequest(
+                groups,
+                shippingFeePerParcel,
+                coupon?.Pricing,
+                _gatewaySettings.MinimumAmountRial));
+
+            var cartDto = await MapCartAsync(cart, cancellationToken);
+
+            return new CartQuoteDto
+            {
+                CartId = cart.CartId,
+                Items = cartDto.Items,
+                TotalItems = cartDto.TotalItems,
+                ItemsTotal = pricing.ItemsTotal,
+                DiscountAmount = pricing.DiscountAmount,
+                DiscountCappedByMinimumPayable = pricing.DiscountCappedByMinimumPayable,
+                ShippingTotal = pricing.ShippingTotal,
+                PayableTotal = pricing.PayableTotal,
+                ShippingMethodId = dto.ShippingMethodId,
+                CouponCode = coupon?.Entity.Code,
+                CouponApplied = coupon is not null,
+                Groups = pricing.Groups.Select(g => new CartQuoteGroupDto
+                {
+                    SellerId = g.SellerId,
+                    SellerStoreName = listings.Values.FirstOrDefault(l => l.SellerId == g.SellerId)?.Seller?.StoreName ?? string.Empty,
+                    SubTotal = g.SubTotal,
+                    DiscountAmount = g.DiscountAmount,
+                    ShippingAmount = g.ShippingAmount
+                }).ToList()
+            };
+        }
+
         public async Task<OrderDto> CheckoutAsync(
             int? userId,
             string? sessionId,
@@ -507,10 +741,41 @@ namespace BusinessLogic.Services.Implementations
                 throw new UnauthorizedException(
                     "برای نهایی‌کردن سفارش باید وارد حساب کاربری شوید.", "CHECKOUT_REQUIRES_LOGIN");
 
-            if (string.IsNullOrWhiteSpace(dto.ShippingFullName)
-                || string.IsNullOrWhiteSpace(dto.ShippingAddress)
-                || string.IsNullOrWhiteSpace(dto.ShippingPhoneNumber))
-                throw new BusinessException("اطلاعات ارسال سفارش کامل نیست.", "CHECKOUT_SHIPPING_REQUIRED");
+            var idempotencyKey = NormalizeIdempotencyKey(dto.IdempotencyKey);
+
+            // Batch 63: با addressId آدرس ذخیره‌شده (پس از سنجش مالکیت) snapshot می‌شود؛ بدون آن
+            // همان مسیر متنی قبلی است و هر سه فیلد الزامی می‌مانند.
+            string shippingFullName;
+            string shippingAddress;
+            string? shippingProvince;
+            string? shippingCity;
+            string? shippingPostalCode;
+
+            if (dto.AddressId.HasValue)
+            {
+                if (string.IsNullOrWhiteSpace(dto.ShippingPhoneNumber))
+                    throw new BusinessException("اطلاعات ارسال سفارش کامل نیست.", "CHECKOUT_SHIPPING_REQUIRED");
+
+                var snapshot = await ResolveAddressSnapshotAsync(userId.Value, dto.AddressId.Value, cancellationToken);
+                shippingFullName = snapshot.FullName;
+                shippingAddress = snapshot.Address;
+                shippingProvince = snapshot.Province;
+                shippingCity = snapshot.City;
+                shippingPostalCode = snapshot.PostalCode;
+            }
+            else
+            {
+                if (string.IsNullOrWhiteSpace(dto.ShippingFullName)
+                    || string.IsNullOrWhiteSpace(dto.ShippingAddress)
+                    || string.IsNullOrWhiteSpace(dto.ShippingPhoneNumber))
+                    throw new BusinessException("اطلاعات ارسال سفارش کامل نیست.", "CHECKOUT_SHIPPING_REQUIRED");
+
+                shippingFullName = dto.ShippingFullName;
+                shippingAddress = dto.ShippingAddress;
+                shippingProvince = dto.ShippingProvince;
+                shippingCity = dto.ShippingCity;
+                shippingPostalCode = dto.ShippingPostalCode;
+            }
 
             // Batch 48b: شمارهٔ تحویل‌گیرنده فقط به شکل استاندارد 09… روی سفارش ذخیره می‌شود.
             var shippingPhone = IranianPhoneNumber.NormalizeOrThrow(dto.ShippingPhoneNumber);
@@ -529,14 +794,14 @@ namespace BusinessLogic.Services.Implementations
             }
 
             // M7.13: Idempotent checkout replay check (runs BEFORE cart empty check)
-            if (!string.IsNullOrWhiteSpace(dto.IdempotencyKey))
+            if (idempotencyKey is not null)
             {
                 var existingOrder = await _unitOfWork.Repository<Order>()
-                    .FirstOrDefaultAsync(new Spec<Order>().Where(o => o.CustomerId == customer.CustomerId && o.IdempotencyKey == dto.IdempotencyKey), cancellationToken);
+                    .FirstOrDefaultAsync(new Spec<Order>().Where(o => o.CustomerId == customer.CustomerId && o.IdempotencyKey == idempotencyKey), cancellationToken);
 
                 if (existingOrder != null)
                 {
-                    _logger.LogInformation("Idempotent checkout replay for key {Key}, order {OrderId}", dto.IdempotencyKey, existingOrder.OrderId);
+                    _logger.LogInformation("Idempotent checkout replay for key {Key}, order {OrderId}", idempotencyKey, existingOrder.OrderId);
                     return _mapper != null ? _mapper.Map<OrderDto>(existingOrder) : new OrderDto
                     {
                         OrderId = existingOrder.OrderId,
@@ -559,87 +824,18 @@ namespace BusinessLogic.Services.Implementations
 
             // ---- اعتبارسنجی کامل پیش از ساخت سفارش ----
             // هدف: تا جای ممکن از سفارش نیمه‌کاره جلوگیری کنیم.
-            var listings = await LoadListingsAsync(cart.Items.Select(i => i.ListingId), cancellationToken);
-            var productNames = await LoadProductNamesAsync(listings, cancellationToken);
-
-            foreach (var item in cart.Items.OrderBy(i => i.CartItemId))
-            {
-                if (!listings.TryGetValue(item.ListingId, out var listing))
-                    throw new NotFoundException(
-                        $"پیشنهاد فروش {item.ListingId} دیگر موجود نیست.", "LISTING_NOT_FOUND");
-
-                await EnsureListingPurchasableAsync(
-                    listing,
-                    $"«{listing.Variant?.Name ?? listing.VariantId.ToString()}» دیگر قابل خرید نیست.",
-                    cancellationToken);
-
-                // Batch 45c: قلمی که پیش از 45c با مقدار نامعتبر در سبد مانده، به سفارش نمی‌رسد.
-                await ListingQuantityRule.EnsureValidAsync(_unitOfWork, item.ListingId, item.Quantity, cancellationToken);
-                await EnsureStockAsync(item.ListingId, item.Quantity, cancellationToken);
-            }
+            var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
 
             // ---- محاسبه روش ارسال و تخفیف کوپن (M7.11 & M7.12) ----
             // Batch 6 (F-11): هزینهٔ ارسال فقط از روش ارسال روی سرور خوانده می‌شود. اگر دست‌کم یک
             // روش فعال وجود دارد، نفرستادن روش ارسال رد می‌شود؛ پیش‌تر همین حذف یک فیلد ارسال را رایگان می‌کرد.
             // Batch 45 (N4): BaseCost هزینهٔ هر بسته است؛ هر گروه فروشنده یک بسته (جمع در PricingService).
-            decimal shippingFeePerParcel = 0;
-            if (dto.ShippingMethodId.HasValue)
-            {
-                var shippingMethod = await _unitOfWork.Repository<ShippingMethod>()
-                    .GetByIdAsync(dto.ShippingMethodId.Value, cancellationToken);
-                if (shippingMethod is null || !shippingMethod.IsActive)
-                    throw new UnprocessableEntityException("روش ارسال نامعتبر یا غیرفعال است.", "INVALID_SHIPPING_METHOD");
+            var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
 
-                shippingFeePerParcel = shippingMethod.BaseCost;
-            }
-            else if (await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.IsActive, cancellationToken))
-            {
-                throw new UnprocessableEntityException("انتخاب روش ارسال برای ثبت سفارش الزامی است.", "SHIPPING_METHOD_REQUIRED");
-            }
-
-            int? couponId = null;
-            Coupon? couponEntity = null;
-            PricingCoupon? pricingCoupon = null;
-            if (!string.IsNullOrWhiteSpace(dto.CouponCode))
-            {
-                var normalizedCode = dto.CouponCode.Trim().ToUpperInvariant();
-                couponEntity = await _unitOfWork.Repository<Coupon>()
-                    .FirstOrDefaultAsync(new Spec<Coupon>().Where(c => c.Code == normalizedCode && c.IsActive).AsTracking(), cancellationToken);
-
-                if (couponEntity is null)
-                    throw new UnprocessableEntityException("کد تخفیف معتبر نیست.", "INVALID_COUPON");
-
-                if (couponEntity.ExpiresAtUtc.HasValue && couponEntity.ExpiresAtUtc.Value < DateTime.UtcNow)
-                    throw new UnprocessableEntityException("کد تخفیف منقضی شده است.", "COUPON_EXPIRED");
-
-                // بررسی سقف استفاده کلی کوپن (M7.12)
-                if (couponEntity.UsageLimit.HasValue && couponEntity.UsedCount >= couponEntity.UsageLimit.Value)
-                    throw new UnprocessableEntityException("ظرفیت استفاده از این کد تخفیف به پایان رسیده است.", "COUPON_LIMIT_REACHED");
-
-                // بررسی سقف استفاده به ازای هر کاربر — به استثنای سفارش‌های لغوشده (M7.13)
-                if (couponEntity.UsageLimitPerUser.HasValue)
-                {
-                    var userUsageCount = await _unitOfWork.Repository<Order>()
-                        .CountAsync(new Spec<Order>().Where(o => o.CustomerId == customer.CustomerId && o.CouponId == couponEntity.CouponId && o.Status != OrderStatus.Cancelled), cancellationToken);
-
-                    if (userUsageCount >= couponEntity.UsageLimitPerUser.Value)
-                        throw new UnprocessableEntityException("شما به سقف مجاز استفاده از این کد تخفیف رسیده‌اید.", "COUPON_LIMIT_REACHED");
-                }
-
-                var itemsTotal = cart.Items.Sum(i =>
-                {
-                    listings.TryGetValue(i.ListingId, out var l);
-                    return RialMoney.LineTotal(i.Quantity, l?.Price ?? i.UnitPrice);
-                });
-
-                if (couponEntity.MinOrderAmount.HasValue && itemsTotal < couponEntity.MinOrderAmount.Value)
-                    throw new UnprocessableEntityException($"حداقل مبلغ سفارش برای اعمال این کد تخفیف {couponEntity.MinOrderAmount.Value:N0} است.", "COUPON_MIN_AMOUNT_NOT_MET");
-
-                // Batch 45 (FIN-06/FIN-09): مبلغ تخفیف فقط در PricingService حساب می‌شود (ریال کامل، سقف N7).
-                pricingCoupon = new PricingCoupon(
-                    couponEntity.DiscountPercentage, couponEntity.MaxDiscountAmount, couponEntity.FundedBy);
-                couponId = couponEntity.CouponId;
-            }
+            var coupon = await ResolveCouponAsync(dto.CouponCode, customer.CustomerId, cart, listings, cancellationToken);
+            var couponEntity = coupon?.Entity;
+            var pricingCoupon = coupon?.Pricing;
+            int? couponId = couponEntity?.CouponId;
 
             // ---- ساخت سفارش در یک تراکنش (R9) ----
             // بدون تراکنش، شکست در وسط کار یک سفارش نیمه‌کاره با موجودی رزروشده
@@ -653,13 +849,13 @@ namespace BusinessLogic.Services.Implementations
             {
                 var created = await _orderService.CreateEmptyOrderAsync(
                     customer.CustomerId,
-                    dto.ShippingFullName,
-                    dto.ShippingAddress,
+                    shippingFullName,
+                    shippingAddress,
                     shippingPhone,
-                    dto.IdempotencyKey,
-                    dto.ShippingProvince,
-                    dto.ShippingCity,
-                    dto.ShippingPostalCode,
+                    idempotencyKey,
+                    shippingProvince,
+                    shippingCity,
+                    shippingPostalCode,
                     dto.CustomerNote,
                     cancellationToken);
 
@@ -738,11 +934,11 @@ namespace BusinessLogic.Services.Implementations
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
             }
-            catch (DbUpdateException) when (!string.IsNullOrWhiteSpace(dto.IdempotencyKey))
+            catch (DbUpdateException) when (idempotencyKey is not null)
             {
                 await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
                 var existingOrder = await _unitOfWork.Repository<Order>()
-                    .FirstOrDefaultAsync(new Spec<Order>().Where(o => o.CustomerId == customer.CustomerId && o.IdempotencyKey == dto.IdempotencyKey), cancellationToken);
+                    .FirstOrDefaultAsync(new Spec<Order>().Where(o => o.CustomerId == customer.CustomerId && o.IdempotencyKey == idempotencyKey), cancellationToken);
 
                 if (existingOrder != null)
                     return _mapper != null ? _mapper.Map<OrderDto>(existingOrder) : new OrderDto

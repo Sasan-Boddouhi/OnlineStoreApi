@@ -169,6 +169,8 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["POST api/v{version:apiVersion}/carts/checkout"] = Authenticated,
         ["POST api/v{version:apiVersion}/carts/items"] = Anonymous,
         ["POST api/v{version:apiVersion}/carts/merge"] = Authenticated,
+        // Batch 63: the quote previews checkout totals and writes nothing; guests may use it.
+        ["POST api/v{version:apiVersion}/carts/quote"] = Anonymous,
         ["POST api/v{version:apiVersion}/coupons"] = AdminOnly,
         ["POST api/v{version:apiVersion}/orders/{id:int}/cancel"] = Authenticated,
         ["POST api/v{version:apiVersion}/orders/{id:int}/deliver"] = AuthenticatedAdminOnly,
