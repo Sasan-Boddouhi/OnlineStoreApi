@@ -24,7 +24,7 @@ public class SellerPayoutsController : ControllerBase
     [HttpGet("my")]
     [ProducesResponseType(typeof(PagedResult<SellerPayoutDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMy(
+    public async Task<ActionResult<PagedResult<SellerPayoutDto>>> GetMy(
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
@@ -39,7 +39,7 @@ public class SellerPayoutsController : ControllerBase
     [ProducesResponseType(typeof(PagedResult<SellerPayoutDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetAll(
+    public async Task<ActionResult<PagedResult<SellerPayoutDto>>> GetAll(
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)

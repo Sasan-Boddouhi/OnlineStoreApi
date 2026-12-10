@@ -76,7 +76,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ApproveProductReview(int reviewId, CancellationToken cancellationToken)
+    public async Task<ActionResult> ApproveProductReview(int reviewId, CancellationToken cancellationToken)
     {
         await _reviewService.ApproveProductReviewAsync(reviewId, cancellationToken);
         return NoContent();
@@ -89,7 +89,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RejectProductReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> RejectProductReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.RejectProductReviewAsync(id, cancellationToken);
         return NoContent();
@@ -102,7 +102,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteProductReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> DeleteProductReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.DeleteProductReviewAsync(id, cancellationToken);
         return NoContent();
@@ -158,7 +158,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ApproveSellerReview(int reviewId, CancellationToken cancellationToken)
+    public async Task<ActionResult> ApproveSellerReview(int reviewId, CancellationToken cancellationToken)
     {
         await _reviewService.ApproveSellerReviewAsync(reviewId, cancellationToken);
         return NoContent();
@@ -171,7 +171,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RejectSellerReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> RejectSellerReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.RejectSellerReviewAsync(id, cancellationToken);
         return NoContent();
@@ -184,7 +184,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteSellerReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> DeleteSellerReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.DeleteSellerReviewAsync(id, cancellationToken);
         return NoContent();

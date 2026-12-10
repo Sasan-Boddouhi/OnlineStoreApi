@@ -1,3 +1,4 @@
+using BusinessLogic.DTOs.Listing;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -30,10 +31,10 @@ public class InventoryController : ControllerBase
     /// <summary>دریافت موجودی در دسترس یک پیشنهاد فروش.</summary>
     [HttpGet("available/{listingId:int}")]
     [AllowAnonymous]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAvailable(int listingId, CancellationToken cancellationToken = default)
+    [ProducesResponseType(typeof(ListingAvailabilityDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<ListingAvailabilityDto>> GetAvailable(int listingId, CancellationToken cancellationToken = default)
     {
         var available = await _inventoryService.GetAvailableAsync(listingId, cancellationToken);
-        return Ok(new { ListingId = listingId, AvailableQuantity = available });
+        return Ok(new ListingAvailabilityDto { ListingId = listingId, AvailableQuantity = available });
     }
 }

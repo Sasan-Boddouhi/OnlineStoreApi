@@ -36,7 +36,7 @@ public class ProvincesController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<ProvinceDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Get(
+    public async Task<ActionResult<PagedResult<ProvinceDto>>> Get(
         [FromQuery] string? filter,
         [FromQuery] string? sort,
         [FromQuery] int pageNumber = 1,
@@ -69,7 +69,7 @@ public class ProvincesController : ControllerBase
     [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(ProvinceDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ProvinceDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var result = await _provinceService.GetByIdAsync(id, cancellationToken);
         return result == null ? NotFound() : Ok(result);
@@ -83,7 +83,7 @@ public class ProvincesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create(
+    public async Task<ActionResult<ProvinceDto>> Create(
         [FromBody] CreateProvinceDto dto,
         CancellationToken cancellationToken)
     {
@@ -103,7 +103,7 @@ public class ProvincesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateProvinceDto dto,
         CancellationToken cancellationToken)
@@ -137,7 +137,7 @@ public class ProvincesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _provinceService.DeleteAsync(id, cancellationToken);
         if (!deleted)

@@ -105,7 +105,7 @@ public class ProductImagesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int productId, int imageId, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int productId, int imageId, CancellationToken cancellationToken)
     {
         await _imageService.DeleteAsync(productId, imageId, cancellationToken);
         return NoContent();

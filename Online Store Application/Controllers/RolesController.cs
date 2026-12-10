@@ -28,9 +28,9 @@ public class RolesController : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<RoleDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetAll()
+    public async Task<ActionResult<IEnumerable<RoleDto>>> GetAll(CancellationToken cancellationToken)
     {
-        var roles = await _roleService.GetAllAsync();
+        var roles = await _roleService.GetAllAsync(cancellationToken);
         return Ok(roles);
     }
 
@@ -40,9 +40,9 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<ActionResult<RoleDto>> GetById(int id, CancellationToken cancellationToken)
     {
-        var role = await _roleService.GetByIdAsync(id);
+        var role = await _roleService.GetByIdAsync(id, cancellationToken);
         if (role == null) return NotFound();
         return Ok(role);
     }
@@ -53,9 +53,9 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetByCode(string code)
+    public async Task<ActionResult<RoleDto>> GetByCode(string code, CancellationToken cancellationToken)
     {
-        var role = await _roleService.GetByCodeAsync(code);
+        var role = await _roleService.GetByCodeAsync(code, cancellationToken);
         if (role == null) return NotFound();
         return Ok(role);
     }
@@ -65,9 +65,9 @@ public class RolesController : ControllerBase
     [ProducesResponseType(typeof(IEnumerable<PermissionDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetPermissions()
+    public async Task<ActionResult<IEnumerable<PermissionDto>>> GetPermissions(CancellationToken cancellationToken)
     {
-        var permissions = await _permissionService.GetAllAsync();
+        var permissions = await _permissionService.GetAllAsync(cancellationToken);
         return Ok(permissions);
     }
 
@@ -77,7 +77,7 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetPermissionById(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<PermissionDto>> GetPermissionById(int id, CancellationToken cancellationToken = default)
     {
         var permission = await _permissionService.GetByIdAsync(id, cancellationToken);
         if (permission == null) return NotFound();
@@ -91,11 +91,11 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create([FromBody] CreateRoleDto dto)
+    public async Task<ActionResult<RoleDto>> Create([FromBody] CreateRoleDto dto, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        
-        var role = await _roleService.CreateAsync(dto);
+
+        var role = await _roleService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = role.RoleId }, role);
     }
 
@@ -107,12 +107,12 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateRoleDto dto)
+    public async Task<ActionResult> Update(int id, [FromBody] UpdateRoleDto dto, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.RoleId) return BadRequest("ID mismatch");
 
-        var role = await _roleService.UpdateAsync(id, dto);
+        var role = await _roleService.UpdateAsync(id, dto, cancellationToken);
         if (role == null) return NotFound();
         return NoContent();
     }
@@ -123,9 +123,9 @@ public class RolesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _roleService.DeleteAsync(id);
+        var deleted = await _roleService.DeleteAsync(id, cancellationToken);
         if (!deleted) return NotFound();
         return NoContent();
     }

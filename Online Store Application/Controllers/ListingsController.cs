@@ -112,7 +112,7 @@ public class ListingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateSellerProductDto dto,
         CancellationToken cancellationToken)
@@ -129,7 +129,7 @@ public class ListingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(
+    public async Task<ActionResult> Delete(
         int id,
         CancellationToken cancellationToken)
     {
@@ -149,7 +149,7 @@ public class ListingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdatePrice(
+    public async Task<ActionResult> UpdatePrice(
         int id,
         [FromBody] UpdateListingPriceRequest request,
         CancellationToken cancellationToken)

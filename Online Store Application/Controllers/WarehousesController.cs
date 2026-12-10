@@ -50,7 +50,7 @@ public class WarehousesController : ControllerBase
     [HttpGet]
     [ProducesResponseType(typeof(PagedResult<WarehouseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetAll(
+    public async Task<ActionResult<PagedResult<WarehouseDto>>> GetAll(
         [FromQuery] int? sellerId,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
@@ -78,7 +78,7 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<WarehouseDto>> GetById(int id, CancellationToken cancellationToken = default)
     {
         var warehouse = await _warehouseService.GetByIdAsync(id, cancellationToken);
         if (warehouse == null) return NotFound();
@@ -100,7 +100,7 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create([FromBody] CreateWarehouseDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<WarehouseDto>> Create([FromBody] CreateWarehouseDto dto, CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -129,7 +129,7 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateWarehouseDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult> Update(int id, [FromBody] UpdateWarehouseDto dto, CancellationToken cancellationToken = default)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.WarehouseId)
@@ -153,7 +153,7 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
         var deleted = await _warehouseService.DeleteAsync(id, userId, cancellationToken);

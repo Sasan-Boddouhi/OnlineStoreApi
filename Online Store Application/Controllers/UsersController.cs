@@ -56,11 +56,12 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetUsers(
+    public async Task<ActionResult<PagedResult<UserDto>>> GetUsers(
         [FromQuery] string? filter,
         [FromQuery] string? sort,
         [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
         var parseResult = StringQueryParser.TryParse<User>(
             filter, sort, QueryContext, pageNumber, pageSize);
@@ -78,7 +79,7 @@ public class UsersController : ControllerBase
             return QueryProblem.Create(HttpContext, "Invalid query values", validation.Errors);
         }
 
-        var result = await _userService.GetByQueryAsync(validation.Value!);
+        var result = await _userService.GetByQueryAsync(validation.Value!, cancellationToken);
         return Ok(result);
     }
 
@@ -90,9 +91,12 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetUserById(int id, [FromQuery] bool includeRoles = false)
+    public async Task<ActionResult<UserDto>> GetUserById(
+        int id,
+        [FromQuery] bool includeRoles = false,
+        CancellationToken cancellationToken = default)
     {
-        var user = await _userService.GetByIdAsync(id, includeRoles);
+        var user = await _userService.GetByIdAsync(id, includeRoles, cancellationToken);
         if (user == null) return NotFound();
         return Ok(user);
     }
@@ -107,7 +111,9 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
+    public async Task<ActionResult<UserDto>> CreateUser(
+        [FromBody] CreateUserDto dto,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -129,11 +135,13 @@ public class UsersController : ControllerBase
                         a.RecipientLastName,
                         a.ExtraDescription,
                         a.IsDefault))
-                    .ToList()));
+                    .ToList()),
+            cancellationToken);
 
         var created = await _userService.GetByIdAsync(
             userId,
-            includeRoles: true);
+            includeRoles: true,
+            cancellationToken);
 
         if (created is null)
         {
@@ -155,7 +163,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateUserProfileDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<UserProfileDto>> UpdateMyProfile([FromBody] UpdateUserProfileDto dto, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -179,7 +187,10 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserDto dto)
+    public async Task<ActionResult> UpdateUser(
+        int id,
+        [FromBody] UpdateUserDto dto,
+        CancellationToken cancellationToken)
     {
         if (id != dto.UserId)
             return BadRequest(new ProblemDetails
@@ -191,7 +202,7 @@ public class UsersController : ControllerBase
             });
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var updated = await _userService.UpdateAsync(dto);
+        var updated = await _userService.UpdateAsync(dto, cancellationToken);
         if (updated == null) return NotFound();
         return NoContent();
     }
@@ -209,7 +220,10 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> PatchUserStatus(int id, [FromBody] UpdateUserStatusDto dto)
+    public async Task<ActionResult> PatchUserStatus(
+        int id,
+        [FromBody] UpdateUserStatusDto dto,
+        CancellationToken cancellationToken)
     {
         if (id != dto.UserId)
             return BadRequest(new ProblemDetails
@@ -220,7 +234,7 @@ public class UsersController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        var result = await _userService.SetActiveStatusAsync(id, dto.IsActive);
+        var result = await _userService.SetActiveStatusAsync(id, dto.IsActive, cancellationToken);
         if (!result) return NotFound();
         return NoContent();
     }
@@ -237,9 +251,9 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> DeleteUser(int id)
+    public async Task<ActionResult> DeleteUser(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _userService.DeleteAsync(id);
+        var deleted = await _userService.DeleteAsync(id, cancellationToken);
         if (!deleted) return NotFound();
         return NoContent();
     }
@@ -256,12 +270,15 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
-    public async Task<IActionResult> AssignRoles(int id, [FromBody] AssignRolesDto dto)
+    public async Task<ActionResult> AssignRoles(
+        int id,
+        [FromBody] AssignRolesDto dto,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid)
             return BadRequest(ModelState);
 
-        await _userService.AssignRolesAsync(id, dto.RoleIds);
+        await _userService.AssignRolesAsync(id, dto.RoleIds, cancellationToken);
         return NoContent();
     }
 
@@ -273,13 +290,13 @@ public class UsersController : ControllerBase
     [HttpGet("me/addresses")]
     [ProducesResponseType(typeof(IEnumerable<AddressDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMyAddresses()
+    public async Task<ActionResult<IEnumerable<AddressDto>>> GetMyAddresses(CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var addresses = await _addressService.GetAllAsync(userId);
+        var addresses = await _addressService.GetAllAsync(userId, cancellationToken);
         return Ok(addresses);
     }
 
@@ -291,7 +308,9 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> CreateMyAddress([FromBody] CreateAddressDto dto)
+    public async Task<ActionResult<AddressDto>> CreateMyAddress(
+        [FromBody] CreateAddressDto dto,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -299,7 +318,7 @@ public class UsersController : ControllerBase
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var address = await _addressService.CreateAsync(userId, dto);
+        var address = await _addressService.CreateAsync(userId, dto, cancellationToken);
         return CreatedAtAction(nameof(GetMyAddresses), new { }, address);
     }
 
@@ -312,7 +331,10 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> UpdateMyAddress(int addressId, [FromBody] UpdateAddressDto dto)
+    public async Task<ActionResult<AddressDto>> UpdateMyAddress(
+        int addressId,
+        [FromBody] UpdateAddressDto dto,
+        CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
 
@@ -320,7 +342,7 @@ public class UsersController : ControllerBase
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var address = await _addressService.UpdateAsync(userId, addressId, dto);
+        var address = await _addressService.UpdateAsync(userId, addressId, dto, cancellationToken);
         if (address == null) return NotFound();
         return Ok(address);
     }
@@ -332,13 +354,13 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteMyAddress(int addressId)
+    public async Task<ActionResult> DeleteMyAddress(int addressId, CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var deleted = await _addressService.DeleteAsync(userId, addressId);
+        var deleted = await _addressService.DeleteAsync(userId, addressId, cancellationToken);
         if (!deleted) return NotFound();
         return NoContent();
     }
@@ -350,13 +372,13 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetMyProfile()
+    public async Task<ActionResult<UserDto>> GetMyProfile(CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var user = await _userService.GetByIdAsync(userId, includeRoles: true);
+        var user = await _userService.GetByIdAsync(userId, includeRoles: true, cancellationToken);
         if (user == null) return NotFound();
         return Ok(user);
     }

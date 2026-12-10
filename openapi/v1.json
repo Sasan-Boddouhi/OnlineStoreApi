@@ -8834,7 +8834,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingAvailabilityDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingAvailabilityDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListingAvailabilityDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad request or invalid query parameters.",
@@ -29492,7 +29509,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryCountDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryCountDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubcategoryCountDto"
+                }
+              }
+            }
           },
           "400": {
             "description": "Bad request or invalid query parameters.",
@@ -35556,6 +35590,25 @@
         },
         "additionalProperties": false
       },
+      "ListingAvailabilityDto": {
+        "required": [
+          "availableQuantity",
+          "listingId"
+        ],
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "availableQuantity": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 68 — موجودی در دسترس یک پیشنهاد فروش (جایگزین پاسخ بی‌نوع قبلی)."
+      },
       "LoginDto": {
         "required": [
           "password",
@@ -38721,6 +38774,25 @@
           }
         },
         "additionalProperties": false
+      },
+      "SubcategoryCountDto": {
+        "required": [
+          "categoryId",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 68 — تعداد زیردسته‌بندی‌های یک دسته‌بندی (جایگزین پاسخ بی‌نوع قبلی)."
       },
       "SubmitSellerKycDto": {
         "required": [

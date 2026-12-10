@@ -11,6 +11,24 @@ pwsh scripts/generate-openapi.ps1 -Check   # exit 1 if the committed file is sta
 
 The script builds the API, starts it in the `Testing` environment with placeholder settings (no database or Redis is contacted) and runs `dotnet swagger tofile` (Swashbuckle CLI, pinned in `.config/dotnet-tools.json`). The CLI needs the .NET 9 runtime next to .NET 8 (`DOTNET_ROLL_FORWARD=LatestMajor` is set by the script).
 
+## Contract freeze v1 (Batch 69)
+
+The v1 contract is frozen as of Batch 69. `openapi/v1.json` and `openapi/error-codes.json` are regenerated from the code, committed, and checked in CI. No tag is created by this freeze; breaking changes now require a new API version.
+
+**API changes since contract v0** (client-facing summary):
+
+- **Serialization (Batch 55).** System.Text.Json only (Newtonsoft removed); dates are UTC ISO-8601 with `Z`; enums are PascalCase strings in requests and responses (a numeric or unknown value is 422); money is whole Rial in JSON (fractional money in a request is 422).
+- **Auth (Batches 46, 47, 56).** Two-step registration via OTP (`auth/otp/send`, `auth/otp/verify`, then `auth/register` with `phoneVerificationToken`); phone normalisation to `09xxxxxxxxx`; login throttling (429 `TOO_MANY_ATTEMPTS`) instead of a hard lock; session list/revoke (`auth/sessions`) and refresh device binding (401 `SESSION_DEVICE_MISMATCH`); `auth/me` returns the user's permissions; `X-Client-Platform`/`X-App-Version` are honoured (426 `APP_UPDATE_REQUIRED`).
+- **Authorization (Batch 57).** Permission-based policies replace role-name checks; the permission codes are `admin.full`, `catalog.products.write`, `users.manage`, `employees.manage`, `orders.read`, `seller.manage`, `finance.read`.
+- **Removed surfaces (Batch 58).** The payment webhook, manual invoice/inventory writes, and the employee API are gone; routes are lowercase per action.
+- **Paging (Batch 59).** List endpoints return `pagedResult` (`items`, `pageNumber`, `pageSize`, `totalCount`, `totalPages`, `hasPrevious`, `hasNext`).
+- **Products (Batch 61).** `price`, `barcode`, `imageUrl` and `expirationDate` are removed from product bodies; `ProductDto` exposes `slug`, `minPrice`, `inStock`, `sellerCount` and `primaryImageUrl`; `GET products/by-slug/{slug}`.
+- **Orders (Batch 62).** `orderNumber`, address snapshot fields, `customerNote`, `paidAtUtc`, `cancelledAtUtc`; `OrderDetailsDto` adds `groups[]`, `payment`, `canCancel`, `canRequestReturn` and `returnDeadlineUtc`.
+- **Checkout (Batch 63).** `POST carts/quote`; `addressId` on checkout with an ownership check; `Idempotency-Key` header on checkout and payment initiate; payment idempotency scoped per order.
+- **Returns (Batch 64).** Parcel-level return requests with seller/admin decision, partial reversal and partial refund.
+- **Seller and admin self-service (Batches 65, 66).** `sellers/me/orders|debts|statement`; `SellerDto.commissionRate`; admin `payments`, `audit-logs`, order filters (date/phone/order number) and `coupons/{id}/usage`.
+- **Typed responses (Batch 68).** Every action returns `ActionResult<T>`/`ActionResult` with `ProducesResponseType`; every async action accepts a `CancellationToken`; domain errors are mapped centrally to ProblemDetails (local try/catch removed).
+
 ## Conventions in the document
 
 - **Operation ids** are `{Controller}_{Action}`. An action reachable by a second route gets the suffix `_Alias` on that route (`SellerPayouts_Pay` and `SellerPayouts_Pay_Alias`).

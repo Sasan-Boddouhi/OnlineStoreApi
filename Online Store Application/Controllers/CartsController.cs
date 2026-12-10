@@ -104,7 +104,7 @@ public class CartsController : ControllerBase
     [HttpDelete("current")]
     [AllowAnonymous]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Clear(CancellationToken cancellationToken)
+    public async Task<ActionResult> Clear(CancellationToken cancellationToken)
     {
         await _cartService.ClearCartAsync(UserId, SessionId, cancellationToken);
         return NoContent();

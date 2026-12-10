@@ -29,7 +29,7 @@ public class CategoriesController : ControllerBase
     [AllowAnonymous]
     [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(IEnumerable<ProductCategoryDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<IEnumerable<ProductCategoryDto>>> GetAll(CancellationToken cancellationToken)
     {
         var result = await _categoryService.GetAllAsync(cancellationToken);
         return Ok(result);
@@ -40,7 +40,7 @@ public class CategoriesController : ControllerBase
     [AllowAnonymous]
     [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(IEnumerable<CategoryTreeDto>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetTree(CancellationToken cancellationToken)
+    public async Task<ActionResult<IEnumerable<CategoryTreeDto>>> GetTree(CancellationToken cancellationToken)
     {
         var result = await _categoryService.GetTreeAsync(cancellationToken);
         return Ok(result);
@@ -52,7 +52,7 @@ public class CategoriesController : ControllerBase
     [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(ProductCategoryDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ProductCategoryDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var result = await _categoryService.GetByIdAsync(id, cancellationToken);
         return result == null ? NotFound() : Ok(result);
@@ -66,7 +66,7 @@ public class CategoriesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create(
+    public async Task<ActionResult<ProductCategoryDto>> Create(
         [FromBody] CreateProductCategoryDto dto,
         CancellationToken cancellationToken)
     {
@@ -86,7 +86,7 @@ public class CategoriesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateProductCategoryDto dto,
         CancellationToken cancellationToken)
@@ -118,7 +118,7 @@ public class CategoriesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _categoryService.DeleteAsync(id, cancellationToken);
         if (!deleted)

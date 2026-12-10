@@ -36,7 +36,7 @@ public class CitiesController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<CityDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Get(
+    public async Task<ActionResult<PagedResult<CityDto>>> Get(
         [FromQuery] string? filter,
         [FromQuery] string? sort,
         [FromQuery] int pageNumber = 1,
@@ -69,7 +69,7 @@ public class CitiesController : ControllerBase
     [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(CityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<CityDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var result = await _cityService.GetByIdAsync(id, cancellationToken);
         return result == null ? NotFound() : Ok(result);
@@ -94,7 +94,7 @@ public class CitiesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create(
+    public async Task<ActionResult<CityDto>> Create(
         [FromBody] CreateCityDto dto,
         CancellationToken cancellationToken)
     {
@@ -114,7 +114,7 @@ public class CitiesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateCityDto dto,
         CancellationToken cancellationToken)
@@ -146,7 +146,7 @@ public class CitiesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _cityService.DeleteAsync(id, cancellationToken);
         if (!deleted)

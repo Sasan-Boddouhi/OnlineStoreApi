@@ -39,9 +39,11 @@ namespace WebApi.Controllers
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
-        public async Task<IActionResult> SendOtp([FromBody] OtpSendDto dto)
+        public async Task<ActionResult<OtpSendResultDto>> SendOtp(
+            [FromBody] OtpSendDto dto,
+            CancellationToken cancellationToken)
         {
-            var result = await _otpService.SendAsync(dto, HttpContext.GetClientRequestInfo().IpAddress);
+            var result = await _otpService.SendAsync(dto, HttpContext.GetClientRequestInfo().IpAddress, cancellationToken);
             return Ok(result);
         }
 
@@ -55,9 +57,11 @@ namespace WebApi.Controllers
         [ProducesResponseType(typeof(OtpVerifyResultDto), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-        public async Task<IActionResult> VerifyOtp([FromBody] OtpVerifyDto dto)
+        public async Task<ActionResult<OtpVerifyResultDto>> VerifyOtp(
+            [FromBody] OtpVerifyDto dto,
+            CancellationToken cancellationToken)
         {
-            var result = await _otpService.VerifyAsync(dto);
+            var result = await _otpService.VerifyAsync(dto, cancellationToken);
             return Ok(result);
         }
 
@@ -72,10 +76,12 @@ namespace WebApi.Controllers
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-        public async Task<IActionResult> Register([FromBody] RegisterDto dto)
+        public async Task<ActionResult<AuthResultDto>> Register(
+            [FromBody] RegisterDto dto,
+            CancellationToken cancellationToken)
         {
             var result =
-                await _authService.RegisterAsync(dto, HttpContext.GetClientRequestInfo());
+                await _authService.RegisterAsync(dto, HttpContext.GetClientRequestInfo(), cancellationToken);
 
             return Ok(result);
         }
@@ -92,9 +98,11 @@ namespace WebApi.Controllers
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-        public async Task<IActionResult> Login([FromBody] LoginDto dto)
+        public async Task<ActionResult<AuthResultDto>> Login(
+            [FromBody] LoginDto dto,
+            CancellationToken cancellationToken)
         {
-            var tokenResult = await _authService.LoginAsync(dto, HttpContext.GetClientRequestInfo());
+            var tokenResult = await _authService.LoginAsync(dto, HttpContext.GetClientRequestInfo(), cancellationToken);
             if (tokenResult == null)
                 return Unauthorized(new ProblemDetails
                 {
@@ -112,7 +120,7 @@ namespace WebApi.Controllers
         [HttpGet("me")]
         [ProducesResponseType(typeof(UserProfileDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> Me(CancellationToken cancellationToken)
+        public async Task<ActionResult<UserProfileDto>> Me(CancellationToken cancellationToken)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             if (!int.TryParse(userId, out var parsedUserId))
@@ -129,9 +137,11 @@ namespace WebApi.Controllers
         [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-        public async Task<IActionResult> Refresh([FromBody] RefreshTokenDto dto)
+        public async Task<ActionResult<AuthResultDto>> Refresh(
+            [FromBody] RefreshTokenDto dto,
+            CancellationToken cancellationToken)
         {
-            var tokenResult = await _authService.RefreshTokenAsync(dto.RefreshToken, dto.DeviceId);
+            var tokenResult = await _authService.RefreshTokenAsync(dto.RefreshToken, dto.DeviceId, cancellationToken);
             if (tokenResult == null)
                 return Unauthorized(new ProblemDetails
                 {
@@ -149,14 +159,14 @@ namespace WebApi.Controllers
         [HttpPost("logout")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> Logout()
+        public async Task<ActionResult> Logout(CancellationToken cancellationToken)
         {
             var sessionId = User.FindFirstValue("SessionId");
 
             if (!Guid.TryParse(sessionId, out var sid))
                 return Unauthorized();
 
-            await _authService.LogoutSessionAsync(sid);
+            await _authService.LogoutSessionAsync(sid, cancellationToken);
 
             return NoContent();
         }
@@ -168,12 +178,12 @@ namespace WebApi.Controllers
         [HttpPost("logout-all")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> LogoutAll()
+        public async Task<ActionResult> LogoutAll(CancellationToken cancellationToken)
         {
             if (!TryGetUserId(out var userId))
                 return Unauthorized();
 
-            await _authService.LogoutAllAsync(userId);
+            await _authService.LogoutAllAsync(userId, cancellationToken);
             return NoContent();
         }
 
@@ -185,13 +195,13 @@ namespace WebApi.Controllers
         [HttpGet("sessions")]
         [ProducesResponseType(typeof(IReadOnlyList<SessionDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-        public async Task<IActionResult> GetSessions()
+        public async Task<ActionResult<IReadOnlyList<SessionDto>>> GetSessions(CancellationToken cancellationToken)
         {
             if (!TryGetUserId(out var userId))
                 return Unauthorized();
 
             var current = Guid.TryParse(User.FindFirstValue("SessionId"), out var sid) ? sid : (Guid?)null;
-            return Ok(await _authService.GetSessionsAsync(userId, current));
+            return Ok(await _authService.GetSessionsAsync(userId, current, cancellationToken));
         }
 
         /// <summary>
@@ -203,12 +213,12 @@ namespace WebApi.Controllers
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> RevokeSession(Guid id)
+        public async Task<ActionResult> RevokeSession(Guid id, CancellationToken cancellationToken)
         {
             if (!TryGetUserId(out var userId))
                 return Unauthorized();
 
-            await _authService.RevokeSessionAsync(userId, id);
+            await _authService.RevokeSessionAsync(userId, id, cancellationToken);
             return NoContent();
         }
 
@@ -224,11 +234,14 @@ namespace WebApi.Controllers
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
-        public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordDto dto)
+        public async Task<ActionResult<OtpSendResultDto>> ForgotPassword(
+            [FromBody] ForgotPasswordDto dto,
+            CancellationToken cancellationToken)
         {
             var result = await _otpService.SendAsync(
                 new OtpSendDto { PhoneNumber = dto.PhoneNumber, Purpose = Application.Entities.OtpPurpose.PasswordReset },
-                HttpContext.GetClientRequestInfo().IpAddress);
+                HttpContext.GetClientRequestInfo().IpAddress,
+                cancellationToken);
             return Ok(result);
         }
 
@@ -243,9 +256,11 @@ namespace WebApi.Controllers
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-        public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordDto dto)
+        public async Task<ActionResult> ResetPassword(
+            [FromBody] ResetPasswordDto dto,
+            CancellationToken cancellationToken)
         {
-            await _authService.ResetPasswordAsync(dto, HttpContext.GetClientRequestInfo());
+            await _authService.ResetPasswordAsync(dto, HttpContext.GetClientRequestInfo(), cancellationToken);
             return NoContent();
         }
 
@@ -261,12 +276,14 @@ namespace WebApi.Controllers
         [ProducesResponseType(StatusCodes.Status401Unauthorized)]
         [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
         [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
-        public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordDto dto)
+        public async Task<ActionResult> ChangePassword(
+            [FromBody] ChangePasswordDto dto,
+            CancellationToken cancellationToken)
         {
             if (!TryGetUserId(out var userId))
                 return Unauthorized();
 
-            await _authService.ChangePasswordAsync(userId, dto, HttpContext.GetClientRequestInfo());
+            await _authService.ChangePasswordAsync(userId, dto, HttpContext.GetClientRequestInfo(), cancellationToken);
             return NoContent();
         }
 
