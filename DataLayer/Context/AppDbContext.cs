@@ -38,7 +38,6 @@ namespace DataLayer.Context
         public DbSet<OrderItem> OrderItem { get; set; }
         public DbSet<Invoice> Invoice { get; set; }
         public DbSet<Payment> Payment { get; set; }
-        public DbSet<Logs> Logs { get; set; }
         public DbSet<RefreshTokenEntity> RefreshToken { get; set; }
         public DbSet<UserSession> UserSession { get; set; }
 

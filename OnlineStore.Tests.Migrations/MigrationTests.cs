@@ -725,6 +725,73 @@ INSERT INTO [SellerDebt] (SellerId,Amount,Reason,CreatedAtUtc,IsSettled,CreatedO
     }
 
     /// <summary>
+    /// Batch 70 — <c>Phase15_Batch70_DropLogsAndCustomerStats</c>. Up: the migration refuses to run while the loyalty/stat columns hold
+    /// anything but defaults, and while <c>Logs</c> has rows, so data is never dropped silently; once they are empty the table and the
+    /// six columns are dropped and no customer/user is lost. Down: the table and columns come back empty; Up again is clean.
+    /// </summary>
+    [Fact]
+    public async Task Batch70_DropLogsAndCustomerStats_RefusesToDropData_AndRollsBack()
+    {
+        const string batch66 = "20261209202211_Phase15_Batch66_AuditLogIndex";
+        const string batch70 = "20261212073847_Phase15_Batch70_DropLogsAndCustomerStats";
+        const string customerStatsColumns =
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Customer') " +
+            "AND name IN ('Points','LoyaltyLevel','TotalSpent','OrderCount','LastLoginDate','LastPurchaseDate')";
+
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync(batch66);
+        await db.ExecuteAsync(Batch70SeedSql);
+
+        // دادهٔ آماری غیرپیش‌فرض: حذف ستون‌ها یعنی از دست رفتن داده.
+        var blockedByCustomer = () => db.MigrateToAsync(batch70);
+        await blockedByCustomer.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()
+            .WithMessage("*Customer loyalty/stat columns*");
+
+        await db.ExecuteAsync(@"
+UPDATE [Customer] SET [Points] = 0, [LoyaltyLevel] = 0, [TotalSpent] = 0, [OrderCount] = 0,
+    [LastLoginDate] = NULL, [LastPurchaseDate] = NULL
+WHERE [UserId] = (SELECT [UserId] FROM [User] WHERE [PhoneNumber] = '09127000001');");
+
+        // ردیف لاگ هم باید ابتدا آرشیو شود.
+        var blockedByLogs = () => db.MigrateToAsync(batch70);
+        await blockedByLogs.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()
+            .WithMessage("*Logs is not empty*");
+
+        await db.ExecuteAsync("DELETE FROM [Logs]");
+        await db.MigrateToAsync(batch70);
+
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'Logs'")).Should().Be(0);
+        (await db.ScalarAsync<int>(customerStatsColumns)).Should().Be(0, "هر شش ستون حذف می‌شوند");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Customer]")).Should().Be(1, "مشتری حذف نمی‌شود");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [User] WHERE [PhoneNumber] = '09127000001'")).Should().Be(1);
+
+        await db.MigrateToAsync(batch66);
+
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'Logs'")).Should().Be(1);
+        (await db.ScalarAsync<int>(customerStatsColumns)).Should().Be(6, "Down ساختار را برمی‌گرداند");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Customer]")).Should().Be(1);
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Customer] WHERE [Points] = 0 AND [LoyaltyLevel] = 0 AND [TotalSpent] = 0 " +
+            "AND [OrderCount] = 0 AND [LastLoginDate] IS NULL AND [LastPurchaseDate] IS NULL"))
+            .Should().Be(1, "مقادیر حذف‌شده برنمی‌گردند و پیش‌فرض می‌شوند");
+
+        await db.MigrateToAsync(batch70);
+        (await db.ScalarAsync<int>(customerStatsColumns)).Should().Be(0, "اعمال دوباره پس از rollback ممکن است");
+    }
+
+    private const string Batch70SeedSql = @"
+DECLARE @now datetime2 = SYSUTCDATETIME();
+INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)
+VALUES ('B70','Customer','h',0,1,'09127000001','s',0,@now,@now);
+DECLARE @u int = SCOPE_IDENTITY();
+INSERT INTO [Customer] ([Points],[LoyaltyLevel],[TotalSpent],[OrderCount],[LastLoginDate],[LastPurchaseDate],[UserId],[CreatedOn],[ModifiedOn])
+VALUES (10,1,250.5,3,'2026-11-01T00:00:00','2026-11-02T00:00:00',@u,@now,@now);
+INSERT INTO [Logs] ([Message],[MessageTemplate],[Level],[TimeStamp],[Exception],[Properties])
+VALUES (N'B70 log',NULL,N'Information',@now,NULL,NULL);
+";
+
+    /// <summary>
     /// اسکیمای Batch 44 (پس از <see cref="Batch44SeedSql"/>): یک کوپن، بدهی ۵۰۰ که ۲۰۰ آن با کد Batch 44 تسویه شده، و سفارش
     /// پرداخت‌نشده با گروه Pending (اقلام ۱۰۰۰، سهم کوپن ۱۰۰، سهم ارسال ۵۰، سهم قدیمی ۸۵۰).
     /// </summary>
