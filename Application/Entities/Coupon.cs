@@ -18,6 +18,16 @@ namespace Application.Entities
         [Column(TypeName = "decimal(5,2)")]
         public decimal DiscountPercentage { get; set; }
 
+        /// <summary>Batch 72: نوع تخفیف؛ درصدی (پیش‌فرض) یا مبلغ ثابت.</summary>
+        public CouponDiscountType DiscountType { get; set; } = CouponDiscountType.Percentage;
+
+        /// <summary>Batch 72: مبلغ تخفیف ثابت (ریال کامل)؛ فقط وقتی <see cref="DiscountType"/> برابر FixedAmount است.</summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? FixedAmount { get; set; }
+
+        /// <summary>Batch 72: آغاز اعتبار؛ null یعنی از همان ابتدا معتبر است.</summary>
+        public DateTime? StartsAtUtc { get; set; }
+
         [Column(TypeName = "decimal(18,2)")]
         public decimal? MaxDiscountAmount { get; set; }
 
@@ -43,6 +53,16 @@ namespace Application.Entities
 
         [Timestamp]
         public byte[] RowVersion { get; set; } = new byte[8];
+    }
+
+    /// <summary>Batch 72: نوع تخفیف کوپن. در دیتابیس عدد ذخیره می‌شود (Percentage = 0).</summary>
+    public enum CouponDiscountType
+    {
+        /// <summary>درصدی روی جمع اقلام (رفتار همهٔ کوپن‌های موجود).</summary>
+        Percentage = 0,
+
+        /// <summary>مبلغ ثابت ریالی؛ هرگز از جمع اقلام یا حداقل مبلغ درگاه بیشتر نمی‌شود.</summary>
+        FixedAmount = 1
     }
 
     /// <summary>Batch 45: تأمین‌کنندهٔ هزینهٔ کوپن. در دیتابیس عدد ذخیره می‌شود (Platform = 0).</summary>

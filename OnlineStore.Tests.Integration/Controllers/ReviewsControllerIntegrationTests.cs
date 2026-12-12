@@ -121,7 +121,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             OrderItemId = orderItem.OrderItemId,
             Rating = 5,
             Comment = "Excellent",
-            IsApproved = approved
+            Status = approved ? ReviewStatus.Approved : ReviewStatus.Pending
         };
         db.ProductReview.Add(review);
         await db.SaveChangesAsync();
@@ -175,7 +175,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             CustomerId = customer.CustomerId,
             Rating = 5,
             Comment = "Fast shipping",
-            IsApproved = approved
+            Status = approved ? ReviewStatus.Approved : ReviewStatus.Pending
         };
         db.SellerReview.Add(review);
         await db.SaveChangesAsync();
@@ -196,7 +196,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var db = GetService<AppDbContext>();
         var updated = await db.ProductReview.AsNoTracking().FirstOrDefaultAsync(r => r.ProductReviewId == review.ProductReviewId);
-        updated!.IsApproved.Should().BeFalse();
+        updated!.Status.Should().Be(ReviewStatus.Rejected);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var db = GetService<AppDbContext>();
         var updated = await db.SellerReview.AsNoTracking().FirstOrDefaultAsync(r => r.SellerReviewId == review.SellerReviewId);
-        updated!.IsApproved.Should().BeFalse();
+        updated!.Status.Should().Be(ReviewStatus.Rejected);
     }
 
     [Fact]

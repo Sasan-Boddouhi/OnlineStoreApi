@@ -83,7 +83,7 @@ namespace BusinessLogic.Services.Implementations
                 CustomerId = customer.CustomerId,
                 OrderItemId = purchasedItem.OrderItemId,
                 Comment = string.IsNullOrWhiteSpace(dto.Comment) ? null : dto.Comment.Trim(),
-                IsApproved = false
+                Status = ReviewStatus.Pending
             };
 
             review.SetRating(dto.Rating);
@@ -108,7 +108,7 @@ namespace BusinessLogic.Services.Implementations
         {
             (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
             var spec = new Spec<ProductReview>()
-                .Where(r => r.ProductId == productId && r.IsApproved)
+                .Where(r => r.ProductId == productId && r.Status == ReviewStatus.Approved)
                 .OrderByDescending(r => r.CreatedOn);
 
             var repository = _unitOfWork.Repository<ProductReview>();
@@ -174,7 +174,7 @@ namespace BusinessLogic.Services.Implementations
                 SellerId = sellerId,
                 CustomerId = customer.CustomerId,
                 Comment = string.IsNullOrWhiteSpace(dto.Comment) ? null : dto.Comment.Trim(),
-                IsApproved = false
+                Status = ReviewStatus.Pending
             };
 
             review.SetRating(dto.Rating);
@@ -199,7 +199,7 @@ namespace BusinessLogic.Services.Implementations
         {
             (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
             var spec = new Spec<SellerReview>()
-                .Where(r => r.SellerId == sellerId && r.IsApproved)
+                .Where(r => r.SellerId == sellerId && r.Status == ReviewStatus.Approved)
                 .OrderByDescending(r => r.CreatedOn);
 
             var repository = _unitOfWork.Repository<SellerReview>();
@@ -230,10 +230,10 @@ namespace BusinessLogic.Services.Implementations
             if (review is null)
                 throw new NotFoundException("نظر یافت نشد.", "REVIEW_NOT_FOUND");
 
-            if (review.IsApproved)
+            if (review.Status == ReviewStatus.Approved)
                 return;
 
-            review.IsApproved = true;
+            review.Status = ReviewStatus.Approved;
             _unitOfWork.Repository<ProductReview>().Update(review);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -250,10 +250,10 @@ namespace BusinessLogic.Services.Implementations
             if (review is null)
                 throw new NotFoundException("نظر یافت نشد.", "REVIEW_NOT_FOUND");
 
-            if (!review.IsApproved)
+            if (review.Status == ReviewStatus.Rejected)
                 return;
 
-            review.IsApproved = false;
+            review.Status = ReviewStatus.Rejected;
             _unitOfWork.Repository<ProductReview>().Update(review);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -268,7 +268,7 @@ namespace BusinessLogic.Services.Implementations
             if (review is null)
                 throw new NotFoundException("نظر یافت نشد.", "REVIEW_NOT_FOUND");
 
-            var wasApproved = review.IsApproved;
+            var wasApproved = review.Status == ReviewStatus.Approved;
             var productId = review.ProductId;
 
             _unitOfWork.Repository<ProductReview>().Delete(review);
@@ -288,10 +288,10 @@ namespace BusinessLogic.Services.Implementations
             if (review is null)
                 throw new NotFoundException("نظر یافت نشد.", "REVIEW_NOT_FOUND");
 
-            if (review.IsApproved)
+            if (review.Status == ReviewStatus.Approved)
                 return;
 
-            review.IsApproved = true;
+            review.Status = ReviewStatus.Approved;
             _unitOfWork.Repository<SellerReview>().Update(review);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -306,10 +306,10 @@ namespace BusinessLogic.Services.Implementations
             if (review is null)
                 throw new NotFoundException("نظر یافت نشد.", "REVIEW_NOT_FOUND");
 
-            if (!review.IsApproved)
+            if (review.Status == ReviewStatus.Rejected)
                 return;
 
-            review.IsApproved = false;
+            review.Status = ReviewStatus.Rejected;
             _unitOfWork.Repository<SellerReview>().Update(review);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -324,7 +324,7 @@ namespace BusinessLogic.Services.Implementations
             if (review is null)
                 throw new NotFoundException("نظر یافت نشد.", "REVIEW_NOT_FOUND");
 
-            var wasApproved = review.IsApproved;
+            var wasApproved = review.Status == ReviewStatus.Approved;
             var sellerId = review.SellerId;
 
             _unitOfWork.Repository<SellerReview>().Delete(review);
@@ -342,7 +342,7 @@ namespace BusinessLogic.Services.Implementations
         {
             (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
             var spec = new Spec<ProductReview>()
-                .Where(r => !r.IsApproved)
+                .Where(r => r.Status == ReviewStatus.Pending)
                 .OrderByDescending(r => r.CreatedOn);
 
             var repository = _unitOfWork.Repository<ProductReview>();
@@ -369,7 +369,7 @@ namespace BusinessLogic.Services.Implementations
         {
             (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
             var spec = new Spec<SellerReview>()
-                .Where(r => !r.IsApproved)
+                .Where(r => r.Status == ReviewStatus.Pending)
                 .OrderByDescending(r => r.CreatedOn);
 
             var repository = _unitOfWork.Repository<SellerReview>();

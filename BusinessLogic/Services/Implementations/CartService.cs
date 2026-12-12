@@ -312,6 +312,10 @@ namespace BusinessLogic.Services.Implementations
             if (couponEntity is null)
                 throw new UnprocessableEntityException("کد تخفیف معتبر نیست.", "INVALID_COUPON");
 
+            // Batch 72: کوپن زمان‌دار پیش از آغاز اعتبار پذیرفته نمی‌شود.
+            if (couponEntity.StartsAtUtc.HasValue && couponEntity.StartsAtUtc.Value > DateTime.UtcNow)
+                throw new UnprocessableEntityException("این کد تخفیف هنوز فعال نشده است.", "COUPON_NOT_STARTED");
+
             if (couponEntity.ExpiresAtUtc.HasValue && couponEntity.ExpiresAtUtc.Value < DateTime.UtcNow)
                 throw new UnprocessableEntityException("کد تخفیف منقضی شده است.", "COUPON_EXPIRED");
 
@@ -341,7 +345,12 @@ namespace BusinessLogic.Services.Implementations
             // Batch 45 (FIN-06/FIN-09): مبلغ تخفیف فقط در PricingService حساب می‌شود (ریال کامل، سقف N7).
             return new ResolvedCoupon(
                 couponEntity,
-                new PricingCoupon(couponEntity.DiscountPercentage, couponEntity.MaxDiscountAmount, couponEntity.FundedBy));
+                new PricingCoupon(
+                    couponEntity.DiscountPercentage,
+                    couponEntity.MaxDiscountAmount,
+                    couponEntity.FundedBy,
+                    couponEntity.DiscountType,
+                    couponEntity.FixedAmount));
         }
 
         /// <summary>

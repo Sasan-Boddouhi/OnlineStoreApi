@@ -311,6 +311,60 @@ public class PricingServiceTests
         result.Groups.Should().OnlyContain(g => g.ShippingAmount == 30_000m && g.SellerPayable == 100_000m - 10_000m + 30_000m);
     }
 
+    // ==================== Batch 72: کوپن مبلغ ثابت ====================
+
+    [Fact]
+    public void FixedAmountCoupon_SubtractsTheFixedRialAmount()
+    {
+        var result = _sut.Calculate(Request(
+            new[] { (1, 100_000m, 10m) },
+            coupon: new PricingCoupon(0m, null, CouponFundingSource.Platform,
+                CouponDiscountType.FixedAmount, 30_000m)));
+
+        result.DiscountAmount.Should().Be(30_000m);
+        result.PayableTotal.Should().Be(70_000m);
+        result.PlatformDiscountCost.Should().Be(30_000m);
+        result.Groups.Single().SellerPayable.Should().Be(90_000m, "کوپن پلتفرم از سهم فروشنده کم نمی‌شود");
+    }
+
+    [Fact]
+    public void FixedAmountCoupon_LargerThanTheItems_IsCappedByTheItems_AndNeverGoesNegative()
+    {
+        var result = _sut.Calculate(Request(
+            new[] { (1, 100_000m, 10m) },
+            coupon: new PricingCoupon(0m, null, CouponFundingSource.Platform,
+                CouponDiscountType.FixedAmount, 5_000_000m),
+            minimum: 0m));
+
+        result.DiscountAmount.Should().Be(100_000m, "تخفیف از جمع اقلام بیشتر نمی‌شود");
+        result.PayableTotal.Should().Be(0m);
+        result.Groups.Should().OnlyContain(g => g.SellerPayable >= 0 && g.DiscountAmount <= g.SubTotal);
+    }
+
+    [Fact]
+    public void FixedAmountCoupon_StillRespectsTheGatewayMinimum()
+    {
+        var result = _sut.Calculate(Request(
+            new[] { (1, 100_000m, 10m) },
+            coupon: new PricingCoupon(0m, null, CouponFundingSource.Platform,
+                CouponDiscountType.FixedAmount, 95_000m)));
+
+        result.DiscountAmount.Should().Be(90_000m, "قابل پرداخت در حداقل درگاه ۱۰٬۰۰۰ می‌ماند");
+        result.DiscountCappedByMinimumPayable.Should().BeTrue();
+        result.PayableTotal.Should().Be(GatewayMinimum);
+    }
+
+    [Fact]
+    public void FixedAmountCoupon_WithMaxDiscountStillHonoursTheCap()
+    {
+        var result = _sut.Calculate(Request(
+            new[] { (1, 100_000m, 10m) },
+            coupon: new PricingCoupon(0m, 20_000m, CouponFundingSource.Platform,
+                CouponDiscountType.FixedAmount, 50_000m)));
+
+        result.DiscountAmount.Should().Be(20_000m, "سقف کوپن روی مبلغ ثابت هم اعمال می‌شود");
+    }
+
     // ==================== کوپن فروشنده (N5، آینده) ====================
 
     [Fact]

@@ -34480,11 +34480,24 @@
         "additionalProperties": false,
         "description": "Batch 64 — تأیید برگشت واقعی پول مرجوعی در بانک (فقط ادمین)."
       },
+      "CouponDiscountType": {
+        "enum": [
+          "Percentage",
+          "FixedAmount"
+        ],
+        "type": "string",
+        "description": "Batch 72: نوع تخفیف کوپن. در دیتابیس عدد ذخیره می‌شود (Percentage = 0).",
+        "x-enum-varnames": [
+          "Percentage",
+          "FixedAmount"
+        ]
+      },
       "CouponDto": {
         "required": [
           "code",
           "couponId",
           "discountPercentage",
+          "discountType",
           "fundedBy",
           "isActive",
           "usedCount"
@@ -34501,6 +34514,21 @@
           "discountPercentage": {
             "type": "number",
             "format": "double"
+          },
+          "discountType": {
+            "$ref": "#/components/schemas/CouponDiscountType"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "description": "Batch 72: مبلغ تخفیف ثابت (ریال کامل)؛ برای کوپن درصدی null است.",
+            "format": "double",
+            "nullable": true
+          },
+          "startsAtUtc": {
+            "type": "string",
+            "description": "Batch 72: آغاز اعتبار؛ null یعنی بدون محدودیت آغاز.",
+            "format": "date-time",
+            "nullable": true
           },
           "maxDiscountAmount": {
             "type": "number",
@@ -34782,6 +34810,7 @@
         "required": [
           "code",
           "discountPercentage",
+          "discountType",
           "isActive"
         ],
         "type": "object",
@@ -34792,6 +34821,20 @@
           "discountPercentage": {
             "type": "number",
             "format": "double"
+          },
+          "discountType": {
+            "$ref": "#/components/schemas/CouponDiscountType"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "description": "Batch 72: برای کوپن FixedAmount الزامی و بزرگ‌تر از صفر.",
+            "format": "double",
+            "nullable": true
+          },
+          "startsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "maxDiscountAmount": {
             "type": "number",
@@ -36809,7 +36852,8 @@
           "isApproved",
           "productId",
           "productReviewId",
-          "rating"
+          "rating",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -36836,8 +36880,12 @@
             "type": "string",
             "nullable": true
           },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
           "isApproved": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "برای یک نسخه حفظ شد؛ معادل `Status == Approved` است."
           },
           "createdOn": {
             "type": "string",
@@ -37410,6 +37458,20 @@
         "description": "Batch 64 — وضعیت درخواست مرجوعی.",
         "x-enum-varnames": [
           "Requested",
+          "Approved",
+          "Rejected"
+        ]
+      },
+      "ReviewStatus": {
+        "enum": [
+          "Pending",
+          "Approved",
+          "Rejected"
+        ],
+        "type": "string",
+        "description": "Batch 72 — وضعیت بازبینی نظر. در دیتابیس عدد ذخیره می‌شود (Pending = 0) و از طریق API رشته است.\nفقط Application.Entities.ReviewStatus.Approved در فهرست عمومی و کش امتیاز شمرده می‌شود؛ Application.Entities.ReviewStatus.Rejected در صف بازبینی نمی‌آید.",
+        "x-enum-varnames": [
+          "Pending",
           "Approved",
           "Rejected"
         ]
@@ -38413,7 +38475,8 @@
           "isApproved",
           "rating",
           "sellerId",
-          "sellerReviewId"
+          "sellerReviewId",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -38440,8 +38503,12 @@
             "type": "string",
             "nullable": true
           },
+          "status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
           "isApproved": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "برای یک نسخه حفظ شد؛ معادل `Status == Approved` است."
           },
           "createdOn": {
             "type": "string",
@@ -39155,6 +39222,7 @@
         "required": [
           "code",
           "discountPercentage",
+          "discountType",
           "isActive"
         ],
         "type": "object",
@@ -39165,6 +39233,20 @@
           "discountPercentage": {
             "type": "number",
             "format": "double"
+          },
+          "discountType": {
+            "$ref": "#/components/schemas/CouponDiscountType"
+          },
+          "fixedAmount": {
+            "type": "number",
+            "description": "Batch 72: برای کوپن FixedAmount الزامی و بزرگ‌تر از صفر.",
+            "format": "double",
+            "nullable": true
+          },
+          "startsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "maxDiscountAmount": {
             "type": "number",

@@ -1,3 +1,5 @@
+using Application.Common.Helpers;
+using Application.Entities;
 using BusinessLogic.DTOs.Coupon;
 using FluentValidation;
 
@@ -13,7 +15,19 @@ public class CreateCouponDtoValidator : AbstractValidator<CreateCouponDto>
 
         RuleFor(x => x.DiscountPercentage)
             .GreaterThan(0).WithMessage("درصد تخفیف باید بزرگتر از صفر باشد.")
-            .LessThanOrEqualTo(100).WithMessage("درصد تخفیف نمی‌تواند بیش از ۱۰۰ باشد.");
+            .LessThanOrEqualTo(100).WithMessage("درصد تخفیف نمی‌تواند بیش از ۱۰۰ باشد.")
+            .When(x => x.DiscountType == CouponDiscountType.Percentage);
+
+        RuleFor(x => x.FixedAmount)
+            .NotNull().WithMessage("مبلغ تخفیف ثابت الزامی است.")
+            .GreaterThan(0).WithMessage("مبلغ تخفیف ثابت باید بزرگتر از صفر باشد.")
+            .Must(amount => amount is null || RialMoney.IsWhole(amount.Value)).WithMessage("مبلغ تخفیف ثابت باید ریال کامل باشد.")
+            .When(x => x.DiscountType == CouponDiscountType.FixedAmount);
+
+        RuleFor(x => x.StartsAtUtc)
+            .LessThan(x => x.ExpiresAtUtc!.Value)
+            .WithMessage("زمان آغاز اعتبار باید پیش از زمان انقضا باشد.")
+            .When(x => x.StartsAtUtc.HasValue && x.ExpiresAtUtc.HasValue);
 
         RuleFor(x => x.MaxDiscountAmount)
             .GreaterThanOrEqualTo(0).When(x => x.MaxDiscountAmount.HasValue)
@@ -43,7 +57,19 @@ public class UpdateCouponDtoValidator : AbstractValidator<UpdateCouponDto>
 
         RuleFor(x => x.DiscountPercentage)
             .GreaterThan(0).WithMessage("درصد تخفیف باید بزرگتر از صفر باشد.")
-            .LessThanOrEqualTo(100).WithMessage("درصد تخفیف نمی‌تواند بیش از ۱۰۰ باشد.");
+            .LessThanOrEqualTo(100).WithMessage("درصد تخفیف نمی‌تواند بیش از ۱۰۰ باشد.")
+            .When(x => x.DiscountType == CouponDiscountType.Percentage);
+
+        RuleFor(x => x.FixedAmount)
+            .NotNull().WithMessage("مبلغ تخفیف ثابت الزامی است.")
+            .GreaterThan(0).WithMessage("مبلغ تخفیف ثابت باید بزرگتر از صفر باشد.")
+            .Must(amount => amount is null || RialMoney.IsWhole(amount.Value)).WithMessage("مبلغ تخفیف ثابت باید ریال کامل باشد.")
+            .When(x => x.DiscountType == CouponDiscountType.FixedAmount);
+
+        RuleFor(x => x.StartsAtUtc)
+            .LessThan(x => x.ExpiresAtUtc!.Value)
+            .WithMessage("زمان آغاز اعتبار باید پیش از زمان انقضا باشد.")
+            .When(x => x.StartsAtUtc.HasValue && x.ExpiresAtUtc.HasValue);
 
         RuleFor(x => x.MaxDiscountAmount)
             .GreaterThanOrEqualTo(0).When(x => x.MaxDiscountAmount.HasValue)

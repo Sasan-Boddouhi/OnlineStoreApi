@@ -29,6 +29,7 @@ The v1 contract is frozen as of Batch 69. `openapi/v1.json` and `openapi/error-c
 - **Seller and admin self-service (Batches 65, 66).** `sellers/me/orders|debts|statement`; `SellerDto.commissionRate`; admin `payments`, `audit-logs`, order filters (date/phone/order number) and `coupons/{id}/usage`. The statement's `payouts[]` carries each payout's hold date, gross and net amount and debt offset, plus aggregate `pendingPayoutsNet`/`pendingPayoutDebtOffset`.
 - **Typed responses (Batch 68).** Every action returns `ActionResult<T>`/`ActionResult` with `ProducesResponseType`; every async action accepts a `CancellationToken`; domain errors are mapped centrally to ProblemDetails (local try/catch and redundant ModelState checks removed).
 - **v1.1 (Batch 71).** `orderItemDto.description` is removed (it was always null); a `description` sent in the add-item body is ignored. The payment, refresh-token and session internals of the same batch are not part of the contract.
+- **Coupons and reviews (Batch 72).** Coupons gain `discountType` (`Percentage` | `FixedAmount`), `fixedAmount` and `startsAtUtc`; a coupon outside its window answers 422 (`COUPON_NOT_STARTED` before the start, `COUPON_EXPIRED` after the end). Review bodies gain `status` (`Pending` | `Approved` | `Rejected`); `isApproved` is kept for one release and equals `status == Approved`. Additive.
 
 ## Conventions in the document
 
@@ -85,6 +86,13 @@ All three endpoints resolve the seller from the token; no seller id is accepted 
 - `GET sellers/me/debts?settled=&pageNumber=&pageSize=` — the seller's clawback debts with `originalAmount`, `settledAmount`, `remainingAmount`, `isSettled`, `createdAtUtc`, `reason` and the source `orderSellerGroupId`.
 - `GET sellers/me/statement?fromUtc=&toUtc=` — `grossSales`, `commission`, `shippingCredited`, `sellerEarnings`, `deliveredOrders`, `payoutsPaid`, `paidPayouts`, `pendingPayouts`, `debtsCreated` and `openDebt`. Without a range, the statement covers all history up to now.
 - `SellerDto.commissionRate` (nullable; `null` means the platform default). It is not exposed in `SellerPublicDto`.
+
+## Coupons and reviews (Batch 72)
+
+- `CouponDto` and the coupon create/update bodies add `discountType` (`Percentage`, the default, or `FixedAmount`), `fixedAmount` (whole Rial, required when the type is `FixedAmount`) and `startsAtUtc` (optional; `null` means valid immediately). A percentage coupon keeps its existing meaning. A fixed-amount discount is still capped by `maxDiscountAmount`, by the items total and by the gateway minimum, so `payableTotal` never goes below the minimum or negative.
+- At checkout and quote, a coupon before `startsAtUtc` answers 422 `COUPON_NOT_STARTED`; after `expiresAtUtc` it answers 422 `COUPON_EXPIRED`.
+- `ProductReviewDto` and `SellerReviewDto` add `status` (`Pending` | `Approved` | `Rejected`). `isApproved` is kept for one release and equals `status == Approved`. Rejecting a review moves it to `Rejected`, so it leaves the pending queue and is never counted in the rating cache; only `Approved` reviews are public and counted.
+- Migration `Phase15_Batch72_CouponAndReviewStatus` back-fills `Status` from `IsApproved` before dropping the boolean (approved → `Approved`, everything else → `Pending`); `Down` restores `IsApproved` from `Status`.
 
 ## Return requests (Batch 64)
 

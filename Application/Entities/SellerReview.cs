@@ -38,7 +38,8 @@ namespace Application.Entities
         [MaxLength(1000)]
         public string? Comment { get; set; }
 
-        public bool IsApproved { get; set; }
+        /// <summary>Batch 72: بازبینی سه‌حالته؛ جای <c>IsApproved</c> را گرفته است.</summary>
+        public ReviewStatus Status { get; set; } = ReviewStatus.Pending;
 
         public void SetRating(int rating)
         {

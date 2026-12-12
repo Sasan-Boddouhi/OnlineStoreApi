@@ -163,7 +163,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
 
         review.Rating.Should().Be(5);
         review.Comment.Should().Be("عالی بود");
-        review.IsApproved.Should().BeFalse();
+        review.Status.Should().Be(ReviewStatus.Pending);
 
         var stored = await DbContext.ProductReview.SingleAsync(r => r.ProductReviewId == review.ProductReviewId);
         stored.OrderItemId.Should().BeGreaterThan(0);
@@ -265,7 +265,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
 
         review.SellerId.Should().Be(seller.SellerId);
         review.Rating.Should().Be(4);
-        review.IsApproved.Should().BeFalse();
+        review.Status.Should().Be(ReviewStatus.Pending);
     }
 
     [Fact]

@@ -678,7 +678,8 @@ namespace DataLayer.Context
                 // یک نظر برای هر (محصول، مشتری).
                 entity.HasIndex(r => new { r.ProductId, r.CustomerId }).IsUnique();
 
-                entity.HasIndex(r => new { r.ProductId, r.IsApproved });
+                // Batch 72: صف بازبینی و فهرست عمومی بر اساس Status فیلتر می‌شوند.
+                entity.HasIndex(r => new { r.ProductId, r.Status });
             });
 
             // ------------------- SellerReview (Phase 5) -------------------
@@ -697,7 +698,8 @@ namespace DataLayer.Context
 
                 entity.HasIndex(r => new { r.SellerId, r.CustomerId }).IsUnique();
 
-                entity.HasIndex(r => new { r.SellerId, r.IsApproved });
+                // Batch 72: صف بازبینی و فهرست عمومی بر اساس Status فیلتر می‌شوند.
+                entity.HasIndex(r => new { r.SellerId, r.Status });
             });
 
             // Concurrency tokens

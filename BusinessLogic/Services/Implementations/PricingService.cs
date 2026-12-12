@@ -94,18 +94,34 @@ public sealed class PricingService : IPricingService
     }
 
     /// <summary>
-    /// تخفیف کوپن: درصد روی جمع اقلام (گرد به ریال کامل)، سقف کوپن (کف ریال)، حداکثر برابر جمع اقلام،
-    /// و در پایان سقف N7: مبلغ قابل پرداخت هرگز زیر حداقل درگاه نمی‌رود.
+    /// تخفیف کوپن: درصد روی جمع اقلام (گرد به ریال کامل) یا مبلغ ثابت (Batch 72)، سقف کوپن (کف ریال)،
+    /// حداکثر برابر جمع اقلام، و در پایان سقف N7: مبلغ قابل پرداخت هرگز زیر حداقل درگاه نمی‌رود.
     /// </summary>
     private static (decimal Discount, bool CappedByMinimum) CalculateDiscount(
         PricingRequest request, decimal itemsTotal, decimal shippingTotal)
     {
         var coupon = request.Coupon;
-        if (coupon is null || coupon.DiscountPercentage <= 0 || itemsTotal <= 0)
+        if (coupon is null || itemsTotal <= 0)
             return (0m, false);
 
-        var percentage = Math.Min(coupon.DiscountPercentage, 100m);
-        var discount = RialMoney.Round(itemsTotal * percentage / 100m);
+        decimal discount;
+        if (coupon.DiscountType == CouponDiscountType.FixedAmount)
+        {
+            var fixedAmount = coupon.FixedAmount ?? 0m;
+            if (fixedAmount <= 0)
+                return (0m, false);
+
+            // مبلغ ثابت هم مثل درصد به ریال کامل گرد می‌شود؛ سقف‌ها در ادامه اعمال می‌شوند.
+            discount = RialMoney.Round(fixedAmount);
+        }
+        else
+        {
+            if (coupon.DiscountPercentage <= 0)
+                return (0m, false);
+
+            var percentage = Math.Min(coupon.DiscountPercentage, 100m);
+            discount = RialMoney.Round(itemsTotal * percentage / 100m);
+        }
 
         if (coupon.MaxDiscountAmount.HasValue)
             discount = Math.Min(discount, Math.Max(0m, decimal.Floor(coupon.MaxDiscountAmount.Value)));

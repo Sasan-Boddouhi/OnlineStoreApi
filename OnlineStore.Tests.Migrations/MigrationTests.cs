@@ -780,6 +780,104 @@ WHERE [UserId] = (SELECT [UserId] FROM [User] WHERE [PhoneNumber] = '09127000001
         (await db.ScalarAsync<int>(customerStatsColumns)).Should().Be(0, "اعمال دوباره پس از rollback ممکن است");
     }
 
+    /// <summary>
+    /// Batch 72 — <c>Phase15_Batch72_CouponAndReviewStatus</c>: Up back-fills <c>Status</c> from <c>IsApproved</c>
+    /// (approved → 1, everything else → 0), then drops the boolean; coupon gains <c>DiscountType</c> (default Percentage),
+    /// <c>FixedAmount</c> and <c>StartsAtUtc</c>. Down restores <c>IsApproved</c> from <c>Status</c> (Approved → 1) and removes the
+    /// coupon columns; no review or coupon is lost and a re-apply is clean.
+    /// </summary>
+    [Fact]
+    public async Task Batch72_CouponAndReviewStatus_BackfillsAndRollsBack()
+    {
+        const string batch71 = "20261212082623_Phase15_Batch71_DropUnusedColumns";
+        const string batch72 = "20261212091532_Phase15_Batch72_CouponAndReviewStatus";
+
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync(batch71);
+        await db.ExecuteAsync(Batch72SeedSql);
+
+        await db.MigrateToAsync(batch72);
+
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [ProductReview] WHERE [Comment] = N'B72 approved'"))
+            .Should().Be(1, "IsApproved = 1 به Approved (۱) تبدیل می‌شود");
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [ProductReview] WHERE [Comment] = N'B72 pending'"))
+            .Should().Be(0, "IsApproved = 0 به Pending (۰) تبدیل می‌شود");
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [SellerReview] WHERE [Comment] = N'B72 seller approved'"))
+            .Should().Be(1);
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [SellerReview] WHERE [Comment] = N'B72 seller pending'"))
+            .Should().Be(0);
+
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('ProductReview') AND name = 'IsApproved'"))
+            .Should().Be(0, "ستون بولی پس از back-fill برداشته می‌شود");
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Coupon') AND name IN ('DiscountType','FixedAmount','StartsAtUtc')"))
+            .Should().Be(3);
+        (await db.ScalarAsync<int>("SELECT [DiscountType] FROM [Coupon] WHERE [Code] = N'B72-COUPON'"))
+            .Should().Be(0, "کوپن‌های موجود درصدی می‌مانند");
+
+        await db.MigrateToAsync(batch71);
+
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Coupon') AND name IN ('DiscountType','FixedAmount','StartsAtUtc')"))
+            .Should().Be(0, "Down ستون‌های تازهٔ کوپن را برمی‌دارد");
+        (await db.ScalarAsync<int>("SELECT [IsApproved] FROM [ProductReview] WHERE [Comment] = N'B72 approved'"))
+            .Should().Be(1, "Approved در Down به IsApproved = 1 برمی‌گردد");
+        (await db.ScalarAsync<int>("SELECT [IsApproved] FROM [ProductReview] WHERE [Comment] = N'B72 pending'"))
+            .Should().Be(0);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [ProductReview]")).Should().Be(2, "نظری حذف نمی‌شود");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [SellerReview]")).Should().Be(2);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Coupon]")).Should().Be(1, "کوپنی حذف نمی‌شود");
+
+        await db.MigrateToAsync(batch72);
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [ProductReview] WHERE [Comment] = N'B72 approved'"))
+            .Should().Be(1, "اعمال دوباره پس از rollback داده را نگه می‌دارد");
+    }
+
+    private const string Batch72SeedSql = @"
+DECLARE @now datetime2 = SYSUTCDATETIME();
+INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)
+VALUES ('B72','Customer','h',0,1,'09127200001','s',0,@now,@now);
+DECLARE @u int = SCOPE_IDENTITY();
+INSERT INTO [Customer] ([UserId],[CreatedOn],[ModifiedOn]) VALUES (@u,@now,@now);
+DECLARE @c int = SCOPE_IDENTITY();
+INSERT INTO [ProductCategory] ([CategoryName],[IsActive],[CreatedOn],[ModifiedOn])
+VALUES (N'B72 Category',1,@now,@now);
+DECLARE @cat int = SCOPE_IDENTITY();
+INSERT INTO [ProductSubcategory] ([SubcategoryName],[CategoryId],[IsActive],[CreatedOn],[ModifiedOn])
+VALUES (N'B72 Sub',@cat,1,@now,@now);
+DECLARE @sub int = SCOPE_IDENTITY();
+INSERT INTO [Product] ([Name],[Slug],[SubcategoryId],[Unit],[IsActive],[CreatedOn],[ModifiedOn])
+VALUES (N'B72 Product',N'b72-product',@sub,0,1,@now,@now);
+DECLARE @p int = SCOPE_IDENTITY();
+INSERT INTO [Seller] ([UserId],[StoreName],[Status],[IsActive],[CreatedOn],[ModifiedOn])
+VALUES (@u,N'B72 Shop',1,1,@now,@now);
+DECLARE @s int = SCOPE_IDENTITY();
+INSERT INTO [ProductVariant] ([ProductId],[Name],[IsActive],[CreatedOn],[ModifiedOn])
+VALUES (@p,N'Default',1,@now,@now);
+DECLARE @v int = SCOPE_IDENTITY();
+INSERT INTO [SellerProduct] ([SellerId],[VariantId],[Price],[Status],[CreatedOn],[ModifiedOn])
+VALUES (@s,@v,100000,1,@now,@now);
+DECLARE @l int = SCOPE_IDENTITY();
+INSERT INTO [Order] ([OrderNumber],[OrderDate],[TotalAmount],[Status],[ShippingFullName],[ShippingAddress],[ShippingPhoneNumber],[CustomerId],[CouponQuotaRefunded],[CreatedOn],[ModifiedOn])
+VALUES (N'OSB7200001',@now,100000,3,N'B72',N'Addr',N'09127200001',@c,0,@now,@now);
+DECLARE @o int = SCOPE_IDENTITY();
+INSERT INTO [OrderItem] ([OrderId],[ProductId],[ListingId],[Quantity],[UnitPrice],[TotalPrice],[CreatedOn],[ModifiedOn])
+VALUES (@o,@p,@l,1,100000,100000,@now,@now);
+DECLARE @oi int = SCOPE_IDENTITY();
+INSERT INTO [ProductReview] ([ProductId],[CustomerId],[OrderItemId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
+VALUES (@p,@c,@oi,5,N'B72 approved',1,@now,@now);
+INSERT INTO [ProductReview] ([ProductId],[CustomerId],[OrderItemId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
+VALUES (@p,@c,@oi,3,N'B72 pending',0,@now,@now);
+INSERT INTO [SellerReview] ([SellerId],[CustomerId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
+VALUES (@s,@c,5,N'B72 seller approved',1,@now,@now);
+INSERT INTO [SellerReview] ([SellerId],[CustomerId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
+VALUES (@s,@c,2,N'B72 seller pending',0,@now,@now);
+INSERT INTO [Coupon] ([Code],[DiscountPercentage],[IsActive],[UsedCount],[CreatedOn],[ModifiedOn])
+VALUES (N'B72-COUPON',10,1,0,@now,@now);
+";
+
     private const string Batch70SeedSql = @"
 DECLARE @now datetime2 = SYSUTCDATETIME();
 INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)

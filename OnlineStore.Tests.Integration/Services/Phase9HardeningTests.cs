@@ -296,7 +296,7 @@ public class Phase9HardeningTests : BaseIntegrationTest
             CustomerId = customer.CustomerId,
             Rating = 3,
             Comment = "P9",
-            IsApproved = false
+            Status = ReviewStatus.Pending
         };
         DbContext.SellerReview.Add(review);
         await DbContext.SaveChangesAsync();
@@ -389,7 +389,7 @@ public class Phase9HardeningTests : BaseIntegrationTest
             OrderItemId = orderItemId,
             Rating = rating,
             Comment = "P9 review",
-            IsApproved = false
+            Status = ReviewStatus.Pending
         };
 
         DbContext.ProductReview.Add(review);

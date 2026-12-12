@@ -335,8 +335,14 @@ namespace DataLayer.Migrations
                     b.Property<decimal>("DiscountPercentage")
                         .HasColumnType("decimal(5,2)");
 
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("int");
+
                     b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("FixedAmount")
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("FundedBy")
                         .HasColumnType("int");
@@ -361,6 +367,9 @@ namespace DataLayer.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
+
+                    b.Property<DateTime?>("StartsAtUtc")
+                        .HasColumnType("datetime2");
 
                     b.Property<int?>("UsageLimit")
                         .HasColumnType("int");
@@ -1501,9 +1510,6 @@ namespace DataLayer.Migrations
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("IsApproved")
-                        .HasColumnType("bit");
-
                     b.Property<int?>("ModifiedById")
                         .HasColumnType("int");
 
@@ -1519,6 +1525,9 @@ namespace DataLayer.Migrations
                     b.Property<int>("Rating")
                         .HasColumnType("int");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
                     b.HasKey("ProductReviewId");
 
                     b.HasIndex("CustomerId");
@@ -1529,7 +1538,7 @@ namespace DataLayer.Migrations
                     b.HasIndex("ProductId", "CustomerId")
                         .IsUnique();
 
-                    b.HasIndex("ProductId", "IsApproved");
+                    b.HasIndex("ProductId", "Status");
 
                     b.ToTable("ProductReview");
                 });
@@ -2272,9 +2281,6 @@ namespace DataLayer.Migrations
                     b.Property<int>("CustomerId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("IsApproved")
-                        .HasColumnType("bit");
-
                     b.Property<int?>("ModifiedById")
                         .HasColumnType("int");
 
@@ -2287,6 +2293,9 @@ namespace DataLayer.Migrations
                     b.Property<int>("SellerId")
                         .HasColumnType("int");
 
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
                     b.HasKey("SellerReviewId");
 
                     b.HasIndex("CustomerId");
@@ -2294,7 +2303,7 @@ namespace DataLayer.Migrations
                     b.HasIndex("SellerId", "CustomerId")
                         .IsUnique();
 
-                    b.HasIndex("SellerId", "IsApproved");
+                    b.HasIndex("SellerId", "Status");
 
                     b.ToTable("SellerReview");
                 });

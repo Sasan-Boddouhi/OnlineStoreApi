@@ -9,10 +9,17 @@ namespace BusinessLogic.DTOs.Pricing;
 public sealed record PricingGroupInput(int SellerId, decimal SubTotal, decimal CommissionRate);
 
 /// <summary>Batch 45: کوپن معتبرشده (انقضا، سقف استفاده و حداقل سفارش پیش‌تر سنجیده شده‌اند).</summary>
-/// <param name="DiscountPercentage">درصد تخفیف روی جمع اقلام (۰ تا ۱۰۰).</param>
+/// <param name="DiscountPercentage">درصد تخفیف روی جمع اقلام (۰ تا ۱۰۰)؛ برای کوپن مبلغ ثابت استفاده نمی‌شود.</param>
 /// <param name="MaxDiscountAmount">سقف مبلغ تخفیف (ریال)؛ null یعنی بی‌سقف.</param>
 /// <param name="FundedBy">تأمین‌کنندهٔ هزینهٔ تخفیف (تصمیم N5).</param>
-public sealed record PricingCoupon(decimal DiscountPercentage, decimal? MaxDiscountAmount, CouponFundingSource FundedBy);
+/// <param name="DiscountType">Batch 72: درصدی یا مبلغ ثابت.</param>
+/// <param name="FixedAmount">Batch 72: مبلغ تخفیف ثابت (ریال کامل)؛ برای کوپن درصدی null.</param>
+public sealed record PricingCoupon(
+    decimal DiscountPercentage,
+    decimal? MaxDiscountAmount,
+    CouponFundingSource FundedBy,
+    CouponDiscountType DiscountType = CouponDiscountType.Percentage,
+    decimal? FixedAmount = null);
 
 /// <summary>Batch 45: ورودی کامل قیمت‌گذاری یک سفارش. سرویس به دیتابیس دست نمی‌زند.</summary>
 /// <param name="Groups">گروه‌های فروشنده (دست‌کم یکی).</param>
