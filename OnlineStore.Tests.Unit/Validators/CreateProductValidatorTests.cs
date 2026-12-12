@@ -32,7 +32,9 @@ public class CreateProductValidatorTests
         var dto = new CreateProductDto { Name = "Valid Product Name", SubcategoryId = 1 };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.Name);
-    }[Fact]
+    }
+
+    [Fact]
     public void SubcategoryId_WhenZero_ShouldHaveValidationError()
     {
         var dto = new CreateProductDto { SubcategoryId = 0, Name = "Test"};

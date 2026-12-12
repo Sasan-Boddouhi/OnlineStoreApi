@@ -121,7 +121,9 @@ public class Phase9HardeningTests : BaseIntegrationTest
         page.TotalCount.Should().Be(1);
     }
 
-    // ==================== R40 — AuditLog ====================[Fact]
+    // ==================== R40 — AuditLog ====================
+
+    [Fact]
     public async Task ProductUpdate_WithoutPriceChange_WritesNoAudit()
     {
         // بدون این تست، «همیشه حسابرسی کن» می‌توانست لاگ را پر کند از نویز.

@@ -58,7 +58,9 @@ public class ProductServiceIntegrationTests : BaseIntegrationTest
         Func<Task> act = () => ProductService.CreateAsync(dto);
         await act.Should().ThrowAsync<BusinessException>()
             .WithMessage("*??? ?????*");
-    }[Fact]
+    }
+
+    [Fact]
     public async Task CreateProduct_InvalidSubcategory_ShouldThrowException()
     {
         var dto = new CreateProductDto
