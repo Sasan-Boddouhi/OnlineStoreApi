@@ -86,7 +86,7 @@ public sealed class ReturnRequestService : IReturnRequestService
             ?? throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
 
         if (order.CustomerId != customer.CustomerId)
-            throw new ForbiddenException("این سفارش متعلق به کاربر دیگری است.", "ORDER_FORBIDDEN");
+            throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
 
         var group = order.SellerGroups.FirstOrDefault(g => g.OrderSellerGroupId == dto.OrderSellerGroupId)
             ?? throw new NotFoundException("بستهٔ سفارش یافت نشد.", "ORDER_GROUP_NOT_FOUND");
@@ -211,7 +211,7 @@ public sealed class ReturnRequestService : IReturnRequestService
                 .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId), cancellationToken);
 
             if (customer is null || order.CustomerId != customer.CustomerId)
-                throw new ForbiddenException("این سفارش متعلق به کاربر دیگری است.", "ORDER_FORBIDDEN");
+                throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
         }
 
         var requests = await _unitOfWork.Repository<ReturnRequest>()
@@ -416,6 +416,9 @@ public sealed class ReturnRequestService : IReturnRequestService
         request.RecordRefund(refund, clawback, now);
         _unitOfWork.Repository<ReturnRequest>().Update(request);
 
+        // Batch 64: برگشت وجه مرجوعی هم مثل برگشت وجه پرداخت در دفتر مالی ثبت می‌شود.
+        await _ledgerService.PostReturnRefundRequestedAsync(request, order, group, cancellationToken);
+
         if (clawback > 0)
         {
             var debt = new SellerDebt
@@ -477,6 +480,9 @@ public sealed class ReturnRequestService : IReturnRequestService
 
         request.ConfirmRefund(dto.BankReference, now, refundedAt);
         _unitOfWork.Repository<ReturnRequest>().Update(request);
+
+        // Batch 64: حرکت واقعی پول در دفتر مالی.
+        await _ledgerService.PostReturnRefundConfirmedAsync(request, cancellationToken);
 
         await _auditService.RecordAsync(
             "ReturnRequest.RefundConfirmed",

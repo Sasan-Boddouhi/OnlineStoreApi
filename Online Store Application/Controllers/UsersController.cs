@@ -115,7 +115,6 @@ public class UsersController : ControllerBase
         [FromBody] CreateUserDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userId = await _sender.Send(
             new CreateUserCommand(
@@ -165,7 +164,6 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<UserProfileDto>> UpdateMyProfile([FromBody] UpdateUserProfileDto dto, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
@@ -200,7 +198,6 @@ public class UsersController : ControllerBase
                 Detail = "ID mismatch",
                 Instance = HttpContext.Request.Path
             });
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var updated = await _userService.UpdateAsync(dto, cancellationToken);
         if (updated == null) return NotFound();
@@ -275,8 +272,6 @@ public class UsersController : ControllerBase
         [FromBody] AssignRolesDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         await _userService.AssignRolesAsync(id, dto.RoleIds, cancellationToken);
         return NoContent();
@@ -312,7 +307,6 @@ public class UsersController : ControllerBase
         [FromBody] CreateAddressDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
@@ -336,7 +330,6 @@ public class UsersController : ControllerBase
         [FromBody] UpdateAddressDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))

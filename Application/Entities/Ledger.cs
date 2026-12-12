@@ -93,5 +93,11 @@ namespace Application.Entities
         public const string RefundConfirmed = "RefundConfirmed";
         public const string PayoutPaid = "PayoutPaid";
         public const string SellerDebtCreated = "SellerDebtCreated";
+
+        /// <summary>Batch 64: درخواست برگشت وجه مرجوعی جزئی/بسته‌ای.</summary>
+        public const string ReturnRefundRequested = "ReturnRefundRequested";
+
+        /// <summary>Batch 64: تأیید برگشت واقعی وجه مرجوعی از بانک.</summary>
+        public const string ReturnRefundConfirmed = "ReturnRefundConfirmed";
     }
 }

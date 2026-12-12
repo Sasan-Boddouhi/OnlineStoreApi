@@ -77,6 +77,19 @@ namespace BusinessLogic.DTOs.Seller
         /// <summary>جمع مبلغ تسویه‌های در انتظار (وضعیت لحظهٔ جاری).</summary>
         public decimal PendingPayouts { get; set; }
 
+        /// <summary>Batch 65/64: جمع خالص تسویه‌های در انتظار پس از کسر بدهی‌های باز (همان پیش‌نمایش payouts/my).</summary>
+        public decimal PendingPayoutsNet { get; set; }
+
+        /// <summary>بخشی از تسویه‌های در انتظار که بابت بدهی کسر می‌شود.</summary>
+        public decimal PendingPayoutDebtOffset { get; set; }
+
+        /// <summary>
+        /// تسویه‌های مرتبط با بازه (پرداخت‌شده در بازه یا قابل پرداخت در بازه) با تاریخ نگه‌داشت،
+        /// خالص و کسر بدهی؛ حداکثر ۱۰۰ ردیف آخر (فهرست کامل از <c>seller-payouts/my</c>).
+        /// </summary>
+        public IReadOnlyList<BusinessLogic.DTOs.Payout.SellerPayoutDto> Payouts { get; set; }
+            = Array.Empty<BusinessLogic.DTOs.Payout.SellerPayoutDto>();
+
         /// <summary>بدهی‌های ایجادشده در بازه (بازپس‌گیری مرجوعی/لغو).</summary>
         public decimal DebtsCreated { get; set; }
 

@@ -2,10 +2,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Reflection;
+using Application.Interfaces;
 using BusinessLogic.DTOs.Auth;
 using BusinessLogic.DTOs.Cart;
+using BusinessLogic.DTOs.Dashboard;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.DTOs.Payment;
+using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -70,8 +73,7 @@ public class Phase15Batch68TypedResponsesTests : ControllerIntegrationTestBase
         var auth = await register.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
 
-        var listingId = await SeedListingAsync(price: 120_000m);
-
+        var (listingId, sellerUserId) = await SeedListingAsync(price: 120_000m);
         var add = await Client.PostAsJsonAsync("/api/v1/carts/items", new { ListingId = listingId, Quantity = 2 });
         add.StatusCode.Should().Be(HttpStatusCode.OK, await add.Content.ReadAsStringAsync());
 
@@ -113,9 +115,35 @@ public class Phase15Batch68TypedResponsesTests : ControllerIntegrationTestBase
         detailsDto!.Status.Should().Be(Application.Entities.OrderStatus.Processing);
         detailsDto.Payment.Should().NotBeNull();
         detailsDto.Payment!.State.Should().Be(Application.Entities.PaymentState.Succeeded);
+
+        // Batch 69 freeze e2e: ship → deliver → the seller's payout is visible with its hold date.
+        var groupId = detailsDto.Groups.Single().OrderSellerGroupId;
+        var fake = (FakeCurrentUserService)GetService<ICurrentUserService>();
+        fake.CurrentUserId = sellerUserId;
+        fake.CurrentUserRole = "Seller";
+
+        var dashboard = GetService<ISellerDashboardService>();
+        await dashboard.ShipSellerGroupAsync(order.OrderId, groupId, new ShipSellerGroupRequest
+        {
+            CarrierName = "Post",
+            TrackingNumber = "B68-TRK"
+        });
+        await dashboard.DeliverSellerGroupAsync(order.OrderId, groupId);
+
+        var payouts = await GetService<ISellerPayoutService>().GetMyPayoutsAsync();
+        payouts.Items.Should().ContainSingle();
+        payouts.Items[0].NetAmount.Should().BeGreaterThan(0);
+        payouts.Items[0].AvailableAtUtc.Should().BeAfter(DateTime.UtcNow, "the payout is on hold for the return window");
+
+        var after = await Client.GetAsync($"/api/v1/orders/{order.OrderId}");
+        after.StatusCode.Should().Be(HttpStatusCode.OK, await after.Content.ReadAsStringAsync());
+        var afterDto = await after.Content.ReadFromJsonAsync<OrderDetailsDto>(TestJson.Options);
+        afterDto!.Groups.Single().Status.Should().Be(Application.Entities.SellerGroupStatus.Delivered);
+        afterDto.CanRequestReturn.Should().BeTrue();
+        afterDto.ReturnDeadlineUtc.Should().NotBeNull();
     }
 
-    private async Task<int> SeedListingAsync(decimal price)
+    private async Task<(int ListingId, int SellerUserId)> SeedListingAsync(decimal price)
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<DataLayer.Context.AppDbContext>();
@@ -174,7 +202,7 @@ public class Phase15Batch68TypedResponsesTests : ControllerIntegrationTestBase
         db.Inventory.Add(new Application.Entities.Inventory(listing.ListingId, warehouse.WarehouseId, 10m));
         await db.SaveChangesAsync();
 
-        return listing.ListingId;
+        return (listing.ListingId, sellerUser.UserId);
     }
 
     private async Task<int> CreateShippingMethodAsync(decimal baseCost)

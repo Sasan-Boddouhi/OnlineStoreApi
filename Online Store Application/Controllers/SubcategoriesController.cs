@@ -98,8 +98,6 @@ public class SubcategoriesController : ControllerBase
         [FromBody] CreateProductSubcategoryDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var created = await _subcategoryService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.SubcategoryId }, created);
@@ -128,8 +126,6 @@ public class SubcategoriesController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var updated = await _subcategoryService.UpdateAsync(dto, cancellationToken);
         if (updated == null)

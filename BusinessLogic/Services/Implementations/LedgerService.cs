@@ -262,6 +262,86 @@ public sealed class LedgerService : ILedgerService
             Description: $"seller debt {debt.SellerDebtId} created for seller {debt.SellerId}"), cancellationToken)!;
     }
 
+    public async Task PostReturnRefundRequestedAsync(
+        ReturnRequest request,
+        Order order,
+        OrderSellerGroup group,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(order);
+        ArgumentNullException.ThrowIfNull(group);
+
+        if (request.RefundAmount <= 0)
+            return;
+
+        var groupItems = order.OrderItems
+            .Where(i => i.OrderSellerGroupId == group.OrderSellerGroupId)
+            .ToList();
+        var groupTotal = groupItems.Sum(i => i.TotalPrice);
+
+        var returnedTotal = request.Items.Sum(item =>
+        {
+            var orderItem = groupItems.FirstOrDefault(i => i.OrderItemId == item.OrderItemId);
+            return orderItem is null || orderItem.Quantity <= 0
+                ? 0m
+                : RialMoney.Round(orderItem.TotalPrice * item.Quantity / orderItem.Quantity);
+        });
+
+        var commissionReversed = AllocateProportion(group.CommissionAmount, returnedTotal, groupTotal);
+        var platformDiscountReversed = AllocateProportion(group.PlatformDiscountShare, returnedTotal, groupTotal);
+
+        var lines = new List<LedgerEntryLine>
+        {
+            // سهم فروشنده از اقلام مرجوعی از «آمادهٔ تسویه» او کم می‌شود (مرجوعی فقط برای بستهٔ تحویل‌شده است).
+            new(LedgerAccounts.SellerPayableAvailable, request.SellerClawbackAmount, 0m, group.SellerId)
+        };
+
+        if (commissionReversed > 0)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCommission, commissionReversed, 0m));
+
+        if (platformDiscountReversed > 0)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, 0m, platformDiscountReversed));
+
+        lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerRefundPayable, 0m, request.RefundAmount));
+        AddResidualLine(lines);
+
+        await PostAsync(new LedgerEntry(
+            LedgerKinds.ReturnRefundRequested,
+            request.RefundRequestedAtUtc ?? _timeProvider.GetUtcNow().UtcDateTime,
+            lines,
+            OrderId: order.OrderId,
+            SellerId: group.SellerId,
+            Description: $"return refund requested for {request.ReturnNumber} (order {order.OrderId}, group {group.OrderSellerGroupId})"),
+            cancellationToken);
+    }
+
+    public Task PostReturnRefundConfirmedAsync(ReturnRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (request.RefundAmount <= 0)
+            return Task.CompletedTask;
+
+        var lines = new List<LedgerEntryLine>
+        {
+            new(LedgerAccounts.CustomerRefundPayable, request.RefundAmount, 0m),
+            new(LedgerAccounts.Bank, 0m, request.RefundAmount)
+        };
+
+        return PostAsync(new LedgerEntry(
+            LedgerKinds.ReturnRefundConfirmed,
+            request.RefundedAtUtc ?? _timeProvider.GetUtcNow().UtcDateTime,
+            lines,
+            OrderId: request.OrderId,
+            Description: $"return refund confirmed for {request.ReturnNumber} (order {request.OrderId})"),
+            cancellationToken)!;
+    }
+
+    /// <summary>سهم متناسب یک مبلغ کل برای بخش مرجوع‌شده، با گرد کردن ریال کامل.</summary>
+    private static decimal AllocateProportion(decimal total, decimal part, decimal whole)
+        => total <= 0 || whole <= 0 ? 0m : RialMoney.Round(total * part / whole);
+
     public async Task<PagedResult<LedgerTransactionDto>> GetLedgerAsync(
         int pageNumber,
         int pageSize,

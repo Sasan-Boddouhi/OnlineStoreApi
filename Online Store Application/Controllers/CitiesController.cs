@@ -98,8 +98,6 @@ public class CitiesController : ControllerBase
         [FromBody] CreateCityDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var created = await _cityService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.CityId }, created);
@@ -128,8 +126,6 @@ public class CitiesController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var updated = await _cityService.UpdateAsync(dto, cancellationToken);
         if (updated == null)

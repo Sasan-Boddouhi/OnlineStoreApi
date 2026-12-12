@@ -55,6 +55,19 @@ public interface ILedgerService
     /// <summary>ثبت بدهی بازپس‌گیری: مطالبه از فروشنده و بازگرداندن همان مبلغ به «آمادهٔ تسویه» او.</summary>
     Task PostSellerDebtCreatedAsync(SellerDebt debt, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Batch 64: برگشت وجه مرجوعی جزئی. سهم فروشنده و کمیسیون/تخفیف پلتفرم به نسبت اقلام مرجوع‌شده
+    /// معکوس و بدهی به مشتری شناسایی می‌شود (همان الگوی <see cref="PostRefundRequestedAsync"/>).
+    /// </summary>
+    Task PostReturnRefundRequestedAsync(
+        ReturnRequest request,
+        Order order,
+        OrderSellerGroup group,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Batch 64: تأیید برگشت واقعی وجه مرجوعی: بدهی مشتری تسویه و از بانک خارج می‌شود.</summary>
+    Task PostReturnRefundConfirmedAsync(ReturnRequest request, CancellationToken cancellationToken = default);
+
     /// <summary>فهرست صفحه‌بندی‌شدهٔ اسناد دفتر با فیلتر سفارش/فروشنده/حساب/بازهٔ زمانی.</summary>
     Task<PagedResult<LedgerTransactionDto>> GetLedgerAsync(
         int pageNumber,

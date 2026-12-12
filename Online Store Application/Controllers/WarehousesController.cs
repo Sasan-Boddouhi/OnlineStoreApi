@@ -102,7 +102,6 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<WarehouseDto>> Create([FromBody] CreateWarehouseDto dto, CancellationToken cancellationToken = default)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userId = GetCurrentUserId();
 
@@ -131,7 +130,6 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult> Update(int id, [FromBody] UpdateWarehouseDto dto, CancellationToken cancellationToken = default)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.WarehouseId)
             return BadRequest(new ProblemDetails
             {

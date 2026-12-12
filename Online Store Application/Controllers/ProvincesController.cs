@@ -87,8 +87,6 @@ public class ProvincesController : ControllerBase
         [FromBody] CreateProvinceDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var created = await _provinceService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ProvinceId }, created);
@@ -119,8 +117,6 @@ public class ProvincesController : ControllerBase
 
         dto.ProvinceId = id;
 
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var updated = await _provinceService.UpdateAsync(dto, cancellationToken);
         if (updated == null)

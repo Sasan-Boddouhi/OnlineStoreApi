@@ -23,8 +23,7 @@ namespace BusinessLogic.Services.Implementations;
 ///    اگر دو درخواست همزمان برسند، دیتابیس یکی را رد می‌کند و ما همان رکورد موجود
 ///    را برمی‌گردانیم؛ نه اینکه خطا بدهیم و کاربر دو بار پول بدهد.
 /// 2) هیچ‌گاه اطلاعات کارت ذخیره نمی‌شود؛ فقط Authority درگاه.
-/// 3) امضای webhook تنها احراز هویت آن است؛ اگر راز تنظیم نشده باشد،
-///    همهٔ webhook‌ها رد می‌شوند (fail-closed).
+/// 3) وضعیت پرداخت فقط با verify/inquiry قطعی می‌شود؛ webhook در Batch 58 حذف شد.
 /// </summary>
 public sealed class PaymentService : IPaymentService
 {

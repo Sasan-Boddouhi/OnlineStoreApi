@@ -85,8 +85,6 @@ public class ProductImagesController : ControllerBase
         [FromBody] AddProductImageUrlRequest request,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var result = await _imageService.AddAsync(
             productId,

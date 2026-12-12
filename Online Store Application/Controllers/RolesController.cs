@@ -93,7 +93,6 @@ public class RolesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<RoleDto>> Create([FromBody] CreateRoleDto dto, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var role = await _roleService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = role.RoleId }, role);
@@ -109,7 +108,6 @@ public class RolesController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult> Update(int id, [FromBody] UpdateRoleDto dto, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.RoleId) return BadRequest("ID mismatch");
 
         var role = await _roleService.UpdateAsync(id, dto, cancellationToken);

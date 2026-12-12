@@ -25,9 +25,9 @@ The v1 contract is frozen as of Batch 69. `openapi/v1.json` and `openapi/error-c
 - **Products (Batch 61).** `price`, `barcode`, `imageUrl` and `expirationDate` are removed from product bodies; `ProductDto` exposes `slug`, `minPrice`, `inStock`, `sellerCount` and `primaryImageUrl`; `GET products/by-slug/{slug}`.
 - **Orders (Batch 62).** `orderNumber`, address snapshot fields, `customerNote`, `paidAtUtc`, `cancelledAtUtc`; `OrderDetailsDto` adds `groups[]`, `payment`, `canCancel`, `canRequestReturn` and `returnDeadlineUtc`.
 - **Checkout (Batch 63).** `POST carts/quote`; `addressId` on checkout with an ownership check; `Idempotency-Key` header on checkout and payment initiate; payment idempotency scoped per order.
-- **Returns (Batch 64).** Parcel-level return requests with seller/admin decision, partial reversal and partial refund.
-- **Seller and admin self-service (Batches 65, 66).** `sellers/me/orders|debts|statement`; `SellerDto.commissionRate`; admin `payments`, `audit-logs`, order filters (date/phone/order number) and `coupons/{id}/usage`.
-- **Typed responses (Batch 68).** Every action returns `ActionResult<T>`/`ActionResult` with `ProducesResponseType`; every async action accepts a `CancellationToken`; domain errors are mapped centrally to ProblemDetails (local try/catch removed).
+- **Returns (Batch 64).** Parcel-level return requests with seller/admin decision, partial reversal and partial refund. Another customer's order answers 404 (not 403) so the API does not reveal that it exists; approval and refund confirmation are also posted to the finance ledger (`ReturnRefundRequested`/`ReturnRefundConfirmed`).
+- **Seller and admin self-service (Batches 65, 66).** `sellers/me/orders|debts|statement`; `SellerDto.commissionRate`; admin `payments`, `audit-logs`, order filters (date/phone/order number) and `coupons/{id}/usage`. The statement's `payouts[]` carries each payout's hold date, gross and net amount and debt offset, plus aggregate `pendingPayoutsNet`/`pendingPayoutDebtOffset`.
+- **Typed responses (Batch 68).** Every action returns `ActionResult<T>`/`ActionResult` with `ProducesResponseType`; every async action accepts a `CancellationToken`; domain errors are mapped centrally to ProblemDetails (local try/catch and redundant ModelState checks removed).
 
 ## Conventions in the document
 

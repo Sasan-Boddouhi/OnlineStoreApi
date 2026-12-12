@@ -106,6 +106,24 @@ public class Phase15Batch64ReturnRequestTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task AnotherCustomersOrder_IsNotFound()
+    {
+        var order = await CreateDeliveredOrderAsync(price: 100_000m, quantity: 1m);
+        var (otherUser, _) = await CreateUserAsync();
+        SetCurrentUser(otherUser.UserId, "Customer");
+
+        var act = () => ReturnService.CreateAsync(order.OrderId, new CreateReturnRequestDto
+        {
+            OrderSellerGroupId = order.GroupId,
+            Reason = "not mine",
+            Items = { new CreateReturnRequestItemDto { OrderItemId = order.OrderItemId, Quantity = 1m } }
+        });
+
+        await act.Should().ThrowAsync<NotFoundException>(
+            "another customer's order must look like a missing order, not a forbidden one");
+    }
+
+    [Fact]
     public async Task RequestOutsideTheSevenDayWindow_IsRejected()
     {
         var order = await CreateDeliveredOrderAsync(price: 100_000m, quantity: 1m);
@@ -322,6 +340,47 @@ public class Phase15Batch64ReturnRequestTests : BaseIntegrationTest
         });
         var ex = await again.Should().ThrowAsync<BusinessRuleViolationException>();
         ex.And.Code.Should().Be("RETURN_REFUND_ALREADY_CONFIRMED");
+    }
+
+    [Fact]
+    public async Task ReturnRefund_IsPostedToTheLedgerAndBalanced()
+    {
+        var order = await CreateDeliveredOrderAsync(price: 100_000m, quantity: 1m);
+        SetCurrentUser(order.BuyerUserId, "Customer");
+
+        var request = await ReturnService.CreateAsync(order.OrderId, new CreateReturnRequestDto
+        {
+            OrderSellerGroupId = order.GroupId,
+            Reason = "damaged",
+            Items = { new CreateReturnRequestItemDto { OrderItemId = order.OrderItemId, Quantity = 1m } }
+        });
+
+        SetCurrentUser(order.SellerUserId, "Seller");
+        await ReturnService.DecideAsync(request.ReturnRequestId, new DecideReturnRequestDto
+        {
+            Approved = true,
+            Items = { new ReturnDecisionItemDto { ReturnRequestItemId = request.Items[0].ReturnRequestItemId, Restock = false } }
+        });
+
+        var ledger = GetService<ILedgerService>();
+        var requested = await ledger.GetTrialBalanceAsync();
+
+        requested.TotalDebit.Should().Be(requested.TotalCredit, "the return refund entry must balance");
+        requested.Rows.Single(r => r.Account == LedgerAccounts.CustomerRefundPayable)
+            .Balance.Should().Be(-100_000m, "the customer is owed the returned amount");
+
+        SetCurrentUser(1, "Admin");
+        await ReturnService.ConfirmRefundAsync(request.ReturnRequestId, new ConfirmReturnRefundDto
+        {
+            BankReference = "BANK-B64-LEDGER"
+        });
+
+        var confirmed = await ledger.GetTrialBalanceAsync();
+        confirmed.TotalDebit.Should().Be(confirmed.TotalCredit);
+        confirmed.Rows.Single(r => r.Account == LedgerAccounts.CustomerRefundPayable)
+            .Balance.Should().Be(0m, "the confirmed refund settles the customer payable");
+        confirmed.Rows.Single(r => r.Account == LedgerAccounts.Bank)
+            .CreditTotal.Should().BeGreaterThanOrEqualTo(100_000m);
     }
 
     [Fact]

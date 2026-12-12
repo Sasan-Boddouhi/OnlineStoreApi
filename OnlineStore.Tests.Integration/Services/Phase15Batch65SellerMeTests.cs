@@ -161,6 +161,40 @@ public class Phase15Batch65SellerMeTests : BaseIntegrationTest
     }
 
     [Fact]
+    public async Task Statement_IncludesPayoutsWithHoldDateNetAndDebtOffset()
+    {
+        var (sellerUser, seller) = await CreateSellerAsync(commissionRate: 10m);
+        var order = await CreateOrderAsync(seller.SellerId, sellerUser.UserId, price: 100_000m);
+        await PayAndDeliverAsync(order.OrderId, sellerUser.UserId);
+
+        Db.ChangeTracker.Clear();
+        Db.SellerDebt.Add(new SellerDebt
+        {
+            SellerId = seller.SellerId,
+            OriginalAmount = 5_000m,
+            Reason = "open clawback",
+            CreatedAtUtc = DateTime.UtcNow
+        });
+        await Db.SaveChangesAsync();
+        Db.ChangeTracker.Clear();
+        SetCurrentUser(sellerUser.UserId, "Seller");
+
+        var statement = await SellerMe.GetStatementAsync(null, null);
+
+        statement.Payouts.Should().ContainSingle();
+        var payout = statement.Payouts[0];
+        payout.Status.Should().Be(PayoutStatus.Pending);
+        payout.AvailableAtUtc.Should().BeAfter(DateTime.UtcNow, "the statement must expose the payout hold date");
+        payout.Amount.Should().Be(90_000m);
+        payout.DebtOffsetAmount.Should().Be(5_000m);
+        payout.NetAmount.Should().Be(85_000m);
+
+        statement.PendingPayouts.Should().Be(90_000m);
+        statement.PendingPayoutsNet.Should().Be(85_000m);
+        statement.PendingPayoutDebtOffset.Should().Be(5_000m);
+    }
+
+    [Fact]
     public async Task NonSeller_IsForbidden()
     {
         var (buyer, _) = await CreateCustomerAsync();

@@ -18,15 +18,18 @@ public sealed class SellerMeService : ISellerMeService
 
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
+    private readonly ISellerPayoutService _sellerPayoutService;
     private readonly TimeProvider _timeProvider;
 
     public SellerMeService(
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
+        ISellerPayoutService sellerPayoutService,
         TimeProvider timeProvider)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
+        _sellerPayoutService = sellerPayoutService;
         _timeProvider = timeProvider;
     }
 
@@ -151,11 +154,25 @@ public sealed class SellerMeService : ISellerMeService
                     .Where(p => p.PaidAt <= to),
                 cancellationToken);
 
-        var pendingPayouts = await _unitOfWork.Repository<SellerPayout>()
-            .ListAsync(
-                new Spec<SellerPayout>()
-                    .Where(p => p.SellerId == seller.SellerId && p.Status == PayoutStatus.Pending),
-                cancellationToken);
+        var payoutPage = (await _sellerPayoutService.GetMyPayoutsAsync(1, 100, cancellationToken)).Items;
+
+        var pendingPayoutDtos = payoutPage
+            .Where(p => p.Status == PayoutStatus.Pending)
+            .ToList();
+
+        bool InRange(DateTime? at) =>
+            at.HasValue && (from == null || at.Value >= from) && at.Value <= to;
+
+        var statementPayouts = payoutPage
+            .Where(p => p.Status switch
+            {
+                // پرداخت‌شده‌ها فقط اگر در بازه پرداخت شده باشند؛ در انتظارها وضعیت لحظهٔ جاری‌اند
+                // و تاریخ نگه‌داشتشان ممکن است آینده باشد، پس همیشه نمایش داده می‌شوند.
+                PayoutStatus.Paid => InRange(p.PaidAt),
+                PayoutStatus.Pending => true,
+                _ => false
+            })
+            .ToList();
 
         var createdDebts = await _unitOfWork.Repository<SellerDebt>()
             .ListAsync(
@@ -184,7 +201,10 @@ public sealed class SellerMeService : ISellerMeService
             DeliveredOrders = delivered.Count,
             PayoutsPaid = paidPayouts.Sum(p => p.NetAmount),
             PaidPayouts = paidPayouts.Count,
-            PendingPayouts = pendingPayouts.Sum(p => p.Amount),
+            PendingPayouts = pendingPayoutDtos.Sum(p => p.Amount),
+            PendingPayoutsNet = pendingPayoutDtos.Sum(p => p.NetAmount),
+            PendingPayoutDebtOffset = pendingPayoutDtos.Sum(p => p.DebtOffsetAmount),
+            Payouts = statementPayouts,
             DebtsCreated = createdDebts.Sum(d => d.OriginalAmount),
             OpenDebt = openDebts.Sum(d => d.RemainingAmount)
         };

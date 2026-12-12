@@ -38581,8 +38581,11 @@
           "grossSales",
           "openDebt",
           "paidPayouts",
+          "payouts",
           "payoutsPaid",
+          "pendingPayoutDebtOffset",
           "pendingPayouts",
+          "pendingPayoutsNet",
           "sellerEarnings",
           "sellerId",
           "shippingCredited"
@@ -38644,6 +38647,23 @@
             "type": "number",
             "description": "جمع مبلغ تسویه‌های در انتظار (وضعیت لحظهٔ جاری).",
             "format": "double"
+          },
+          "pendingPayoutsNet": {
+            "type": "number",
+            "description": "Batch 65/64: جمع خالص تسویه‌های در انتظار پس از کسر بدهی‌های باز (همان پیش‌نمایش payouts/my).",
+            "format": "double"
+          },
+          "pendingPayoutDebtOffset": {
+            "type": "number",
+            "description": "بخشی از تسویه‌های در انتظار که بابت بدهی کسر می‌شود.",
+            "format": "double"
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerPayoutDto"
+            },
+            "description": "تسویه‌های مرتبط با بازه (پرداخت‌شده در بازه یا قابل پرداخت در بازه) با تاریخ نگه‌داشت،\nخالص و کسر بدهی؛ حداکثر ۱۰۰ ردیف آخر (فهرست کامل از `seller-payouts/my`)."
           },
           "debtsCreated": {
             "type": "number",

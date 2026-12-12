@@ -70,8 +70,6 @@ public class CategoriesController : ControllerBase
         [FromBody] CreateProductCategoryDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var created = await _categoryService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ProductCategoryId }, created);
@@ -100,8 +98,6 @@ public class CategoriesController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var updated = await _categoryService.UpdateAsync(dto, cancellationToken);
         if (updated == null)
