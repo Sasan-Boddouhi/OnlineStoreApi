@@ -180,7 +180,6 @@ public sealed class PaymentService : IPaymentService
                 InvoiceId = invoice.InvoiceId,
                 Gateway = ResolveGatewayType(),
                 IdempotencyKey = key,
-                PaymentMethod = PaymentMethod.CreditCard,
                 State = PaymentState.Initiated
             };
 

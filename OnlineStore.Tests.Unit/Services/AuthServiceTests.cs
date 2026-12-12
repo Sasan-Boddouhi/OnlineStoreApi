@@ -543,7 +543,6 @@ public class AuthServiceTests
         var refreshEntity = new RefreshTokenEntity
         {
             TokenIdentifier = identifier,
-            TokenHash = "hashed_refresh",
             IsRevoked = false,
             Session = session,
             SessionId = session.Id,
@@ -562,7 +561,6 @@ public class AuthServiceTests
         mockRefreshRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(refreshEntity);
 
-        _hasherMock.Setup(h => h.Verify(rawToken, refreshEntity.TokenHash)).Returns(true);
         _hasherMock.Setup(h => h.Hash(It.IsAny<string>())).Returns("new_hashed_refresh");
         _jwtMock.Setup(j => j.GenerateToken(It.IsAny<List<Claim>>())).Returns("new_access");
         _jwtMock.Setup(j => j.GenerateRefreshToken()).Returns("new_raw_refresh");
@@ -579,6 +577,60 @@ public class AuthServiceTests
         result!.AccessToken.Should().Be("new_access");
         result.RefreshToken.Should().Be("new_raw_refresh");
         refreshEntity.IsRevoked.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Batch 71 (SEC-14): شناسهٔ ذخیره‌شدهٔ خراب (Base64 نامعتبر) نباید استثنا بدهد؛
+    /// عدم تطابق ثابت‌زمان حساب می‌شود و مثل امضای نامعتبر، نشست باطل می‌شود.
+    /// </summary>
+    [Fact]
+    public async Task RefreshTokenAsync_CorruptStoredIdentifier_IsRejectedWithoutThrowing()
+    {
+        var rawToken = "valid_raw_refresh";
+        var user = new User
+        {
+            UserId = 1,
+            FirstName = "Test",
+            LastName = "User",
+            PhoneNumber = "09121111111",
+            PasswordHash = "hashed",
+            IsActive = true,
+            UserType = UserType.Customer,
+            SecurityStamp = "stamp"
+        };
+        var session = new UserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = 1,
+            Status = UserSession.SessionStatus.Active,
+            CreatedAtUtc = DateTime.UtcNow,
+            LastActivityUtc = DateTime.UtcNow,
+            AbsoluteExpiryUtc = DateTime.UtcNow.AddDays(30)
+        };
+        var refreshEntity = new RefreshTokenEntity
+        {
+            Id = 7,
+            TokenIdentifier = "not-a-base64-identifier!",
+            IsRevoked = false,
+            Session = session,
+            SessionId = session.Id,
+            User = user,
+            UserId = user.UserId,
+            ExpiryDate = DateTime.UtcNow.AddDays(7)
+        };
+
+        var mockRefreshRepo = new Mock<IGenericRepository<RefreshTokenEntity>>();
+        mockRefreshRepo.Setup(r => r.ListAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync(new List<RefreshTokenEntity>());
+        mockRefreshRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync(refreshEntity);
+        _uowMock.Setup(u => u.Repository<RefreshTokenEntity>()).Returns(mockRefreshRepo.Object);
+        _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var result = await _service.RefreshTokenAsync(rawToken);
+
+        result.Should().BeNull();
+        session.Status.Should().Be(UserSession.SessionStatus.Revoked);
     }
 
     // ---------------------------------------------------------------
@@ -627,7 +679,6 @@ public class AuthServiceTests
         var refreshEntity = new RefreshTokenEntity
         {
             TokenIdentifier = identifier,
-            TokenHash = "hashed_refresh",
             IsRevoked = true,
             ReplacedByTokenId = null,
             Session = session,
@@ -644,7 +695,6 @@ public class AuthServiceTests
 
         mockRefreshRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(refreshEntity);
-        _hasherMock.Setup(h => h.Verify(rawToken, refreshEntity.TokenHash)).Returns(true);
 
         var result = await _service.RefreshTokenAsync(rawToken);
         result.Should().BeNull();

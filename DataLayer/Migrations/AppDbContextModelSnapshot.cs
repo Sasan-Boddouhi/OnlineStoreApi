@@ -861,10 +861,6 @@ namespace DataLayer.Migrations
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("Description")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
                     b.Property<int>("ListingId")
                         .HasColumnType("int");
 
@@ -1124,9 +1120,6 @@ namespace DataLayer.Migrations
                     b.Property<int>("InvoiceId")
                         .HasColumnType("int");
 
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
                     b.Property<DateTime>("LastStateChangedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -1145,9 +1138,6 @@ namespace DataLayer.Migrations
 
                     b.Property<DateTime>("PaymentDate")
                         .HasColumnType("datetime2");
-
-                    b.Property<int>("PaymentMethod")
-                        .HasColumnType("int");
 
                     b.Property<string>("RefundReason")
                         .HasMaxLength(500)
@@ -1676,16 +1666,10 @@ namespace DataLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<DateTime>("AbsoluteExpiry")
-                        .HasColumnType("datetime2");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("ExpiryDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("FamilyCreatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<bool>("IsRevoked")
@@ -1706,10 +1690,6 @@ namespace DataLayer.Migrations
                     b.Property<Guid>("SessionId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("TokenHash")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
                     b.Property<string>("TokenIdentifier")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -1718,8 +1698,6 @@ namespace DataLayer.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("AbsoluteExpiry");
 
                     b.HasIndex("ReplacedByTokenId");
 

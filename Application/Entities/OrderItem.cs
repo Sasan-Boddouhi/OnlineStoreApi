@@ -71,9 +71,6 @@ namespace Application.Entities
         [MaxLength(150)]
         public string? SellerStoreName { get; set; }
 
-        [MaxLength(200)]
-        public string? Description { get; set; }
-
         /// <summary>
         /// Batch 64: مقدار مرجوع‌شدهٔ این قلم (تجمعی). مقدار مرجوعی هر درخواست از مقدار سفارش کم می‌شود و
         /// هیچ قلمی بیش از مقدار خریداری‌شده مرجوع نمی‌شود.
@@ -91,12 +88,11 @@ namespace Application.Entities
         private OrderItem() { }
 
         // سازنده برای ایجاد OrderItem با محاسبه TotalPrice
-        public OrderItem(int productId, decimal quantity, decimal unitPrice, string? description = null)
+        public OrderItem(int productId, decimal quantity, decimal unitPrice)
         {
             ProductId = productId;
             Quantity = quantity;
             UnitPrice = unitPrice;
-            Description = description;
             TotalPrice = RialMoney.LineTotal(quantity, unitPrice);
         }
 

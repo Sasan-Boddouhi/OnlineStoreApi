@@ -360,8 +360,9 @@ public sealed class AuthService : IAuthService
             return null;
         }
 
-        // Verify token value (hash)
-        if (!_passwordHasher.Verify(refreshToken, token.TokenHash))
+        // SEC-14 (Batch 71): ردیف با همان شناسهٔ SHA-256 پیدا شده است؛ TokenHash و BCrypt حذف شدند و
+        // مقایسهٔ ثابت‌زمانِ همان هش جایش را می‌گیرد (بدون یک هش و verify اضافه در هر refresh).
+        if (!MatchesTokenIdentifier(refreshToken, token.TokenIdentifier))
         {
             // signature mismatch -> treat as suspicious and revoke session
             _logger.LogWarning("Refresh token signature mismatch for UserId={UserId}, SessionId={SessionId}", token.UserId, token.SessionId);
@@ -399,12 +400,9 @@ public sealed class AuthService : IAuthService
             {
                 UserId = token.UserId,
                 SessionId = token.SessionId,
-                TokenHash = _passwordHasher.Hash(newRefreshPlain),
                 TokenIdentifier = ComputeSha256Hash(newRefreshPlain),
                 CreatedAt = UtcNow,
                 ExpiryDate = RefreshTokenExpiry(token.Session),
-                AbsoluteExpiry = token.AbsoluteExpiry,
-                FamilyCreatedAt = token.FamilyCreatedAt, // keep family timestamp
                 IsRevoked = false
             };
 
@@ -854,10 +852,7 @@ public sealed class AuthService : IAuthService
         {
             UserId = session.UserId,
             SessionId = session.Id,
-            TokenHash = _passwordHasher.Hash(token),
             TokenIdentifier = ComputeSha256Hash(token),
-            FamilyCreatedAt = session.CreatedAtUtc,
-            AbsoluteExpiry = session.AbsoluteExpiryUtc,
             ExpiryDate = RefreshTokenExpiry(session),
             CreatedAt = UtcNow,
             IsRevoked = false
@@ -883,6 +878,29 @@ public sealed class AuthService : IAuthService
     {
         using var sha = SHA256.Create();
         return Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(raw)));
+    }
+
+    /// <summary>
+    /// SEC-14 (Batch 71): مقایسهٔ ثابت‌زمان مقدار ارائه‌شده با شناسهٔ ذخیره‌شده (Base64 از SHA-256).
+    /// شناسهٔ خراب یا نامعتبر عدم تطابق حساب می‌شود، نه استثنا.
+    /// </summary>
+    private static bool MatchesTokenIdentifier(string rawToken, string storedIdentifier)
+    {
+        byte[] computed;
+        using (var sha = SHA256.Create())
+            computed = sha.ComputeHash(Encoding.UTF8.GetBytes(rawToken));
+
+        byte[] stored;
+        try
+        {
+            stored = Convert.FromBase64String(storedIdentifier);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+
+        return CryptographicOperations.FixedTimeEquals(computed, stored);
     }
 
     private async Task RevokeSessionAndTokensAsync(UserSession session, string reason, CancellationToken ct = default, bool useTransaction = true)

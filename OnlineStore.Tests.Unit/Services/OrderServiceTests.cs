@@ -183,7 +183,7 @@ public class OrderServiceTests
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
         _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, TotalAmount = 200 });
 
-        var itemDto = new AddOrderItemDto { ListingId = 20, Quantity = 2, Description = "Test" };
+        var itemDto = new AddOrderItemDto { ListingId = 20, Quantity = 2 };
         var result = await _service.AddItemToOrderAsync(1, itemDto);
 
         result.Should().NotBeNull();
@@ -250,7 +250,7 @@ public class OrderServiceTests
     public async Task RemoveItemFromOrderAsync_ValidItem_RemovesAndReturnsDto()
     {
         var order = CreateValidOrder(1);
-        var item = new OrderItem(10, 1, 50, "desc") { OrderItemId = 100, ListingId = 10 };
+        var item = new OrderItem(10, 1, 50) { OrderItemId = 100, ListingId = 10 };
         order.AddItem(item);
 
         SetupOwnedCustomer();
@@ -376,7 +376,7 @@ public class OrderServiceTests
     public async Task GetOrderDetailsAsync_OrderExists_ReturnsDetails()
     {
         var order = CreateValidOrder(1);
-        var item = new OrderItem(10, 2, 50, "desc") { OrderItemId = 5 };
+        var item = new OrderItem(10, 2, 50) { OrderItemId = 5 };
         order.AddItem(item);
         order.Invoice = CreateInvoiceWithStatus(InvoiceStatus.Paid);
 

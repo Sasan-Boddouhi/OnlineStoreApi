@@ -12,6 +12,5 @@ namespace BusinessLogic.DTOs.OrderItem
         public int ListingId { get; set; }
         public decimal Quantity { get; set; }
         public decimal UnitPrice { get; set; }
-        public string? Description { get; set; }
     }
 }

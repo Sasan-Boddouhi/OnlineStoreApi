@@ -28,6 +28,7 @@ The v1 contract is frozen as of Batch 69. `openapi/v1.json` and `openapi/error-c
 - **Returns (Batch 64).** Parcel-level return requests with seller/admin decision, partial reversal and partial refund. Another customer's order answers 404 (not 403) so the API does not reveal that it exists; approval and refund confirmation are also posted to the finance ledger (`ReturnRefundRequested`/`ReturnRefundConfirmed`).
 - **Seller and admin self-service (Batches 65, 66).** `sellers/me/orders|debts|statement`; `SellerDto.commissionRate`; admin `payments`, `audit-logs`, order filters (date/phone/order number) and `coupons/{id}/usage`. The statement's `payouts[]` carries each payout's hold date, gross and net amount and debt offset, plus aggregate `pendingPayoutsNet`/`pendingPayoutDebtOffset`.
 - **Typed responses (Batch 68).** Every action returns `ActionResult<T>`/`ActionResult` with `ProducesResponseType`; every async action accepts a `CancellationToken`; domain errors are mapped centrally to ProblemDetails (local try/catch and redundant ModelState checks removed).
+- **v1.1 (Batch 71).** `orderItemDto.description` is removed (it was always null); a `description` sent in the add-item body is ignored. The payment, refresh-token and session internals of the same batch are not part of the contract.
 
 ## Conventions in the document
 

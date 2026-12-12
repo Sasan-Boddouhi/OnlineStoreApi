@@ -54,7 +54,6 @@ public class PaymentsControllerIntegrationTests : ControllerIntegrationTestBase
             OrderId = order.OrderId,
             InvoiceId = invoice.InvoiceId,
             Amount = 100,
-            PaymentMethod = PaymentMethod.CreditCard,
             Gateway = PaymentGatewayType.Manual,
             State = PaymentState.Initiated,
             TransactionId = "AUTH-" + Guid.NewGuid().ToString("N")[..8]

@@ -36014,10 +36014,6 @@
           "totalPrice": {
             "type": "number",
             "format": "double"
-          },
-          "description": {
-            "type": "string",
-            "nullable": true
           }
         },
         "additionalProperties": false

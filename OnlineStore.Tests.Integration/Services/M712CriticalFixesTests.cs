@@ -427,12 +427,9 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         {
             UserId = user.UserId,
             SessionId = session.Id,
-            TokenHash = "hash",
             TokenIdentifier = "ident",
             CreatedAt = DateTime.UtcNow,
             ExpiryDate = DateTime.UtcNow.AddDays(7),
-            AbsoluteExpiry = DateTime.UtcNow.AddDays(7),
-            FamilyCreatedAt = DateTime.UtcNow,
             IsRevoked = false
         };
         DbContext.RefreshToken.Add(token);

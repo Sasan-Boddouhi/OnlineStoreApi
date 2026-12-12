@@ -66,8 +66,7 @@ public sealed class OrderService : IOrderService
             SellerStoreName = i.SellerStoreName,
             Quantity = i.Quantity,
             UnitPrice = i.UnitPrice,
-            TotalPrice = i.TotalPrice,
-            Description = i.Description
+            TotalPrice = i.TotalPrice
         }).ToList(),
         InvoiceNumber = o.Invoice != null ? o.Invoice.InvoiceNumber : null,
         IsPaid = o.Invoice != null && o.Invoice.Status == InvoiceStatus.Paid
@@ -273,8 +272,7 @@ public sealed class OrderService : IOrderService
         var item = new OrderItem(
             productId: listing.Variant?.ProductId ?? 0,
             quantity: itemDto.Quantity,
-            unitPrice: listing.Price,
-            description: itemDto.Description
+            unitPrice: listing.Price
         )
         {
             ListingId = listing.ListingId,
@@ -384,8 +382,7 @@ public sealed class OrderService : IOrderService
             var item = new OrderItem(
                 productId: listing.Variant?.ProductId ?? 0,
                 quantity: itemDto.Quantity,
-                unitPrice: listing.Price,
-                description: itemDto.Description
+                unitPrice: listing.Price
             )
             {
                 ListingId = listing.ListingId,
@@ -767,8 +764,7 @@ public sealed class OrderService : IOrderService
         SellerStoreName = i.SellerStoreName,
         Quantity = i.Quantity,
         UnitPrice = i.UnitPrice,
-        TotalPrice = i.TotalPrice,
-        Description = i.Description
+        TotalPrice = i.TotalPrice
     };
 
     public async Task<PagedResult<OrderDto>> GetAdminOrdersAsync(

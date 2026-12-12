@@ -46,7 +46,6 @@ public sealed class UserSession
     {
         Active = 1,
         Revoked = 2,
-        Expired = 3,
-        Suspicious = 4
+        Expired = 3
     }
 }

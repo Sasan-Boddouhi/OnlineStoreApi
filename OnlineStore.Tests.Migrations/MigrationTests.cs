@@ -792,6 +792,76 @@ VALUES (N'B70 log',NULL,N'Information',@now,NULL,NULL);
 ";
 
     /// <summary>
+    /// Batch 71 — <c>Phase15_Batch71_DropUnusedColumns</c>: Up drops the BCrypt <c>TokenHash</c> (SEC-14), the duplicate token
+    /// timestamps, <c>Payment.IsActive</c>/<c>PaymentMethod</c>, <c>OrderItem.Description</c> and the token expiry index; payments and
+    /// tokens are not deleted. Down re-adds them (token columns nullable, since their values cannot be reconstructed) and a re-apply is clean.
+    /// </summary>
+    [Fact]
+    public async Task Batch71_DropUnusedColumns_AppliesAndRollsBack_WithoutLosingRows()
+    {
+        const string batch70 = "20261212073847_Phase15_Batch70_DropLogsAndCustomerStats";
+        const string batch71 = "20261212082623_Phase15_Batch71_DropUnusedColumns";
+        const string droppedColumns =
+            "SELECT COUNT(*) FROM sys.columns WHERE " +
+            "(object_id = OBJECT_ID('RefreshToken') AND name IN ('TokenHash','FamilyCreatedAt','AbsoluteExpiry')) OR " +
+            "(object_id = OBJECT_ID('Payment') AND name IN ('IsActive','PaymentMethod')) OR " +
+            "(object_id = OBJECT_ID('OrderItem') AND name = 'Description')";
+
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync(batch70);
+        (await db.ScalarAsync<int>(droppedColumns)).Should().Be(6, "ستون‌ها پیش از Batch 71 وجود دارند");
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_RefreshToken_AbsoluteExpiry'")).Should().Be(1);
+
+        await db.ExecuteAsync(Batch71SeedSql);
+        await db.MigrateToAsync(batch71);
+
+        (await db.ScalarAsync<int>(droppedColumns)).Should().Be(0, "همهٔ ستون‌های بی‌استفاده حذف می‌شوند");
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_RefreshToken_AbsoluteExpiry'")).Should().Be(0);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Payment]")).Should().Be(1, "پرداختی حذف نمی‌شود");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [RefreshToken]")).Should().Be(1, "توکنی حذف نمی‌شود");
+
+        await db.MigrateToAsync(batch70);
+
+        (await db.ScalarAsync<int>(droppedColumns)).Should().Be(6);
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_RefreshToken_AbsoluteExpiry'")).Should().Be(1);
+        (await db.ScalarAsync<string>("SELECT [TokenIdentifier] FROM [RefreshToken]")).Should().Be("B71-IDENT");
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM [RefreshToken] WHERE [TokenHash] IS NULL AND [FamilyCreatedAt] IS NULL AND [AbsoluteExpiry] IS NULL"))
+            .Should().Be(1, "مقدار هش و زمان‌های توکن قابل بازسازی نیستند؛ ستون‌ها با NULL برمی‌گردند");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Payment] WHERE [IsActive] = 1 AND [PaymentMethod] = 0"))
+            .Should().Be(1, "پرداخت‌های موجود با معنای قبلی فعال و CreditCard می‌شوند");
+
+        await db.MigrateToAsync(batch71);
+        (await db.ScalarAsync<int>(droppedColumns)).Should().Be(0, "اعمال دوباره پس از rollback ممکن است");
+    }
+
+    private const string Batch71SeedSql = @"
+DECLARE @now datetime2 = SYSUTCDATETIME();
+INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)
+VALUES ('B71','User','h',0,1,'09127100001','s',0,@now,@now);
+DECLARE @u int = SCOPE_IDENTITY();
+INSERT INTO [Customer] ([UserId],[CreatedOn],[ModifiedOn]) VALUES (@u,@now,@now);
+DECLARE @c int = SCOPE_IDENTITY();
+INSERT INTO [Order] ([OrderDate],[TotalAmount],[Status],[ShippingFullName],[ShippingAddress],[ShippingPhoneNumber],[CustomerId],[CouponQuotaRefunded],[CreatedOn],[ModifiedOn])
+VALUES (@now,100,0,'B71','Addr','09127100001',@c,0,@now,@now);
+DECLARE @o int = SCOPE_IDENTITY();
+INSERT INTO [Invoice] ([OrderId],[InvoiceNumber],[InvoiceDate],[SubTotalAmount],[TaxAmount],[DiscountAmount],[TotalAmount],[Status],[CreatedOn],[ModifiedOn])
+VALUES (@o,'INV-B71',@now,100,0,0,100,0,@now,@now);
+DECLARE @i int = SCOPE_IDENTITY();
+INSERT INTO [Payment] ([Amount],[PaymentDate],[Gateway],[State],[LastStateChangedAtUtc],[InvoiceId],[OrderId],[TransactionId],[CreatedOn],[ModifiedOn])
+VALUES (100,@now,0,2,@now,@i,@o,'B71-TX',@now,@now);
+INSERT INTO [UserSession] ([Id],[UserId],[DeviceId],[CreatedAtUtc],[LastActivityUtc],[AbsoluteExpiryUtc],[Status])
+VALUES (NEWID(),@u,'dev-b71',@now,@now,DATEADD(day,7,@now),1);
+DECLARE @s uniqueidentifier = (SELECT [Id] FROM [UserSession] WHERE [DeviceId] = 'dev-b71');
+INSERT INTO [RefreshToken] ([TokenIdentifier],[SessionId],[UserId],[CreatedAt],[ExpiryDate],[IsRevoked])
+VALUES ('B71-IDENT',@s,@u,@now,DATEADD(day,7,@now),0);
+";
+
+    /// <summary>
     /// اسکیمای Batch 44 (پس از <see cref="Batch44SeedSql"/>): یک کوپن، بدهی ۵۰۰ که ۲۰۰ آن با کد Batch 44 تسویه شده، و سفارش
     /// پرداخت‌نشده با گروه Pending (اقلام ۱۰۰۰، سهم کوپن ۱۰۰، سهم ارسال ۵۰، سهم قدیمی ۸۵۰).
     /// </summary>

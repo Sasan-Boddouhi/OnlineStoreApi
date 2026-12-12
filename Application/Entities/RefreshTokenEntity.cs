@@ -12,18 +12,12 @@ namespace Application.Entities
         public int Id { get; set; }
 
         [Required]
-        public string TokenHash { get; set; } = string.Empty;
-
-        [Required]
         public string TokenIdentifier { get; set; } = string.Empty;
 
         [Required]
         public Guid SessionId { get; set; } = Guid.NewGuid();
 
         public UserSession Session { get; set; } = null!;
-
-        [Required]
-        public DateTime FamilyCreatedAt { get; set; }
 
         [Required]
         public int UserId { get; set; }
@@ -49,8 +43,5 @@ namespace Application.Entities
 
         [Timestamp]
         public byte[] RowVersion { get; set; } = Array.Empty<byte>();
-
-        [Required]
-        public DateTime AbsoluteExpiry { get; set; }
     }
 }

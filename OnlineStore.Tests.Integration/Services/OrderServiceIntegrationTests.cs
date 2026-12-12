@@ -172,7 +172,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         // Product.Price = 50 است ولی قیمت Listing عمداً 70 گذاشته می‌شود تا D2 سنجیده شود.
         var listing = await CreateListingAsync(product.ProductId, user.UserId, 10, price: 70);
 
-        var itemDto = new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 2, Description = "Item" };
+        var itemDto = new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 2 };
         var updated = await OrderService.AddItemToOrderAsync(orderDto.OrderId, itemDto);
 
         // D2: قیمت مرجع سفارش، Listing.Price است نه Product.Price.

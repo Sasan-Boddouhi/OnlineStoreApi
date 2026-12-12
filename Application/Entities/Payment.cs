@@ -30,9 +30,6 @@ namespace Application.Entities
         [Required]
         public DateTime PaymentDate { get; set; } = DateTime.UtcNow;
 
-        [Required]
-        public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.CreditCard;
-
         /// <summary>شناسهٔ تراکنش در سمت درگاه (Authority).</summary>
         [MaxLength(100)]
         public string? TransactionId { get; set; }
@@ -44,9 +41,6 @@ namespace Application.Entities
 
         [MaxLength(500)]
         public string? Notes { get; set; }
-
-        [Required]
-        public bool IsActive { get; set; } = true;
 
         // ---------------- Phase 8 ----------------
 
@@ -304,15 +298,6 @@ namespace Application.Entities
         };
     }
 
-
-    public enum PaymentMethod
-    {
-        CreditCard = 0,
-        Cash = 1,
-        BankTransfer = 2,
-        BankCheck = 3,
-        PersonalCheck = 4
-    }
 
     /// <summary>Phase 8 — ماشین حالت صریح پرداخت.</summary>
     public enum PaymentState

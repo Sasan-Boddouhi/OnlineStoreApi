@@ -580,9 +580,6 @@ namespace DataLayer.Context
                 .IsUnique();
 
             modelBuilder.Entity<RefreshTokenEntity>()
-                .HasIndex(r => r.AbsoluteExpiry);
-
-            modelBuilder.Entity<RefreshTokenEntity>()
                 .Property(r => r.RowVersion)
                 .IsRowVersion();
 
