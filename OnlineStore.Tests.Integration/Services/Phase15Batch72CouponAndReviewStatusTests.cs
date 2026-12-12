@@ -58,6 +58,49 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
     }
 
     [Fact]
+    public async Task Coupon_TimeTravelWithClock_RespectsStartsAtAndExpiresAt()
+    {
+        var t0 = new DateTimeOffset(2020, 6, 1, 10, 0, 0, TimeSpan.Zero);
+        Factory.Clock.SetUtcNow(t0);
+
+        var coupon = await AddCouponAsync(
+            type: CouponDiscountType.Percentage,
+            percentage: 10m,
+            startsAtUtc: t0.UtcDateTime.AddDays(1),
+            expiresAtUtc: t0.UtcDateTime.AddDays(3));
+        var (buyer, _) = await SeedBuyerWithItemAsync(price: 100_000m);
+
+        var beforeStart = () => CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        (await beforeStart.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("COUPON_NOT_STARTED");
+
+        Factory.Clock.Advance(TimeSpan.FromDays(2));
+        var during = await CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        during.DiscountAmount.Should().Be(10_000m);
+
+        Factory.Clock.Advance(TimeSpan.FromDays(2));
+        var afterExpiry = () => CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        (await afterExpiry.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("COUPON_EXPIRED");
+    }
+
+    [Fact]
+    public async Task AddItem_StampsAddedAtFromInjectedClock()
+    {
+        var fixedTime = new DateTimeOffset(2020, 5, 1, 12, 34, 56, TimeSpan.Zero);
+        Factory.Clock.SetUtcNow(fixedTime);
+
+        var (buyer, _) = await CreateCustomerAsync();
+        var seller = await CreateSellerAsync();
+        var listingId = await CreateListingAsync(seller, 100_000m);
+
+        SetCurrentUser(buyer.UserId, "Customer");
+        var cart = await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listingId, Quantity = 1 });
+        DbContext.ChangeTracker.Clear();
+
+        var storedItem = await DbContext.CartItem.AsNoTracking().SingleAsync(i => i.CartId == cart.CartId);
+        storedItem.AddedAt.Should().Be(fixedTime.UtcDateTime);
+    }
+
+    [Fact]
     public async Task FixedAmountCoupon_LargerThanTheItems_DoesNotMakeTheTotalNegative()
     {
         var coupon = await AddCouponAsync(type: CouponDiscountType.FixedAmount, fixedAmount: 500_000m);
@@ -181,7 +224,8 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
         CouponDiscountType type,
         decimal percentage = 0m,
         decimal? fixedAmount = null,
-        DateTime? startsAtUtc = null)
+        DateTime? startsAtUtc = null,
+        DateTime? expiresAtUtc = null)
     {
         var coupon = new Coupon
         {
@@ -190,6 +234,7 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
             DiscountPercentage = percentage,
             FixedAmount = fixedAmount,
             StartsAtUtc = startsAtUtc,
+            ExpiresAtUtc = expiresAtUtc,
             IsActive = true
         };
         DbContext.Coupon.Add(coupon);

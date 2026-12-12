@@ -32,6 +32,9 @@ namespace BusinessLogic.Services.Implementations
         private readonly IPricingService _pricingService;
         private readonly PaymentGatewaySettings _gatewaySettings;
         private readonly CommissionSettings _commissionSettings;
+        private readonly TimeProvider _timeProvider;
+
+        private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
 
         public CartService(
             IUnitOfWork unitOfWork,
@@ -41,7 +44,8 @@ namespace BusinessLogic.Services.Implementations
             IMapper mapper,
             IPricingService pricingService,
             IOptions<PaymentGatewaySettings> gatewaySettings,
-            IOptions<CommissionSettings> commissionSettings)
+            IOptions<CommissionSettings> commissionSettings,
+            TimeProvider? timeProvider = null)
         {
             _unitOfWork = unitOfWork;
             _logger = logger;
@@ -51,16 +55,18 @@ namespace BusinessLogic.Services.Implementations
             _pricingService = pricingService;
             _gatewaySettings = gatewaySettings.Value;
             _commissionSettings = commissionSettings.Value;
+            _timeProvider = timeProvider ?? TimeProvider.System;
         }
 
         public CartService(
             IUnitOfWork unitOfWork,
             ILogger<CartService> logger,
             IInventoryService inventoryService,
-            IOrderService orderService)
+            IOrderService orderService,
+            TimeProvider? timeProvider = null)
             : this(unitOfWork, logger, inventoryService, orderService, null!,
                 new PricingService(), Options.Create(new PaymentGatewaySettings()),
-                Options.Create(new CommissionSettings()))
+                Options.Create(new CommissionSettings()), timeProvider)
         {
         }
 
@@ -312,11 +318,13 @@ namespace BusinessLogic.Services.Implementations
             if (couponEntity is null)
                 throw new UnprocessableEntityException("کد تخفیف معتبر نیست.", "INVALID_COUPON");
 
+            var now = UtcNow;
+
             // Batch 72: کوپن زمان‌دار پیش از آغاز اعتبار پذیرفته نمی‌شود.
-            if (couponEntity.StartsAtUtc.HasValue && couponEntity.StartsAtUtc.Value > DateTime.UtcNow)
+            if (couponEntity.StartsAtUtc.HasValue && couponEntity.StartsAtUtc.Value > now)
                 throw new UnprocessableEntityException("این کد تخفیف هنوز فعال نشده است.", "COUPON_NOT_STARTED");
 
-            if (couponEntity.ExpiresAtUtc.HasValue && couponEntity.ExpiresAtUtc.Value < DateTime.UtcNow)
+            if (couponEntity.ExpiresAtUtc.HasValue && couponEntity.ExpiresAtUtc.Value < now)
                 throw new UnprocessableEntityException("کد تخفیف منقضی شده است.", "COUPON_EXPIRED");
 
             // بررسی سقف استفاده کلی کوپن (M7.12)
@@ -515,7 +523,7 @@ namespace BusinessLogic.Services.Implementations
                     VariantId = listing.VariantId,
                     Quantity = dto.Quantity,
                     UnitPrice = listing.Price,
-                    AddedAt = DateTime.UtcNow
+                    AddedAt = UtcNow
                 };
 
                 await _unitOfWork.Repository<CartItem>().AddAsync(item, cancellationToken);
