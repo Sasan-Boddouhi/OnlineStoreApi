@@ -39,8 +39,7 @@ public sealed class SqlServerContainerFixture : IAsyncLifetime
             return;
         }
 
-        _container = new MsSqlBuilder()
-            .WithImage("mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04")
+        _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04")
             .WithPassword("Str0ng_Passw0rd_For_Tests!")
             .WithWaitStrategy(
                 Wait.ForUnixContainer()

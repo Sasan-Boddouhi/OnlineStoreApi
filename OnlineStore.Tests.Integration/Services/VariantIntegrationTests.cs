@@ -477,7 +477,8 @@ public class VariantIntegrationTests : BaseIntegrationTest
         updated.Price.Should().Be(120);
 
         var fromDb = await DbContext.SellerProduct.FindAsync(listing.ListingId);
-        fromDb.Price.Should().Be(120);
+        fromDb.Should().NotBeNull();
+        fromDb!.Price.Should().Be(120);
     }
 
     [Fact]
@@ -760,7 +761,8 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         // Deactivate the listing so the service moves past the listing check and hits the order check
         var listingEntity = await DbContext.SellerProduct.FindAsync(listing.ListingId);
-        listingEntity.Status = SellerProductStatus.Inactive;
+        listingEntity.Should().NotBeNull();
+        listingEntity!.Status = SellerProductStatus.Inactive;
         DbContext.SellerProduct.Update(listingEntity);
         await DbContext.SaveChangesAsync();
 

@@ -43,7 +43,7 @@ public sealed class BackgroundProcessingHostedServiceTests : IClassFixture<Integ
     }
 
     [Fact]
-    public async Task Worker_HostShutdownWhileWaiting_StopsPromptly()
+    public void Worker_HostShutdownWhileWaiting_StopsPromptly()
     {
         using var factory = CreateFactory<WaitingJobHandler>();
         _ = factory.CreateClient();

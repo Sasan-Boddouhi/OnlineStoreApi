@@ -281,7 +281,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
 
     // 3. Order State Machine: MarkShipped requires Processing, Cancel blocks Returned
     [Fact]
-    public async Task Order_InvalidStateTransitions_ThrowInvalidOperationException()
+    public void Order_InvalidStateTransitions_ThrowInvalidOperationException()
     {
         var order = new Order
         {

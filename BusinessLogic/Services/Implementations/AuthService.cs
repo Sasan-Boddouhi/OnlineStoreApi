@@ -373,7 +373,7 @@ public sealed class AuthService : IAuthService
             return null;
         }
 
-        if (token.Session.Status != UserSession.SessionStatus.Active)
+        if (token.Session is null || token.Session.Status != UserSession.SessionStatus.Active)
         {
             activity?.SetStatus(ActivityStatusCode.Error, "Session inactive");
             return null;
