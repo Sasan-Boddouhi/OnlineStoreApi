@@ -1,24 +1,21 @@
 ﻿using System.Security.Claims;
-using DataLayer.Context;
+using Application.Interfaces.Security;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
 
 namespace Online_Store_Application.Authorization;
 
 /// <summary>
-/// بررسی می‌کند آیا یکی از نقش‌های کاربر (claim های Role در JWT) در جدول RolePermission
-/// مجوز درخواستی را دارد یا نه.
-///
-/// توجه: این بررسی در هر درخواست به دیتابیس می‌رود تا لغو دسترسی فوری اعمال شود.
-/// کش کردن نتیجه یک بهینه‌سازی آینده است، نه بخشی از Phase 1.
+/// بررسی می‌کند آیا یکی از نقش‌های کاربر (claim های Role در JWT) مجوز درخواستی یا admin.full را دارد یا نه.
+/// Batch 87 (FP 27): خواندن مجوزها به‌ازای هر نقش از <see cref="IRolePermissionCacheService"/> کش می‌شود
+/// و با ویرایش نقش در <c>RoleService</c> فوراً باطل می‌گردد.
 /// </summary>
 public sealed class PermissionHandler : AuthorizationHandler<PermissionRequirement>
 {
-    private readonly AppDbContext _dbContext;
+    private readonly IRolePermissionCacheService _rolePermissionCache;
 
-    public PermissionHandler(AppDbContext dbContext)
+    public PermissionHandler(IRolePermissionCacheService rolePermissionCache)
     {
-        _dbContext = dbContext;
+        _rolePermissionCache = rolePermissionCache;
     }
 
     protected override async Task HandleRequirementAsync(
@@ -38,15 +35,7 @@ public sealed class PermissionHandler : AuthorizationHandler<PermissionRequireme
         if (roleCodes.Length == 0)
             return;
 
-        // Batch 57: admin.full کل دسترسی‌ها را می‌دهد؛ بقیه فقط مجوز دقیق خودشان را.
-        var granted = await _dbContext.RolePermission
-            .AsNoTracking()
-            .AnyAsync(rp => roleCodes.Contains(rp.Role.Code)
-                            && rp.Role.IsActive
-                            && (rp.Permission.Code == requirement.Permission
-                                || rp.Permission.Code == Permissions.AdminFull));
-
-        if (granted)
+        if (await _rolePermissionCache.HasPermissionAsync(roleCodes, requirement.Permission))
             context.Succeed(requirement);
     }
 }

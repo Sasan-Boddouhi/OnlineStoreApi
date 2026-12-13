@@ -1,5 +1,6 @@
 ﻿using Application.Exceptions;
 using Application.Interfaces;
+using Application.Interfaces.Security;
 using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -10,11 +11,16 @@ namespace Online_Store_Application.Services
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
         private readonly AppDbContext? _dbContext;
+        private readonly IRolePermissionCacheService? _rolePermissionCache;
 
-        public CurrentUserService(IHttpContextAccessor httpContextAccessor, AppDbContext? dbContext = null)
+        public CurrentUserService(
+            IHttpContextAccessor httpContextAccessor,
+            AppDbContext? dbContext = null,
+            IRolePermissionCacheService? rolePermissionCache = null)
         {
             _httpContextAccessor = httpContextAccessor;
             _dbContext = dbContext;
+            _rolePermissionCache = rolePermissionCache;
         }
 
         public string GetCurrentUserName()
@@ -76,7 +82,13 @@ namespace Online_Store_Application.Services
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
 
-            if (roleCodes.Length == 0 || _dbContext is null)
+            if (roleCodes.Length == 0)
+                return false;
+
+            if (_rolePermissionCache is not null)
+                return await _rolePermissionCache.HasPermissionAsync(roleCodes, permission, cancellationToken);
+
+            if (_dbContext is null)
                 return false;
 
             return await _dbContext.RolePermission

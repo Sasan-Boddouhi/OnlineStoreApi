@@ -110,8 +110,8 @@ public class IntegrationTestFactory<TProgram> : WebApplicationFactory<TProgram>
             // حذف پیاده‌سازی واقعی ICacheService (Redis)
             services.RemoveAll<ICacheService>();
 
-            // جایگزینی با Fake برای تست
-            services.AddSingleton<ICacheService, FakeCacheService>();
+            // جایگزینی با Fake برای تست (با ساعت مشترک Clock برای اعتبار TTL)
+            services.AddSingleton<ICacheService>(_ => new FakeCacheService(Clock));
 
             // Phase 9 (R44): ساعت قابل کنترل تا job رهاشده‌ها بدون انتظار واقعی تست شود.
             services.RemoveAll<TimeProvider>();

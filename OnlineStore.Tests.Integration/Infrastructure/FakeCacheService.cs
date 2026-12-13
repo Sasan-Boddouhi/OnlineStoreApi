@@ -5,17 +5,31 @@ namespace OnlineStore.Tests.Integration.Infrastructure;
 
 public class FakeCacheService : ICacheService
 {
-    private readonly ConcurrentDictionary<string, object> _cache = new();
+    private readonly ConcurrentDictionary<string, CacheEntry> _cache = new();
+    private readonly TimeProvider _timeProvider;
+
+    public FakeCacheService(TimeProvider? timeProvider = null)
+    {
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
 
     public Task<T?> GetAsync<T>(string key, CancellationToken ct = default) where T : class
     {
-        _cache.TryGetValue(key, out var value);
-        return Task.FromResult(value as T);
+        if (_cache.TryGetValue(key, out var entry))
+        {
+            if (entry.ExpiresAtUtc is null || entry.ExpiresAtUtc > _timeProvider.GetUtcNow().UtcDateTime)
+                return Task.FromResult(entry.Value as T);
+
+            _cache.TryRemove(key, out _);
+        }
+
+        return Task.FromResult<T?>(null);
     }
 
     public Task SetAsync<T>(string key, T value, TimeSpan? expiry = null, CancellationToken ct = default) where T : class
     {
-        _cache[key] = value;
+        DateTime? expiresAt = expiry.HasValue ? _timeProvider.GetUtcNow().UtcDateTime.Add(expiry.Value) : null;
+        _cache[key] = new CacheEntry(value, expiresAt);
         return Task.CompletedTask;
     }
 
@@ -26,4 +40,6 @@ public class FakeCacheService : ICacheService
     }
 
     public void Clear() => _cache.Clear();
+
+    private sealed record CacheEntry(object Value, DateTime? ExpiresAtUtc);
 }

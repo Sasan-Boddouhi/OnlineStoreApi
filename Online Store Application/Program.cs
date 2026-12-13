@@ -300,10 +300,11 @@ builder.Services.AddAuthentication(options =>
         OnForbidden = context => ProblemDetailsWriter.WriteAsync(context.HttpContext, ErrorCodes.Forbidden),
         OnTokenValidated = async context =>
         {
-            var unitOfWork = context.HttpContext.RequestServices.GetRequiredService<IUnitOfWork>();
+            var tokenValidation = context.HttpContext.RequestServices.GetRequiredService<ITokenValidationService>();
 
             var userId = context.Principal!.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var sessionId = context.Principal!.FindFirst("SessionId")?.Value;
+            var stamp = context.Principal!.FindFirst("SecurityStamp")?.Value;
 
             if (!int.TryParse(userId, out var uid) ||
                 !Guid.TryParse(sessionId, out var sid))
@@ -312,23 +313,8 @@ builder.Services.AddAuthentication(options =>
                 return;
             }
 
-            var isActive = await unitOfWork.Repository<UserSession>()
-                .AnyAsync(x =>
-                    x.UserId == uid &&
-                    x.Id == sid &&
-                    x.Status == UserSession.SessionStatus.Active);
-
-            if (!isActive)
-            {
-                context.Fail(new JwtFailure(ErrorCodes.SessionRevoked));
-                return;
-            }
-
-            var stamp = context.Principal!.FindFirst("SecurityStamp")?.Value;
-            var dbUser = await unitOfWork.Repository<User>()
-                .FirstOrDefaultAsync(new Spec<User>().Where(u => u.UserId == uid));
-
-            if (dbUser == null || stamp == null || dbUser.SecurityStamp != stamp)
+            if (string.IsNullOrEmpty(stamp) ||
+                !await tokenValidation.IsSessionValidAsync(uid, sid, stamp, context.HttpContext.RequestAborted))
             {
                 context.Fail(new JwtFailure(ErrorCodes.SessionRevoked));
                 return;

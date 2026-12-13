@@ -26,6 +26,7 @@ public sealed class UserService : IUserService
     private readonly IMapper _mapper;
     private readonly IAuditService _auditService;
     private readonly TimeProvider _timeProvider;
+    private readonly ITokenValidationService? _tokenValidationService;
 
     private const string USER_FULL_CACHE_KEY_PREFIX = "UserFull_";
     private const string ALL_USERS_FULL_CACHE_KEY = "AllUsersFull";
@@ -39,7 +40,8 @@ public sealed class UserService : IUserService
         ICacheService cacheService,
         IMapper mapper,
         IAuditService auditService,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ITokenValidationService? tokenValidationService = null)
     {
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
@@ -49,6 +51,7 @@ public sealed class UserService : IUserService
         _mapper = mapper;
         _auditService = auditService;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _tokenValidationService = tokenValidationService;
     }
 
     #region GetByQueryAsync (متد اصلی جستجو)
@@ -224,7 +227,8 @@ public sealed class UserService : IUserService
             losesSuperAdmin: false,
             cancellationToken);
 
-        if (user.PhoneNumber != phone)
+        var phoneChanged = user.PhoneNumber != phone;
+        if (phoneChanged)
         {
             var exists = await _unitOfWork.Repository<User>()
                 .AnyAsync(x => x.PhoneNumber == phone && x.UserId != dto.UserId, cancellationToken);
@@ -256,6 +260,8 @@ public sealed class UserService : IUserService
 
         _logger.LogInformation("User updated successfully: {UserId}", dto.UserId);
         await InvalidateUserCache(user.UserId, cancellationToken);
+        if (phoneChanged && _tokenValidationService is not null)
+            await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
 
         return await GetByIdAsync(user.UserId, includeRoles: true, cancellationToken);
     }
@@ -337,6 +343,8 @@ public sealed class UserService : IUserService
             user.SecurityStamp = Guid.NewGuid().ToString();
             _unitOfWork.Repository<User>().Update(user);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
         }
         else
         {
@@ -383,6 +391,9 @@ public sealed class UserService : IUserService
         }
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (_tokenValidationService is not null)
+            await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
 
         _logger.LogWarning(
             "User {UserId} deactivated; {SessionCount} sessions and {TokenCount} refresh tokens revoked",
@@ -600,6 +611,8 @@ public sealed class UserService : IUserService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             await InvalidateUserCache(userId, cancellationToken);
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateUserSessionsAsync(userId, cancellationToken);
             _logger.LogInformation("Roles assigned successfully to user {UserId}", userId);
         }
         catch

@@ -33,6 +33,7 @@ public sealed class AuthService : IAuthService
     private readonly UserSessionOptions _sessionOptions;
     private readonly IOtpService _otpService;
     private readonly ILoginThrottle _loginThrottle;
+    private readonly ITokenValidationService? _tokenValidationService;
 
     private static readonly ActivitySource ActivitySource = new("OnlineStore.Auth");
 
@@ -55,7 +56,8 @@ public sealed class AuthService : IAuthService
         TimeProvider timeProvider,
         IOptions<UserSessionOptions> sessionOptions,
         IOtpService otpService,
-        ILoginThrottle loginThrottle)
+        ILoginThrottle loginThrottle,
+        ITokenValidationService? tokenValidationService = null)
     {
         _unitOfWork = unitOfWork;
         _jwtTokenService = jwtTokenService;
@@ -66,6 +68,7 @@ public sealed class AuthService : IAuthService
         _sessionOptions = sessionOptions.Value;
         _otpService = otpService;
         _loginThrottle = loginThrottle;
+        _tokenValidationService = tokenValidationService;
     }
 
     // ================= REGISTER =================
@@ -356,6 +359,8 @@ public sealed class AuthService : IAuthService
                 token.Session.Status = UserSession.SessionStatus.Expired;
 
             await _unitOfWork.SaveChangesAsync(ct);
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateSessionAsync(token.SessionId, ct);
             _logger.LogInformation("Expired refresh token used (UserId={UserId}, SessionId={SessionId})", token.UserId, token.SessionId);
             activity?.SetStatus(ActivityStatusCode.Error, "Refresh token expired");
             return null;
@@ -386,6 +391,8 @@ public sealed class AuthService : IAuthService
         {
             token.Session.Status = UserSession.SessionStatus.Expired;
             await _unitOfWork.SaveChangesAsync(ct);
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateSessionAsync(token.Session.Id, ct);
             activity?.SetStatus(ActivityStatusCode.Error, "Session expired");
             return null;
         }
@@ -671,6 +678,9 @@ public sealed class AuthService : IAuthService
             await RevokeSessionAndTokensAsync(session, reason, ct, useTransaction: false);
 
         await _unitOfWork.SaveChangesAsync(ct);
+
+        if (_tokenValidationService is not null)
+            await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, ct);
     }
 
     /// <summary>Batch 47: کلید کندسازی همان شکل استاندارد شماره است؛ ورودی غیرقابل نرمال‌سازی خودش (کوتاه‌شده) کلید است.</summary>
@@ -940,6 +950,9 @@ public sealed class AuthService : IAuthService
 
             if (useTransaction)
                 await _unitOfWork.CommitTransactionAsync(ct);
+
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateSessionAsync(session.Id, ct);
 
             // security log (do not log tokens)
             _logger.LogWarning("Session {SessionId} revoked due to suspicious activity: {Reason}. UserId={UserId}", session.Id, reason, session.UserId);
