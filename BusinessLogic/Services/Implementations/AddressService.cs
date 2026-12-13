@@ -1,11 +1,11 @@
-using Application.Entities;
-using Application.Interfaces;
 using Application.Common.Specifications;
+using Application.Entities;
 using Application.Exceptions;
+using Application.Interfaces;
 using AutoMapper;
+using BusinessLogic.DTOs.Address;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
-using BusinessLogic.DTOs.Address;
 
 namespace BusinessLogic.Services.Implementations;
 

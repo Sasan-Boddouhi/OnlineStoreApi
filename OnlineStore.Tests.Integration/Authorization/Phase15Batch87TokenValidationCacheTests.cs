@@ -1,7 +1,3 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Common.Constants;
 using Application.Entities;
 using Application.Interfaces.Security;
@@ -14,6 +10,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Authorization;
 

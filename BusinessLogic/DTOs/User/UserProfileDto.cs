@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.User;
+namespace BusinessLogic.DTOs.User;
 
 /// <summary>
 /// Batch 57 (F-21): نمای «من» برای کلاینت؛ نقش‌ها و مجوزهای مؤثر را هم می‌دهد تا فرانت مناطق مدیریتی را

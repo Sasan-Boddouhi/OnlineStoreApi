@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -16,6 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
 using OnlineStore.Tests.Shared.BackgroundProcessing;
+using System.Text.RegularExpressions;
 
 namespace OnlineStore.Tests.Unit.Services;
 

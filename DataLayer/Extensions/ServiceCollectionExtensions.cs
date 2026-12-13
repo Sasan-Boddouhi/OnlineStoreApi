@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+using Application.Interfaces;
 using Application.Options;
 using DataLayer.Context;
 using DataLayer.Repositories.Implementations;
@@ -11,7 +11,7 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDataLayerServices(
         this IServiceCollection services,
-        DatabaseOptions databaseOptions) 
+        DatabaseOptions databaseOptions)
     {
         services.AddScoped<AuditInterceptor>();
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>

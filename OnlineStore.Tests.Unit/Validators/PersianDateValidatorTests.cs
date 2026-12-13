@@ -1,4 +1,4 @@
-﻿using BusinessLogic.Validators.Common;
+using BusinessLogic.Validators.Common;
 using FluentAssertions;
 
 namespace OnlineStore.Tests.Unit.Validators;

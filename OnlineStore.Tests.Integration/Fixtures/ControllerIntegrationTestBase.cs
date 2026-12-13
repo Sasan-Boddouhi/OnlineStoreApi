@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using Application.Interfaces.Security;
 using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;

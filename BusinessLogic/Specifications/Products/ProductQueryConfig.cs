@@ -109,9 +109,9 @@ public static class ProductQueryConfig
                         })
                         .ToList(),
                     Listings = v.Listings
-                        .Where(l => l.Status == SellerProductStatus.Active 
-                                 && l.Seller != null 
-                                 && l.Seller.Status == SellerStatus.Approved 
+                        .Where(l => l.Status == SellerProductStatus.Active
+                                 && l.Seller != null
+                                 && l.Seller.Status == SellerStatus.Approved
                                  && l.Seller.IsActive
                                  && l.Inventories.Any(inv => inv.IsActive && inv.Quantity > 0))
                         .Select(l => new VariantListingDto

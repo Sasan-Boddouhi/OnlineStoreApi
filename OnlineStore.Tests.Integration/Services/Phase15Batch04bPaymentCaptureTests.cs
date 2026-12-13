@@ -295,7 +295,7 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B4b-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

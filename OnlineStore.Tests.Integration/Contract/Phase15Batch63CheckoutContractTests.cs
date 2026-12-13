@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -13,6 +10,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Contract;
 

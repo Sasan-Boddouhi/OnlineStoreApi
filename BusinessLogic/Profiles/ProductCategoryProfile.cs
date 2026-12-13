@@ -1,7 +1,7 @@
-﻿using Application.Entities;
+using Application.Entities;
 using AutoMapper;
-using BusinessLogic.DTOs.ProductCategory;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.ProductCategory;
 
 namespace BusinessLogic.Profiles;
 

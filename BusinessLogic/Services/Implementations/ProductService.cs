@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Linq.Expressions;
 using Application.Common.Helpers;
 using Application.Common.Queries;
 using Application.Common.Specifications;
@@ -12,6 +10,8 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Products;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Linq.Expressions;
 
 namespace BusinessLogic.Services.Implementations;
 
@@ -88,24 +88,24 @@ public sealed class ProductService : IProductService
             if (!includeInactive)
                 spec.Where(p => p.IsActive);
 
-        var items = await _unitOfWork.Repository<Product>()
-            .ListAsync(spec, ProductQueryConfig.Projection, cancellationToken);
+            var items = await _unitOfWork.Repository<Product>()
+                .ListAsync(spec, ProductQueryConfig.Projection, cancellationToken);
 
-        var totalCount = await _unitOfWork.Repository<Product>()
-            .CountAsync(spec, cancellationToken);
+            var totalCount = await _unitOfWork.Repository<Product>()
+                .CountAsync(spec, cancellationToken);
 
-        int pageNumber, pageSize;
-        if (query.Skip.HasValue || query.Take.HasValue)
-        {
-            pageSize = query.Take ?? 20;
-            var skip = query.Skip ?? 0;
-            pageNumber = skip / pageSize + 1;
-        }
-        else
-        {
-            pageNumber = query.Page ?? 1;
-            pageSize = query.Size ?? 20;
-        }
+            int pageNumber, pageSize;
+            if (query.Skip.HasValue || query.Take.HasValue)
+            {
+                pageSize = query.Take ?? 20;
+                var skip = query.Skip ?? 0;
+                pageNumber = skip / pageSize + 1;
+            }
+            else
+            {
+                pageNumber = query.Page ?? 1;
+                pageSize = query.Size ?? 20;
+            }
 
             activity?.SetTag("products.count", totalCount);
             activity?.SetTag("page.number", pageNumber);
@@ -761,7 +761,7 @@ public sealed class ProductService : IProductService
                 // Get existing attribute values for this variant WITH TRACKING so we can update them
                 var existingValues = await _unitOfWork.Repository<ProductAttributeValue>()
                     .ListAsync(new Spec<ProductAttributeValue>().Where(v => v.VariantId == variantId).AsTracking(), cancellationToken);
-                
+
                 // Create a lookup of existing values by AttributeId
                 var existingByAttributeId = existingValues.ToDictionary(v => v.AttributeId);
                 var incomingAttributeIds = dto.Attributes.Select(a => a.AttributeId).ToHashSet();
@@ -797,7 +797,7 @@ public sealed class ProductService : IProductService
                             cancellationToken);
                     }
                 }
-                
+
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
             }
 
@@ -847,9 +847,9 @@ public sealed class ProductService : IProductService
             // Check for OrderItems referencing this variant via listings
             var listingIds = await _unitOfWork.Repository<SellerProduct>()
                 .ListAsync(new Spec<SellerProduct>().Where(l => l.VariantId == variantId), cancellationToken);
-            
+
             var listingIdsList = listingIds.Select(l => l.ListingId).ToList();
-            
+
             if (listingIdsList.Count > 0)
             {
                 var hasOrderItems = await _unitOfWork.Repository<OrderItem>()
@@ -868,7 +868,7 @@ public sealed class ProductService : IProductService
             // Delete attribute values first
             var attrValues = await _unitOfWork.Repository<ProductAttributeValue>()
                 .ListAsync(new Spec<ProductAttributeValue>().Where(v => v.VariantId == variantId), cancellationToken);
-            
+
             foreach (var av in attrValues)
             {
                 _unitOfWork.Repository<ProductAttributeValue>().Delete(av);

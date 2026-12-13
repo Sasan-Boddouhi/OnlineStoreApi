@@ -1,7 +1,7 @@
 using Application.Entities;
 using AutoMapper;
-using BusinessLogic.DTOs.Product;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.Product;
 
 namespace BusinessLogic.Profiles;
 

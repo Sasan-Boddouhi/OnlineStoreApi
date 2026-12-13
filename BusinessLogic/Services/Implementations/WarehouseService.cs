@@ -4,8 +4,8 @@ using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
-using BusinessLogic.DTOs.Warehouse;
 using BusinessLogic.DTOs.Shared;
+using BusinessLogic.DTOs.Warehouse;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -80,7 +80,7 @@ public sealed class WarehouseService : IWarehouseService
         var dto = _mapper.Map<WarehouseDto>(entity);
         dto.AddressName = entity.Address != null ? entity.Address.Plaque + " " + entity.Address.Unit : "";
         dto.SellerName = entity.Seller != null ? entity.Seller.StoreName : "";
-        
+
         return dto;
     }
 
@@ -101,7 +101,7 @@ public sealed class WarehouseService : IWarehouseService
         var repository = _unitOfWork.Repository<Warehouse>();
         var total = await repository.CountAsync(spec, cancellationToken);
         var entities = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
-        
+
         var dtos = entities.Select(e =>
         {
             var dto = _mapper.Map<WarehouseDto>(e);

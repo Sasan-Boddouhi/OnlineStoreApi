@@ -1,11 +1,11 @@
-using System.Data;
-using System.Data.Common;
-using System.Runtime.CompilerServices;
 using Application.Entities;
 using Application.Interfaces;
 using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using System.Data;
+using System.Data.Common;
+using System.Runtime.CompilerServices;
 
 namespace DataLayer.Repositories.Implementations;
 

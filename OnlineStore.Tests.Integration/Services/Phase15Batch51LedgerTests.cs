@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Interfaces;
 using BusinessLogic.DTOs.Cart;
@@ -14,6 +11,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
@@ -272,7 +272,7 @@ public class Phase15Batch51LedgerTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B51-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

@@ -1,8 +1,8 @@
+using FluentAssertions;
+using OnlineStore.Tests.Integration.Fixtures;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
-using FluentAssertions;
-using OnlineStore.Tests.Integration.Fixtures;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

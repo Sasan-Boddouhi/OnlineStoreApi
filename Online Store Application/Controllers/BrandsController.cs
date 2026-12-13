@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Brand;
 using BusinessLogic.Services.Interfaces;
@@ -9,6 +6,9 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Online_Store_Application.Extensions;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Online_Store_Application.Controllers;
 

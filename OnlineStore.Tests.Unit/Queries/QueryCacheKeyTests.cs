@@ -1,7 +1,7 @@
-using System.Linq.Expressions;
 using Application.Common.Queries;
 using Application.Entities;
 using FluentAssertions;
+using System.Linq.Expressions;
 
 namespace OnlineStore.Tests.Unit.Queries;
 

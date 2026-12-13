@@ -1,17 +1,17 @@
-using System.Linq.Expressions;
 using Application.Common.Queries;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Interfaces.Security;
-using BusinessLogic.Services.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.User;
 using BusinessLogic.Services.Implementations;
+using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
+using System.Linq.Expressions;
 
 namespace OnlineStore.Tests.Unit.Services;
 

@@ -1,9 +1,9 @@
-using System.Text.Json;
 using Application.Common.Helpers;
 using Application.Options;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Online_Store_Application.Extensions;
+using System.Text.Json;
 
 namespace Online_Store_Application.Middleware;
 

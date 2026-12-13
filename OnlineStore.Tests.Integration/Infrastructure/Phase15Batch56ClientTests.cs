@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Auth;
 using BusinessLogic.DTOs.Cart;
@@ -14,6 +10,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 
@@ -275,7 +275,7 @@ public class Phase15Batch56ClientTests : IClassFixture<BffTestFactory>, IAsyncLi
         var product = new Product
         {
             Name = $"B56-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

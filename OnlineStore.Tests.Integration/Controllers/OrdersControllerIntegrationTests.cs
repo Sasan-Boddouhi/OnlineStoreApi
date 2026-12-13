@@ -1,13 +1,13 @@
 using Application.Entities;
+using BusinessLogic.DTOs.Order;
 using DataLayer.Context;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using OnlineStore.Tests.Integration.Fixtures;
+using OnlineStore.Tests.Integration.Infrastructure;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using BusinessLogic.DTOs.Order;
-using FluentAssertions;
-using OnlineStore.Tests.Integration.Fixtures;
-using OnlineStore.Tests.Integration.Infrastructure;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 

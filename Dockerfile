@@ -4,7 +4,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# 1. کپی فایل‌های csproj برای restore (استفاده از کش Docker)
+# 1. کپی فایل‌های مدیریت مرکزی و csproj برای restore (استفاده از کش Docker)
+COPY ["Directory.Build.props", "./"]
+COPY ["Directory.Packages.props", "./"]
 COPY ["Online Store Application/Online Store Application(API).csproj", "Online Store Application/"]
 COPY ["Application/Application.csproj", "Application/"]
 COPY ["BusinessLogic/BusinessLogic.csproj", "BusinessLogic/"]

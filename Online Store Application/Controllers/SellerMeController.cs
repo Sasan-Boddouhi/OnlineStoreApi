@@ -1,5 +1,5 @@
-using Asp.Versioning;
 using Application.Entities;
+using Asp.Versioning;
 using BusinessLogic.DTOs.Seller;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;

@@ -1,4 +1,4 @@
-﻿using BusinessLogic.DTOs.Media;
+using BusinessLogic.DTOs.Media;
 
 namespace BusinessLogic.Services.Interfaces
 {

@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.Auth;
+namespace BusinessLogic.DTOs.Auth;
 
 
 public sealed record SessionMetadataDto

@@ -1,6 +1,6 @@
 using BusinessLogic.DTOs.Auth;
-using BusinessLogic.Validators.Auth;
 using BusinessLogic.DTOs.Product;
+using BusinessLogic.Validators.Auth;
 using BusinessLogic.Validators.Products;
 using FluentValidation.TestHelper;
 using Xunit;

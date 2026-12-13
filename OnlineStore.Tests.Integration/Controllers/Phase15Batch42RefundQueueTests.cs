@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Application.Entities;
 using Application.Interfaces;
 using BusinessLogic.DTOs.Auth;
@@ -13,6 +9,10 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -450,7 +450,7 @@ public class Phase15Batch42RefundQueueTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B42-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

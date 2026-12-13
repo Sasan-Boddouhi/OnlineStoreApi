@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Text.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -15,6 +12,9 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Online_Store_Application.Services;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
@@ -528,7 +528,7 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B5-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

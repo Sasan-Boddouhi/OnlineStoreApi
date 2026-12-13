@@ -1,4 +1,4 @@
-﻿namespace OnlineStore.Tests.Shared.Constants;
+namespace OnlineStore.Tests.Shared.Constants;
 
 public static class TestConstants
 {

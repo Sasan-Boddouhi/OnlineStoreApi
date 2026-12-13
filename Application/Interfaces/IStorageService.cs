@@ -1,4 +1,4 @@
-﻿namespace Application.Interfaces
+namespace Application.Interfaces
 {
     /// <summary>
     /// Phase 5 — ذخیره‌سازی فایل (تصاویر محصول).

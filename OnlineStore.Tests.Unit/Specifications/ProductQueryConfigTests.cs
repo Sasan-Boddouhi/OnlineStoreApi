@@ -1,9 +1,9 @@
-using System;
-using System.Linq;
 using Application.Entities;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.Specifications.Products;
 using FluentAssertions;
+using System;
+using System.Linq;
 using Xunit;
 
 namespace OnlineStore.Tests.Unit.Specifications;

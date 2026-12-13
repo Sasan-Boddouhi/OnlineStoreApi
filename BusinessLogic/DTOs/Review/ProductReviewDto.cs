@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.Review
+namespace BusinessLogic.DTOs.Review
 {
     public class ProductReviewDto
     {

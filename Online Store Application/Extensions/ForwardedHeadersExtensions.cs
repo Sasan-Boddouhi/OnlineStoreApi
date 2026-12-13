@@ -1,7 +1,7 @@
-using System.Net;
 using Application.Options;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
+using System.Net;
 
 namespace Online_Store_Application.Extensions;
 

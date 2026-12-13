@@ -1,4 +1,4 @@
-﻿using Application.Common.Specifications;
+using Application.Common.Specifications;
 using Application.Interfaces;
 using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;

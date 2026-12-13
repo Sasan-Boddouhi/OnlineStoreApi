@@ -1,8 +1,8 @@
-using System.Linq;
 using Application.Entities;
 using AutoMapper;
-using BusinessLogic.DTOs.Order;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.Order;
+using System.Linq;
 
 namespace BusinessLogic.Profiles;
 

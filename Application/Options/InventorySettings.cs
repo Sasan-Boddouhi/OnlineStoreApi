@@ -1,4 +1,4 @@
-﻿namespace Application.Options;
+namespace Application.Options;
 
 /// <summary>
 /// تنظیمات موجودی (Phase 0/1 — تصمیم ناظر: گزینهٔ C).

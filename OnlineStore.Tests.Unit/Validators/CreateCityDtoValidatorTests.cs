@@ -1,8 +1,8 @@
-﻿using System.Reflection;
 using BusinessLogic.DTOs.City;
 using BusinessLogic.Validators.Cities;
 using FluentAssertions;
 using FluentValidation.TestHelper;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Unit.Validators;
 

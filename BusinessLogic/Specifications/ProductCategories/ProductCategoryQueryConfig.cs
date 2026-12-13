@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using BusinessLogic.DTOs.ProductCategory;
 using System;
 using System.Linq.Expressions;

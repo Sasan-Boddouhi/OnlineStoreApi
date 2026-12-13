@@ -1,4 +1,4 @@
-﻿using Application.Common.Helpers;
+using Application.Common.Helpers;
 using Application.Common.Queries;
 using Application.Entities;
 using FluentAssertions;

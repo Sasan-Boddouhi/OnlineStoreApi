@@ -1,10 +1,10 @@
-using System.Security.Claims;
 using Application.Common.Constants;
 using Application.Exceptions;
 using Application.Interfaces;
 using DataLayer.Context;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace OnlineStore.Tests.Integration;
 

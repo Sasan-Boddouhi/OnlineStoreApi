@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Province;
 using BusinessLogic.DTOs.Shared;
@@ -8,6 +5,9 @@ using DataLayer.Context;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 

@@ -1,4 +1,3 @@
-using AutoMapper;
 using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Specifications;
@@ -6,6 +5,7 @@ using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Options;
+using AutoMapper;
 using BusinessLogic.DTOs.Payment;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
@@ -988,14 +988,14 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
                     $"درگاه تأیید این پرداخت را رد کرد ({verifyFailure ?? "نامعلوم"})؛ پولی برداشته نشده و پرداخت ناموفق ثبت شد.");
 
             case PaymentState.Failed:
-            {
-                var issue = captured
-                    ? $"the gateway inquiry reported {inquiry.Status} (money captured) but Verify was rejected ({verifyFailure}); check the gateway panel — the captured money may need a manual refund"
-                    : $"the gateway inquiry reported {inquiry.Status} but Verify was rejected ({verifyFailure}); nothing was captured and the gateway returns the unverified payment to the payer";
-                await FlagForReviewAsync(current, ReviewDetails(current, rules.Source, inquiry, issue, refundNeeded: captured));
-                return Reconciled(current, inquiry, PaymentReconciliationOutcome.Failed,
-                    "درگاه پرداخت را گزارش کرده بود ولی تأیید آن را رد کرد؛ پرداخت ناموفق ثبت شد و به صف بررسی رفت.");
-            }
+                {
+                    var issue = captured
+                        ? $"the gateway inquiry reported {inquiry.Status} (money captured) but Verify was rejected ({verifyFailure}); check the gateway panel — the captured money may need a manual refund"
+                        : $"the gateway inquiry reported {inquiry.Status} but Verify was rejected ({verifyFailure}); nothing was captured and the gateway returns the unverified payment to the payer";
+                    await FlagForReviewAsync(current, ReviewDetails(current, rules.Source, inquiry, issue, refundNeeded: captured));
+                    return Reconciled(current, inquiry, PaymentReconciliationOutcome.Failed,
+                        "درگاه پرداخت را گزارش کرده بود ولی تأیید آن را رد کرد؛ پرداخت ناموفق ثبت شد و به صف بررسی رفت.");
+                }
 
             case PaymentState.Pending:
                 return await LeavePendingAsync(
@@ -1006,22 +1006,22 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
                     $"تأیید پرداخت نتیجهٔ قطعی نداشت ({verifyFailure ?? "نامعلوم"})؛ پرداخت در انتظار ماند و دوباره تلاش می‌شود.");
 
             case PaymentState.Cancelled when verifyFailure is not null:
-            {
-                // مسیر Verify پرداخت را بدون تماس با درگاه رد و لغو کرد (سفارش در این فاصله ناپرداختنی شد، یا استعلام
-                // خاموش بود و سفارش از اول قابل پرداخت نبود). اگر درگاه گفته بود خریدار پرداخت کرده، کسی باید برگشت
-                // خودکار پول را تأیید کند.
-                if (paidPerGateway)
-                    await FlagForReviewAsync(current, ReviewDetails(
-                        current,
-                        rules.Source,
-                        inquiry,
-                        $"the payer paid at the gateway but the payment was cancelled without Verify ({verifyFailure}), so no money was captured. " +
-                        "The gateway returns an unverified payment to the payer automatically — confirm in the gateway panel that it was returned",
-                        refundNeeded: false));
+                {
+                    // مسیر Verify پرداخت را بدون تماس با درگاه رد و لغو کرد (سفارش در این فاصله ناپرداختنی شد، یا استعلام
+                    // خاموش بود و سفارش از اول قابل پرداخت نبود). اگر درگاه گفته بود خریدار پرداخت کرده، کسی باید برگشت
+                    // خودکار پول را تأیید کند.
+                    if (paidPerGateway)
+                        await FlagForReviewAsync(current, ReviewDetails(
+                            current,
+                            rules.Source,
+                            inquiry,
+                            $"the payer paid at the gateway but the payment was cancelled without Verify ({verifyFailure}), so no money was captured. " +
+                            "The gateway returns an unverified payment to the payer automatically — confirm in the gateway panel that it was returned",
+                            refundNeeded: false));
 
-                return Reconciled(current, inquiry, PaymentReconciliationOutcome.Cancelled,
-                    $"سفارش این پرداخت قابل پرداخت نیست ({verifyFailure})؛ پرداخت بدون تأیید لغو شد و پولی برداشته نشده است. اگر خریدار پرداخت کرده باشد درگاه آن را برمی‌گرداند.");
-            }
+                    return Reconciled(current, inquiry, PaymentReconciliationOutcome.Cancelled,
+                        $"سفارش این پرداخت قابل پرداخت نیست ({verifyFailure})؛ پرداخت بدون تأیید لغو شد و پولی برداشته نشده است. اگر خریدار پرداخت کرده باشد درگاه آن را برمی‌گرداند.");
+                }
 
             default:
                 return Reconciled(current, inquiry, PaymentReconciliationOutcome.NoChange,
@@ -1139,17 +1139,17 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
         switch (inquiry?.Status)
         {
             case PaymentInquiryStatus.Verified:
-            {
-                var issue = $"the gateway reports this authority as verified (money captured) but the payment is {payment.State}; " +
-                            "the captured money is not recorded and needs a manual refund";
+                {
+                    var issue = $"the gateway reports this authority as verified (money captured) but the payment is {payment.State}; " +
+                                "the captured money is not recorded and needs a manual refund";
 
-                // کلیک دوبارهٔ ادمین همان مشکل را دوباره به شرح اضافه نمی‌کند.
-                if (!(payment.IsReviewOpen && payment.ReviewNote?.Contains(issue, StringComparison.Ordinal) == true))
-                    await FlagForReviewAsync(payment, ReviewDetails(payment, rules.Source, inquiry, issue, refundNeeded: true));
+                    // کلیک دوبارهٔ ادمین همان مشکل را دوباره به شرح اضافه نمی‌کند.
+                    if (!(payment.IsReviewOpen && payment.ReviewNote?.Contains(issue, StringComparison.Ordinal) == true))
+                        await FlagForReviewAsync(payment, ReviewDetails(payment, rules.Source, inquiry, issue, refundNeeded: true));
 
-                return Reconciled(payment, inquiry, PaymentReconciliationOutcome.NoChange,
-                    $"درگاه می‌گوید پول این پرداخت برداشته شده، ولی پرداخت در وضعیت {payment.State} است و قابل ثبت نیست؛ به صف بررسی رفت و برگشت وجه دستی لازم است.");
-            }
+                    return Reconciled(payment, inquiry, PaymentReconciliationOutcome.NoChange,
+                        $"درگاه می‌گوید پول این پرداخت برداشته شده، ولی پرداخت در وضعیت {payment.State} است و قابل ثبت نیست؛ به صف بررسی رفت و برگشت وجه دستی لازم است.");
+                }
 
             case PaymentInquiryStatus.PaidNotVerified:
                 return Reconciled(payment, inquiry, PaymentReconciliationOutcome.NoChange,
@@ -1282,15 +1282,15 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
 
     private PaymentReconciliationDto Reconciled(
         Payment payment, PaymentInquiryResult? inquiry, PaymentReconciliationOutcome outcome, string message) => new()
-    {
-        Payment = ToDto(payment),
-        GatewayStatus = inquiry?.Status.ToString() ?? "NotAsked",
-        GatewayRawStatus = inquiry?.GatewayStatus,
-        GatewayErrorCode = inquiry?.ErrorCode,
-        Outcome = outcome.ToString(),
-        ReviewRequired = payment.IsReviewOpen,
-        Message = message
-    };
+        {
+            Payment = ToDto(payment),
+            GatewayStatus = inquiry?.Status.ToString() ?? "NotAsked",
+            GatewayRawStatus = inquiry?.GatewayStatus,
+            GatewayErrorCode = inquiry?.ErrorCode,
+            Outcome = outcome.ToString(),
+            ReviewRequired = payment.IsReviewOpen,
+            Message = message
+        };
 
     private static string GatewayText(PaymentInquiryResult? inquiry)
         => inquiry is null

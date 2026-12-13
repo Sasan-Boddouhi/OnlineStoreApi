@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+using Application.Interfaces;
 using Application.Models.Metrics;
 using Microsoft.Extensions.Logging;
 

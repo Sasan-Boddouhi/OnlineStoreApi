@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.Services.Interfaces;
@@ -8,6 +6,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Contract;
 

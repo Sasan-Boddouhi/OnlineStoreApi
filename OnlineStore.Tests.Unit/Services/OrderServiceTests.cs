@@ -1,8 +1,8 @@
-using System.Linq.Expressions;
-using System.Reflection;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Options;
 using AutoMapper;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.DTOs.OrderItem;
@@ -10,10 +10,10 @@ using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using Moq;
-using Application.Common.Specifications;
-using Application.Options;
 using Microsoft.Extensions.Options;
+using Moq;
+using System.Linq.Expressions;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Unit.Services;
 

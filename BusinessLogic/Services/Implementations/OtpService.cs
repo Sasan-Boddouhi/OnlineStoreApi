@@ -1,6 +1,3 @@
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
 using Application.Common.Helpers;
 using Application.Common.Specifications;
 using Application.Entities;
@@ -13,6 +10,9 @@ using BusinessLogic.Validators.Auth;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace BusinessLogic.Services.Implementations;
 

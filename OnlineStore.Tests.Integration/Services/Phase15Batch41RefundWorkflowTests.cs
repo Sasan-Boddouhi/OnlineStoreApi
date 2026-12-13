@@ -695,7 +695,7 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B41-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

@@ -1,4 +1,4 @@
-﻿using Application.Common.Specifications;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;

@@ -1,5 +1,5 @@
-using System.Diagnostics.CodeAnalysis;
 using Application.Exceptions;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Application.Common.Helpers;
 

@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Application.Entities;
 using Application.Options;
 using BusinessLogic.DTOs.Media;
@@ -12,6 +8,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Online_Store_Application.Controllers;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 

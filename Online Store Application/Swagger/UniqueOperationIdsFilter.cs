@@ -1,6 +1,6 @@
-using System.Text.RegularExpressions;
 using Microsoft.OpenApi.Models;
 using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text.RegularExpressions;
 
 namespace Online_Store_Application.Swagger;
 

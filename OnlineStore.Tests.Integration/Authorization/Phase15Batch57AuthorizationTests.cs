@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Common.Constants;
 using Application.Entities;
 using Application.Interfaces.Security;
@@ -12,6 +9,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Authorization;
 
@@ -148,7 +148,7 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B57-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

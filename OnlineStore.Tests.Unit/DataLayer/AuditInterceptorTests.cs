@@ -2,10 +2,10 @@ using Application.Entities;
 using Application.Interfaces;
 using DataLayer.Context;
 using DataLayer.Repositories.Implementations;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Moq;
-using FluentAssertions;
 
 namespace OnlineStore.Tests.Unit.DataLayer;
 

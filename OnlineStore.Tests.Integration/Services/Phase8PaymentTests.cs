@@ -1,10 +1,8 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
-using BusinessLogic.DTOs.OrderItem;
 using BusinessLogic.DTOs.Listing;
+using BusinessLogic.DTOs.OrderItem;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Seller;
 using BusinessLogic.Services.Interfaces;
@@ -13,6 +11,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
@@ -27,7 +27,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
     private IOrderService OrderService => GetService<IOrderService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
-        private AppDbContext DbContext => GetService<AppDbContext>();
+    private AppDbContext DbContext => GetService<AppDbContext>();
 
     public Phase8PaymentTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
@@ -470,7 +470,8 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P8-{Guid.NewGuid():N}", SubcategoryId = 1
+            Name = $"P8-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();

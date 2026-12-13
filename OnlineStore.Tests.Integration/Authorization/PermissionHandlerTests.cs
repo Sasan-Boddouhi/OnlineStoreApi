@@ -1,10 +1,10 @@
-﻿using System.Security.Claims;
 using Application.Interfaces.Security;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Online_Store_Application.Authorization;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Security.Claims;
 
 namespace OnlineStore.Tests.Integration.Authorization;
 

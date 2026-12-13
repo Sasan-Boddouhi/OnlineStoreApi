@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Specifications;
@@ -13,6 +12,7 @@ using BusinessLogic.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Diagnostics.CodeAnalysis;
 
 namespace BusinessLogic.Services.Implementations;
 

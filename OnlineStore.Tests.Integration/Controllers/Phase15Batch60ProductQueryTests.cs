@@ -1,11 +1,11 @@
-using System.Net;
-using System.Text.Json;
 using Application.Entities;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 

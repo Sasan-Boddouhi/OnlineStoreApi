@@ -1,4 +1,4 @@
-﻿using Application.Options;
+using Application.Options;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace Online_Store_Application.Extensions;

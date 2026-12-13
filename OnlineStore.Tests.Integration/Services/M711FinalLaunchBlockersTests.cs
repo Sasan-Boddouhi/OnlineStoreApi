@@ -1,4 +1,3 @@
-using System.Net;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -16,6 +15,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -80,7 +80,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"P-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

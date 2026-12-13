@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -12,6 +7,11 @@ using BusinessLogic.DTOs.Coupon;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace BusinessLogic.Services.Implementations;
 

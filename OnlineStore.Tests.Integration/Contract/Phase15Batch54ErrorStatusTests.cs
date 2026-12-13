@@ -1,13 +1,13 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Application.Entities;
 using Application.Interfaces;
 using DataLayer.Context;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Contract;
 
@@ -132,8 +132,11 @@ public class Phase15Batch54ErrorStatusTests : ControllerIntegrationTestBase
         var db = GetService<AppDbContext>();
         var user = new User
         {
-            FirstName = "B54", LastName = "Buyer", PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
-            PasswordHash = "hash", SecurityStamp = Guid.NewGuid().ToString()
+            FirstName = "B54",
+            LastName = "Buyer",
+            PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
+            PasswordHash = "hash",
+            SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);
         await db.SaveChangesAsync();

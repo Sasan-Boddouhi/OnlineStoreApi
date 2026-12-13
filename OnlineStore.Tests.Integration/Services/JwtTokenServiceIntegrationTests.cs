@@ -1,4 +1,4 @@
-﻿using Application.Interfaces.Security;
+using Application.Interfaces.Security;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;

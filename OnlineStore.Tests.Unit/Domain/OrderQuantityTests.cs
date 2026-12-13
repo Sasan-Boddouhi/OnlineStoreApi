@@ -1,8 +1,8 @@
-using System.Globalization;
 using Application.Common.Helpers;
 using Application.Entities;
 using Application.Exceptions;
 using FluentAssertions;
+using System.Globalization;
 
 namespace OnlineStore.Tests.Unit.Domain;
 

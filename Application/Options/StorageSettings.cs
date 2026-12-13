@@ -1,4 +1,4 @@
-﻿namespace Application.Options
+namespace Application.Options
 {
     /// <summary>Phase 5 — تنظیمات ذخیره‌سازی فایل.</summary>
     public class StorageSettings

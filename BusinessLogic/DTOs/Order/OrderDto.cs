@@ -1,5 +1,5 @@
-using System;
 using Application.Entities;
+using System;
 
 namespace BusinessLogic.DTOs.Order
 {

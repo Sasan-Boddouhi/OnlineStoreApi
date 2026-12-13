@@ -1,4 +1,4 @@
-﻿namespace Application.Options;
+namespace Application.Options;
 
 /// <summary>Phase 9 (R44) — تنظیمات پاک‌سازی پرداخت‌های رهاشده.</summary>
 public class AbandonedPaymentSettings

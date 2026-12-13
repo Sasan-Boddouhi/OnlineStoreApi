@@ -1,4 +1,4 @@
-﻿using Application.Common.Helpers;
+using Application.Common.Helpers;
 using Application.Exceptions;
 using System;
 using System.Collections.Generic;

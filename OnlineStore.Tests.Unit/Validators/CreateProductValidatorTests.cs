@@ -37,7 +37,7 @@ public class CreateProductValidatorTests
     [Fact]
     public void SubcategoryId_WhenZero_ShouldHaveValidationError()
     {
-        var dto = new CreateProductDto { SubcategoryId = 0, Name = "Test"};
+        var dto = new CreateProductDto { SubcategoryId = 0, Name = "Test" };
         var result = _validator.TestValidate(dto);
         result.ShouldHaveValidationErrorFor(x => x.SubcategoryId);
     }
@@ -53,7 +53,7 @@ public class CreateProductValidatorTests
     [Fact]
     public void SubcategoryId_WhenPositive_ShouldNotHaveError()
     {
-        var dto = new CreateProductDto { SubcategoryId = 10, Name = "Test"};
+        var dto = new CreateProductDto { SubcategoryId = 10, Name = "Test" };
         var result = _validator.TestValidate(dto);
         result.ShouldNotHaveValidationErrorFor(x => x.SubcategoryId);
     }

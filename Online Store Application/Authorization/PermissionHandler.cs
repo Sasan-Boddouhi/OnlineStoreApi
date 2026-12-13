@@ -1,6 +1,6 @@
-﻿using System.Security.Claims;
 using Application.Interfaces.Security;
 using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace Online_Store_Application.Authorization;
 

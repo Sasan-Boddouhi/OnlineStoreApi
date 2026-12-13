@@ -82,12 +82,16 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "A", Sku = sku
+            ProductId = product.ProductId,
+            Name = "A",
+            Sku = sku
         });
 
         var act = () => ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "B", Sku = sku
+            ProductId = product.ProductId,
+            Name = "B",
+            Sku = sku
         });
 
         var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 54 (API-06): duplicate SKU is 409
@@ -101,7 +105,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var color = await ProductService.CreateAttributeAsync(new CreateProductAttributeDto
         {
-            ProductId = product.ProductId, Name = "Color", Type = AttributeType.Color
+            ProductId = product.ProductId,
+            Name = "Color",
+            Type = AttributeType.Color
         });
 
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
@@ -129,7 +135,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var attributeOfB = await ProductService.CreateAttributeAsync(new CreateProductAttributeDto
         {
-            ProductId = productB.ProductId, Name = "Size", Type = AttributeType.Text
+            ProductId = productB.ProductId,
+            Name = "Size",
+            Type = AttributeType.Text
         });
 
         var act = () => ProductService.CreateVariantAsync(new CreateProductVariantDto
@@ -156,7 +164,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -182,7 +192,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var act = () => SellerService.CreateListingAsync(new CreateSellerProductDto
         {
-            SellerId = seller.SellerId, VariantId = 999_999, Price = 10
+            SellerId = seller.SellerId,
+            VariantId = 999_999,
+            Price = 10
         });
 
         var ex = await act.Should().ThrowAsync<NotFoundException>(); // Batch 54 (API-06): missing variant is 404
@@ -200,7 +212,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync("Variant Bought");
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -362,7 +376,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -392,7 +408,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -435,7 +453,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller1 = await CreateSellerAsync(sellerUser1.UserId);
@@ -463,7 +483,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -495,7 +517,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -522,7 +546,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller1 = await CreateSellerAsync(sellerUser1.UserId);
@@ -551,7 +577,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller1 = await CreateSellerAsync(sellerUser1.UserId);
@@ -619,12 +647,16 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var v1 = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "V1", Sku = sku1
+            ProductId = product.ProductId,
+            Name = "V1",
+            Sku = sku1
         });
 
         await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "V2", Sku = sku2
+            ProductId = product.ProductId,
+            Name = "V2",
+            Sku = sku2
         });
 
         var updateDto = new UpdateProductVariantDto
@@ -647,7 +679,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var color = await ProductService.CreateAttributeAsync(new CreateProductAttributeDto
         {
-            ProductId = product.ProductId, Name = "Color", Type = AttributeType.Color
+            ProductId = product.ProductId,
+            Name = "Color",
+            Type = AttributeType.Color
         });
 
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto

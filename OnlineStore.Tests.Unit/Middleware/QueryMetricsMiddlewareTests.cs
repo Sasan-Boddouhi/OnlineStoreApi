@@ -1,4 +1,3 @@
-﻿using System.Net;
 using Application.Interfaces;
 using Application.Models.Metrics;
 using Microsoft.AspNetCore.Http;
@@ -6,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
 using Online_Store_Application.Middleware;
+using System.Net;
 
 namespace OnlineStore.Tests.Unit.Middleware;
 

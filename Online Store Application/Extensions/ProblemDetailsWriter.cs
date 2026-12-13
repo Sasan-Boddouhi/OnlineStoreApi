@@ -1,6 +1,6 @@
-using System.Text.Json;
 using Application.Exceptions;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace Online_Store_Application.Extensions;
 

@@ -1,7 +1,7 @@
+using BusinessLogic.DTOs.Shipping;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using BusinessLogic.DTOs.Shipping;
 
 namespace BusinessLogic.Services.Interfaces;
 

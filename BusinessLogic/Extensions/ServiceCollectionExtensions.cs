@@ -1,6 +1,6 @@
+using Application.Interfaces;
 using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
-using Application.Interfaces;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.Extensions.Configuration;

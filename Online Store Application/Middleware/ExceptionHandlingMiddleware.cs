@@ -1,9 +1,9 @@
-using System.Net;
-using System.Text.Json;
 using Application.Exceptions;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.Net;
+using System.Text.Json;
 
 namespace Online_Store_Application.Middleware;
 

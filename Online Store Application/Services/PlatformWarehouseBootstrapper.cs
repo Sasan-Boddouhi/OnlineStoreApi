@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Application.Entities;
 using Application.Interfaces.Security;
 using Application.Options;
@@ -6,6 +5,7 @@ using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Online_Store_Application.Middleware;
+using System.Security.Cryptography;
 
 namespace Online_Store_Application.Services;
 

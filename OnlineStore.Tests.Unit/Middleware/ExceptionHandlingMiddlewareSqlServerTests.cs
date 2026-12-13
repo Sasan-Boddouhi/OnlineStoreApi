@@ -1,12 +1,12 @@
-using System.Net;
-using System.Reflection;
-using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Online_Store_Application.Middleware;
+using System.Net;
+using System.Reflection;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Unit.Middleware;
 

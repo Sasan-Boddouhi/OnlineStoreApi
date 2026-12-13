@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading;
-using System.Threading.Tasks;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -10,6 +5,11 @@ using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Shipping;
 using BusinessLogic.Services.Interfaces;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace BusinessLogic.Services.Implementations;
 

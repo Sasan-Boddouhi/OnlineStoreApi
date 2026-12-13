@@ -1,5 +1,5 @@
-using BusinessLogic.DTOs.Role;
 using BusinessLogic.DTOs.Permission;
+using BusinessLogic.DTOs.Role;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

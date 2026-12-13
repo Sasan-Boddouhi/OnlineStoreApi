@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -14,6 +10,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -432,7 +432,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = $"B45c-{unit}-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = unit,
             IsActive = true

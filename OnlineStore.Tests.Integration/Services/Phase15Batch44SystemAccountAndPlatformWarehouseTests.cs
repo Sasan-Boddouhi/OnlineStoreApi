@@ -1,7 +1,3 @@
-using System.Data.Common;
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Interfaces.Security;
 using Application.Options;
@@ -19,6 +15,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Online_Store_Application.Services;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Data.Common;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 

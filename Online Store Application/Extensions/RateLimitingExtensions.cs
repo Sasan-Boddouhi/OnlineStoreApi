@@ -1,13 +1,13 @@
+using Application.Exceptions;
+using Application.Options;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Online_Store_Application.Middleware;
 using System.Globalization;
 using System.Security.Claims;
 using System.Text.Json;
 using System.Threading.RateLimiting;
-using Application.Exceptions;
-using Application.Options;
-using Online_Store_Application.Middleware;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 
 namespace Online_Store_Application.Extensions;
 

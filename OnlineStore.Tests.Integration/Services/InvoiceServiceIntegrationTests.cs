@@ -1,4 +1,3 @@
-using System.Reflection;
 using Application.Entities;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
@@ -6,6 +5,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Integration.Services;
 

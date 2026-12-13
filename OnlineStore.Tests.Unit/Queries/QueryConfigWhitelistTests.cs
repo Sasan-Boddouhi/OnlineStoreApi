@@ -1,4 +1,3 @@
-using System.Reflection;
 using Application.Entities;
 using BusinessLogic.Specifications.Cities;
 using BusinessLogic.Specifications.ProductCategories;
@@ -7,6 +6,7 @@ using BusinessLogic.Specifications.ProductSubcategories;
 using BusinessLogic.Specifications.Provinces;
 using BusinessLogic.Specifications.Users;
 using FluentAssertions;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Unit.Queries;
 

@@ -1,6 +1,6 @@
-﻿using System.Net;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
+using System.Net;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

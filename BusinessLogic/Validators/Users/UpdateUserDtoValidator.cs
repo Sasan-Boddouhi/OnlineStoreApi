@@ -1,8 +1,8 @@
-﻿// BusinessLogic/Validators/Users/UpdateUserDtoValidator.cs
-using FluentValidation;
+// BusinessLogic/Validators/Users/UpdateUserDtoValidator.cs
 using BusinessLogic.DTOs.User;
-using System.Globalization;
 using BusinessLogic.Validators.Common;
+using FluentValidation;
+using System.Globalization;
 
 namespace BusinessLogic.Validators.Users;
 

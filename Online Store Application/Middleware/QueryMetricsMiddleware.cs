@@ -1,9 +1,9 @@
-using System.Diagnostics;
 using Application.Interfaces;
 using Application.Models.Metrics;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
 
 namespace Online_Store_Application.Middleware;
 

@@ -129,7 +129,8 @@ public class Phase9HardeningTests : BaseIntegrationTest
         // بدون این تست، «همیشه حسابرسی کن» می‌توانست لاگ را پر کند از نویز.
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-NOPRICE-{Guid.NewGuid():N}", SubcategoryId = 1
+            Name = $"P9-NOPRICE-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         await ProductService.UpdateAsync(new UpdateProductDto
@@ -151,7 +152,8 @@ public class Phase9HardeningTests : BaseIntegrationTest
     {
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-DEL-{Guid.NewGuid():N}", SubcategoryId = 1
+            Name = $"P9-DEL-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         (await ProductService.DeleteAsync(product.ProductId)).Should().BeTrue();
@@ -466,7 +468,8 @@ public class Phase9HardeningTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-{Guid.NewGuid():N}", SubcategoryId = 1
+            Name = $"P9-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();

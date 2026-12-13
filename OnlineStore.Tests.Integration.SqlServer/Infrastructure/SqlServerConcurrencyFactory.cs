@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Application.Common.Constants;
 using Application.Interfaces;
 using DataLayer.Context;
@@ -10,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
+using System.Collections.Concurrent;
 
 namespace OnlineStore.Tests.Integration.SqlServer.Infrastructure;
 

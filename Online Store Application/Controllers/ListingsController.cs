@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using Application.Common.Constants;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -9,6 +8,7 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Online_Store_Application.Controllers;
 

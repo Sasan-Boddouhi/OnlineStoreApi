@@ -1,4 +1,4 @@
-﻿using BusinessLogic.DTOs.Product;
+using BusinessLogic.DTOs.Product;
 
 namespace OnlineStore.Tests.Shared.Builders;
 

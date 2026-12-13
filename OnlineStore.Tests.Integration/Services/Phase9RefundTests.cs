@@ -1,8 +1,6 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
-using Application.Interfaces;
 using Application.Exceptions;
+using Application.Interfaces;
 using BusinessLogic.DTOs.Listing;
 using BusinessLogic.DTOs.OrderItem;
 using BusinessLogic.DTOs.Product;
@@ -13,6 +11,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
@@ -275,7 +275,8 @@ public class Phase9RefundTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9R-{Guid.NewGuid():N}", SubcategoryId = 1
+            Name = $"P9R-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();

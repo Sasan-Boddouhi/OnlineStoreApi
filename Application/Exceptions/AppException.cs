@@ -1,4 +1,4 @@
-﻿namespace Application.Exceptions;
+namespace Application.Exceptions;
 
 public abstract class AppException : Exception
 {

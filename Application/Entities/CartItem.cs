@@ -1,4 +1,4 @@
-﻿using Application.Common.Helpers;
+using Application.Common.Helpers;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 

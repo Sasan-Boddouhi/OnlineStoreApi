@@ -4,8 +4,8 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Application.Interfaces.Security;
 using AutoMapper;
-using BusinessLogic.DTOs.Role;
 using BusinessLogic.DTOs.Permission;
+using BusinessLogic.DTOs.Role;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -155,7 +155,7 @@ public sealed class RoleService : IRoleService
         // Update permissions
         var existingPerms = await _unitOfWork.Repository<RolePermission>()
             .ListAsync(new Spec<RolePermission>().Where(rp => rp.RoleId == roleId), cancellationToken);
-        
+
         foreach (var ep in existingPerms)
         {
             _unitOfWork.Repository<RolePermission>().Delete(ep);

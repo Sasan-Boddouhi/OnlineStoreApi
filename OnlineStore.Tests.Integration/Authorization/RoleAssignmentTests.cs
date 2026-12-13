@@ -1,13 +1,12 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
-
 using DataLayer.Context;
-using Infrastructure.Security;
 using FluentAssertions;
+using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Authorization;
@@ -28,12 +27,14 @@ public class RoleAssignmentTests : ControllerIntegrationTestBase
         // Ensure roles exist in the test database
         var db = GetService<AppDbContext>();
         var adminRole = await db.Role.FirstOrDefaultAsync(r => r.Code == "Admin");
-        if (adminRole == null) {
+        if (adminRole == null)
+        {
             adminRole = new Role { Code = "Admin", DisplayName = "Admin" };
             db.Role.Add(adminRole);
         }
         var managerRole = await db.Role.FirstOrDefaultAsync(r => r.Code == "Manager");
-        if (managerRole == null) {
+        if (managerRole == null)
+        {
             managerRole = new Role { Code = "Manager", DisplayName = "Manager" };
             db.Role.Add(managerRole);
         }

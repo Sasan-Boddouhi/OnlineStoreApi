@@ -1,8 +1,8 @@
-using System.Security.Cryptography;
 using Application.Interfaces;
 using Application.Options;
 using BusinessLogic.Services.Implementations;
 using Microsoft.Extensions.Options;
+using System.Security.Cryptography;
 
 namespace Online_Store_Application.Extensions;
 

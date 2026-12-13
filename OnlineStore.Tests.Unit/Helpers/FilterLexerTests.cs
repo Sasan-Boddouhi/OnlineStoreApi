@@ -1,4 +1,4 @@
-﻿using Application.Common.Helpers;
+using Application.Common.Helpers;
 using FluentAssertions;
 
 namespace OnlineStore.Tests.Unit.Helpers;

@@ -1,13 +1,13 @@
 using Asp.Versioning;
 using BusinessLogic.DTOs.Auth;
+using BusinessLogic.DTOs.User;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.OutputCaching;
-using BusinessLogic.DTOs.User;
+using Microsoft.AspNetCore.RateLimiting;
 using Online_Store_Application.Extensions;
+using System.Security.Claims;
 
 namespace Online_Store_Application.Controllers
 {

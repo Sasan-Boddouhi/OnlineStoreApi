@@ -1,7 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.IdentityModel.Tokens.Jwt;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Options;
 using BusinessLogic.DTOs.Auth;
@@ -12,6 +8,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.IdentityModel.Tokens.Jwt;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 

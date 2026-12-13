@@ -1,5 +1,5 @@
-﻿using FluentValidation;
 using BusinessLogic.DTOs.City;
+using FluentValidation;
 
 namespace BusinessLogic.Validators.Cities;
 

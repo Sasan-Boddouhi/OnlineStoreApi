@@ -1,7 +1,7 @@
 using Application.Entities;
 using AutoMapper;
-using BusinessLogic.DTOs.Payment;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.Payment;
 
 namespace BusinessLogic.Profiles;
 

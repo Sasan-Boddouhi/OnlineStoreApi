@@ -1,12 +1,12 @@
-using System.Collections.Concurrent;
-using System.Net.Http.Json;
-using System.Text.Json;
-using System.Text.RegularExpressions;
 using Application.Common.Helpers;
 using Application.Interfaces;
 using BusinessLogic.DTOs.Auth;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
+using System.Collections.Concurrent;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

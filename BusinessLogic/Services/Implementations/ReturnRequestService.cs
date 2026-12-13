@@ -113,7 +113,7 @@ public sealed class ReturnRequestService : IReturnRequestService
             throw new UnprocessableEntityException("هر قلم فقط یک بار می‌تواند در درخواست باشد.", "VALIDATION_ERROR");
 
         // فقط درخواست‌های «در انتظار» رزرو می‌کنند؛ مقدار درخواست‌های تأییدشده قبلاً در
-// OrderItem.ReturnedQuantity نشسته است و دوباره شمردن آن سهم مجاز را دو بار کم می‌کرد.
+        // OrderItem.ReturnedQuantity نشسته است و دوباره شمردن آن سهم مجاز را دو بار کم می‌کرد.
         var reserved = (await _unitOfWork.Repository<ReturnRequestItem>()
                 .ListAsync(
                     new Spec<ReturnRequestItem>()

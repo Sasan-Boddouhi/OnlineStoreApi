@@ -1,8 +1,8 @@
 using Application.Entities;
 using Application.Helper;
 using AutoMapper;
-using BusinessLogic.DTOs.User;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.User;
 
 namespace BusinessLogic.Profiles;
 

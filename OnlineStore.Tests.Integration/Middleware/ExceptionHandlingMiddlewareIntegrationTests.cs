@@ -1,5 +1,3 @@
-using System.Text;
-using System.Text.Json;
 using Application.Entities;
 using Application.Exceptions;
 using DataLayer.Context;
@@ -10,6 +8,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Online_Store_Application.Middleware;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Text;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Integration.Middleware;
 

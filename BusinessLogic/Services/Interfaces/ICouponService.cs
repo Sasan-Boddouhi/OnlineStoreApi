@@ -1,7 +1,7 @@
+using BusinessLogic.DTOs.Coupon;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using BusinessLogic.DTOs.Coupon;
 
 namespace BusinessLogic.Services.Interfaces;
 

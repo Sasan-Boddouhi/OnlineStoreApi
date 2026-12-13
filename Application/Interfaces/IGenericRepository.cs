@@ -1,4 +1,4 @@
-﻿using Application.Common.Specifications;
+using Application.Common.Specifications;
 using System.Linq.Expressions;
 
 namespace Application.Interfaces;

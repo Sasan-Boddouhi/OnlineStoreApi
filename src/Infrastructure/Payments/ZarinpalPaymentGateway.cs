@@ -1,10 +1,10 @@
-using System.Globalization;
-using System.Net.Http.Json;
-using System.Text.Json;
 using Application.Interfaces;
 using Application.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace Infrastructure.Payments;
 

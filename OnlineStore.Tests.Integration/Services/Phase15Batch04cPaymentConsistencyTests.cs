@@ -255,7 +255,7 @@ public class Phase15Batch04cPaymentConsistencyTests : ControllerIntegrationTestB
         var product = new Product
         {
             Name = $"B4c-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

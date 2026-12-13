@@ -1,6 +1,6 @@
-using System.Reflection;
 using AutoMapper;
 using AutoMapper.Internal;
+using System.Reflection;
 
 namespace BusinessLogic.Extensions;
 

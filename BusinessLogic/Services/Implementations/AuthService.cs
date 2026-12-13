@@ -1,24 +1,24 @@
 using Application.Common.Helpers;
 using Application.Common.Specifications;
+using Application.Diagnostics;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Helper;
 using Application.Interfaces;
 using Application.Interfaces.Security;
+using Application.Options;
 using AutoMapper;
 using BusinessLogic.DTOs.Auth;
 using BusinessLogic.DTOs.User;
 using BusinessLogic.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using System.Diagnostics;
+using System.Linq;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using System.Linq;
-using Microsoft.EntityFrameworkCore;
-using System.Diagnostics;
-using Application.Diagnostics;
-using Application.Options;
-using Microsoft.Extensions.Options;
 
 namespace BusinessLogic.Services.Implementations;
 

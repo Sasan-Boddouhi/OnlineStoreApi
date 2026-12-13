@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -11,6 +9,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
@@ -220,7 +220,7 @@ public class Phase10InventoryTests : BaseIntegrationTest
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
             Name = $"P10-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1
         });
 

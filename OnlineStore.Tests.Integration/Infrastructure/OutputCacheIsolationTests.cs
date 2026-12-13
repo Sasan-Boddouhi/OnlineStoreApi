@@ -1,11 +1,11 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Brand;
 using BusinessLogic.DTOs.Cart;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

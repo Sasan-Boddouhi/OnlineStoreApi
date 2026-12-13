@@ -1,6 +1,6 @@
-using FluentValidation;
 using BusinessLogic.DTOs.Auth;
 using BusinessLogic.Validators.Common;
+using FluentValidation;
 
 namespace BusinessLogic.Validators.Auth
 {

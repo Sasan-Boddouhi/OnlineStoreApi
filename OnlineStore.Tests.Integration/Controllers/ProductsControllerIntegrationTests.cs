@@ -1,12 +1,12 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Shared;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -109,7 +109,7 @@ public class ProductsControllerIntegrationTests : ControllerIntegrationTestBase
             await Client.PostAsJsonAsync("/api/v1/products", new CreateProductDto
             {
                 Name = $"List Product {i}",
-                
+
                 SubcategoryId = 1
             }, TestJson.Options);
         }

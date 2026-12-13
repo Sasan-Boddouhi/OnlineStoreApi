@@ -1,8 +1,8 @@
+using Application.Options;
+using Microsoft.Extensions.Options;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using Application.Options;
-using Microsoft.Extensions.Options;
 
 namespace Online_Store_Application.Middleware;
 

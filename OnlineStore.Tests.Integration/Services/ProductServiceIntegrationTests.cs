@@ -229,7 +229,7 @@ public class ProductServiceIntegrationTests : BaseIntegrationTest
             await ProductService.CreateAsync(new CreateProductDto
             {
                 Name = $"Query Product {i}",
-                
+
                 SubcategoryId = subcategory.SubcategoryId
             });
         }

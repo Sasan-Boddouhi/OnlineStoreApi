@@ -1,4 +1,4 @@
-﻿using BusinessLogic.DTOs.Auth;
+using BusinessLogic.DTOs.Auth;
 using BusinessLogic.DTOs.User;
 using System;
 using System.Collections.Generic;

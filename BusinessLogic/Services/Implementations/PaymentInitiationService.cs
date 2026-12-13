@@ -1,4 +1,3 @@
-using AutoMapper;
 using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Specifications;
@@ -6,6 +5,7 @@ using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Options;
+using AutoMapper;
 using BusinessLogic.DTOs.Payment;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;

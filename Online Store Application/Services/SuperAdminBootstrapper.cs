@@ -1,4 +1,4 @@
-﻿using Application.Common.Helpers;
+using Application.Common.Helpers;
 using Application.Entities;
 using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;

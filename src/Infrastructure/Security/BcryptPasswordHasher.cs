@@ -1,10 +1,10 @@
-﻿using System;
+using Application.Interfaces.Security;
+using BCrypt.Net;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Application.Interfaces.Security;
-using BCrypt.Net;
 
 
 namespace Infrastructure.Security

@@ -1,12 +1,12 @@
-using System.Net;
-using System.Text;
-using System.Text.Json;
 using Application.Interfaces;
 using Application.Options;
 using FluentAssertions;
 using Infrastructure.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using System.Net;
+using System.Text;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Unit.Services;
 

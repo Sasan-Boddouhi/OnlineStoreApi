@@ -1,5 +1,5 @@
-﻿using FluentValidation;
 using BusinessLogic.DTOs.Product;
+using FluentValidation;
 
 namespace BusinessLogic.Validators.Products;
 

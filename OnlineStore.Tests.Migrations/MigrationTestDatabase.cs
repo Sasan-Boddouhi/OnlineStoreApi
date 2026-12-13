@@ -1,4 +1,4 @@
-﻿using DataLayer.Context;
+using DataLayer.Context;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;

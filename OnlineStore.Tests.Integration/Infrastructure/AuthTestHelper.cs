@@ -1,5 +1,5 @@
-﻿using System.Net.Http.Json;
 using BusinessLogic.DTOs.Auth;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

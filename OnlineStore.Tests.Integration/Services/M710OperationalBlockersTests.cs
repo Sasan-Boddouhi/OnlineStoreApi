@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
@@ -18,6 +15,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -103,9 +103,9 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"Test Phone-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
-            
+
         };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();

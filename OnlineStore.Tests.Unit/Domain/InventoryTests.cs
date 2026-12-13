@@ -1,4 +1,4 @@
-﻿// OnlineStore.Tests.Unit/Domain/InventoryTests.cs
+// OnlineStore.Tests.Unit/Domain/InventoryTests.cs
 using Application.Entities;
 using FluentAssertions;
 using Xunit;

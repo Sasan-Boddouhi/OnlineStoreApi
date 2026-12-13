@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -20,6 +18,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Text;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -93,7 +93,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"P-{Guid.NewGuid():N}",
-            
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true

@@ -1,7 +1,7 @@
-using System.Text.Encodings.Web;
-using System.Text.Json;
 using Application.Exceptions;
 using FluentAssertions;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace OnlineStore.Tests.Unit.Contract;
 

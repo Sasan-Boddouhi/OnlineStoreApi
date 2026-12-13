@@ -384,48 +384,48 @@ public class Phase15Batch64ReturnRequestTests : BaseIntegrationTest
     }
 
     [Fact]
-public async Task FullAdminReturnAfterAPartialReturn_DoesNotClawBackTheSameAmountTwice()
-{
-    var order = await CreateDeliveredOrderAsync(price: 100_000m, quantity: 2m);
-    SetCurrentUser(order.BuyerUserId, "Customer");
-
-    var request = await ReturnService.CreateAsync(order.OrderId, new CreateReturnRequestDto
+    public async Task FullAdminReturnAfterAPartialReturn_DoesNotClawBackTheSameAmountTwice()
     {
-        OrderSellerGroupId = order.GroupId,
-        Reason = "one item is damaged",
-        Items = { new CreateReturnRequestItemDto { OrderItemId = order.OrderItemId, Quantity = 1m } }
-    });
+        var order = await CreateDeliveredOrderAsync(price: 100_000m, quantity: 2m);
+        SetCurrentUser(order.BuyerUserId, "Customer");
 
-    SetCurrentUser(order.SellerUserId, "Seller");
-    await ReturnService.DecideAsync(request.ReturnRequestId, new DecideReturnRequestDto
-    {
-        Approved = true,
-        Items = { new ReturnDecisionItemDto { ReturnRequestItemId = request.Items[0].ReturnRequestItemId, Restock = false } }
-    });
+        var request = await ReturnService.CreateAsync(order.OrderId, new CreateReturnRequestDto
+        {
+            OrderSellerGroupId = order.GroupId,
+            Reason = "one item is damaged",
+            Items = { new CreateReturnRequestItemDto { OrderItemId = order.OrderItemId, Quantity = 1m } }
+        });
 
-    Db.ChangeTracker.Clear();
-    var payout = await Db.SellerPayout.AsNoTracking().SingleAsync(p => p.OrderSellerGroupId == order.GroupId);
-    payout.Status.Should().Be(PayoutStatus.Pending);
+        SetCurrentUser(order.SellerUserId, "Seller");
+        await ReturnService.DecideAsync(request.ReturnRequestId, new DecideReturnRequestDto
+        {
+            Approved = true,
+            Items = { new ReturnDecisionItemDto { ReturnRequestItemId = request.Items[0].ReturnRequestItemId, Restock = false } }
+        });
 
-    (await Db.SellerDebt.AsNoTracking().SingleAsync(d => d.OrderSellerGroupId == order.GroupId))
-        .OriginalAmount.Should().Be(90_000m);
+        Db.ChangeTracker.Clear();
+        var payout = await Db.SellerPayout.AsNoTracking().SingleAsync(p => p.OrderSellerGroupId == order.GroupId);
+        payout.Status.Should().Be(PayoutStatus.Pending);
 
-    // The admin now returns the rest through the existing reversal path.
-    SetCurrentUser(1, "Admin");
-    await OrderService.MarkReturnedAsync(order.OrderId);
-    Db.ChangeTracker.Clear();
+        (await Db.SellerDebt.AsNoTracking().SingleAsync(d => d.OrderSellerGroupId == order.GroupId))
+            .OriginalAmount.Should().Be(90_000m);
 
-    (await Db.SellerPayout.AsNoTracking().SingleAsync(p => p.OrderSellerGroupId == order.GroupId))
-        .Status.Should().Be(PayoutStatus.Cancelled);
+        // The admin now returns the rest through the existing reversal path.
+        SetCurrentUser(1, "Admin");
+        await OrderService.MarkReturnedAsync(order.OrderId);
+        Db.ChangeTracker.Clear();
 
-    var debt = await Db.SellerDebt.AsNoTracking().SingleAsync(d => d.OrderSellerGroupId == order.GroupId);
-    debt.IsSettled.Should().BeTrue("the payout was cancelled, so the seller never received the money");
+        (await Db.SellerPayout.AsNoTracking().SingleAsync(p => p.OrderSellerGroupId == order.GroupId))
+            .Status.Should().Be(PayoutStatus.Cancelled);
 
-    (await Db.Order.AsNoTracking().SingleAsync(o => o.OrderId == order.OrderId))
-        .Status.Should().Be(OrderStatus.Returned);
-}
+        var debt = await Db.SellerDebt.AsNoTracking().SingleAsync(d => d.OrderSellerGroupId == order.GroupId);
+        debt.IsSettled.Should().BeTrue("the payout was cancelled, so the seller never received the money");
 
-// ==================== helpers ====================
+        (await Db.Order.AsNoTracking().SingleAsync(o => o.OrderId == order.OrderId))
+            .Status.Should().Be(OrderStatus.Returned);
+    }
+
+    // ==================== helpers ====================
 
     private void SetCurrentUser(int userId, string role)
     {

@@ -1,9 +1,9 @@
-﻿using System.Diagnostics;
+using Application.Diagnostics;
 using Application.Interfaces;
 using Microsoft.Extensions.Caching.Distributed;
-using System.Text.Json;
-using Application.Diagnostics;
 using Microsoft.Extensions.Logging;
+using System.Diagnostics;
+using System.Text.Json;
 
 namespace Infrastructure.Caching;
 

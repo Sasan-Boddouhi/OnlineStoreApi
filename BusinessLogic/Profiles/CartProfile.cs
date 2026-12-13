@@ -1,7 +1,7 @@
 using Application.Entities;
 using AutoMapper;
-using BusinessLogic.DTOs.Cart;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.Cart;
 
 namespace BusinessLogic.Profiles;
 
