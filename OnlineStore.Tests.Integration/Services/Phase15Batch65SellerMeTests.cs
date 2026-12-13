@@ -276,11 +276,11 @@ public class Phase15Batch65SellerMeTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(
             customer.CustomerId, "B65 Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listingId,
             Quantity = quantity
-        });
+        } });
 
         Db.ChangeTracker.Clear();
         var group = await Db.OrderSellerGroup.AsNoTracking().SingleAsync(g => g.OrderId == order.OrderId);

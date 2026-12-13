@@ -188,7 +188,7 @@ public sealed class ProductService : IProductService
         var filter = query.Filter;
 
         void AddCondition(Expression<Func<Product, bool>> condition)
-            => filter = filter is null ? condition : filter.And(condition);
+            => filter = filter is null ? condition : CombineAnd(filter, condition);
 
         var q = criteria.Q?.Trim();
         if (!string.IsNullOrEmpty(q))
@@ -204,7 +204,7 @@ public sealed class ProductService : IProductService
             AddCondition(Bind<int?>((p, id) => p.BrandId == id, brandId));
 
         if (criteria.InStock is bool inStock)
-            AddCondition(inStock ? InStock : InStock.Not());
+            AddCondition(inStock ? InStock : Negate(InStock));
 
         var sorts = criteria.Sort is ProductListSort preset ? PresetSorts(preset) : query.Sorts;
 
@@ -241,6 +241,19 @@ public sealed class ProductService : IProductService
             .Visit(template.Body)!;
         return Expression.Lambda<Func<Product, bool>>(body, template.Parameters[0]);
     }
+
+    private static Expression<Func<Product, bool>> CombineAnd(
+        Expression<Func<Product, bool>> left,
+        Expression<Func<Product, bool>> right)
+    {
+        var parameter = Expression.Parameter(typeof(Product), "x");
+        var leftBody = new ReplaceExpressionVisitor(left.Parameters[0], parameter).Visit(left.Body)!;
+        var rightBody = new ReplaceExpressionVisitor(right.Parameters[0], parameter).Visit(right.Body)!;
+        return Expression.Lambda<Func<Product, bool>>(Expression.AndAlso(leftBody, rightBody), parameter);
+    }
+
+    private static Expression<Func<Product, bool>> Negate(Expression<Func<Product, bool>> expression)
+        => Expression.Lambda<Func<Product, bool>>(Expression.Not(expression.Body), expression.Parameters[0]);
 
     private static IReadOnlyList<ISortDefinition<Product>> PresetSorts(ProductListSort preset) => preset switch
     {

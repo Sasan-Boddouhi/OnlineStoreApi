@@ -1,7 +1,6 @@
 using Application.Common.Queries;
 using Application.Entities;
 using Application.Exceptions;
-using Application.Features.Users.CreateUser;
 using BusinessLogic.DTOs.Address;
 using BusinessLogic.DTOs.Role;
 using BusinessLogic.DTOs.Shared;
@@ -10,7 +9,6 @@ using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MediatR;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
@@ -24,7 +22,6 @@ using Asp.Versioning;
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
-    private readonly ISender _sender;
     private readonly ILogger<UsersController> _logger;
 
     private static readonly QueryParseContext<User> QueryContext = new()
@@ -39,12 +36,10 @@ public class UsersController : ControllerBase
     public UsersController(
         IUserService userService,
         IAddressService addressService,
-        ISender sender,
         ILogger<UsersController> logger)
     {
         _userService = userService;
         _addressService = addressService;
-        _sender = sender;
         _logger = logger;
     }
 
@@ -115,38 +110,7 @@ public class UsersController : ControllerBase
         [FromBody] CreateUserDto dto,
         CancellationToken cancellationToken)
     {
-
-        var userId = await _sender.Send(
-            new CreateUserCommand(
-                dto.FirstName,
-                dto.LastName,
-                dto.PhoneNumber,
-                dto.Password,
-                dto.Email,
-                dto.DateOfBirth,
-                dto.Addresses?
-                    .Select(a => new CreateUserAddressCommand(
-                        a.CityId,
-                        a.Plaque,
-                        a.Unit,
-                        a.PostalCode,
-                        a.RecipientFirstName,
-                        a.RecipientLastName,
-                        a.ExtraDescription,
-                        a.IsDefault))
-                    .ToList()),
-            cancellationToken);
-
-        var created = await _userService.GetByIdAsync(
-            userId,
-            includeRoles: true,
-            cancellationToken);
-
-        if (created is null)
-        {
-            // Batch 54 (BE-01): کاربر تازه‌ساخته باید خوانده شود؛ نشدنش خطای داخلی است (500) نه 400.
-            throw new InvalidOperationException("کاربر ایجادشده پس از ذخیره قابل بازیابی نبود.");
-        }
+        var created = await _userService.CreateAsync(dto, cancellationToken);
 
         return CreatedAtAction(
             nameof(GetUserById),

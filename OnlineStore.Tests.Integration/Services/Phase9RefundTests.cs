@@ -194,7 +194,7 @@ public class Phase9RefundTests : BaseIntegrationTest
         var invoiceId = await CreateInvoiceAsync(orderId);
         var payment = await AddSucceededPaymentAsync(orderId, invoiceId);
 
-        await OrderService.ConfirmOrderAsync(orderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, orderId);
         await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, orderId);
         await OrderService.MarkDeliveredAsync(orderId);
 
@@ -206,7 +206,7 @@ public class Phase9RefundTests : BaseIntegrationTest
         var (orderId, _) = await CreateOrderAsync();
 
         if (confirmOrder)
-            await OrderService.ConfirmOrderAsync(orderId);
+            await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, orderId);
 
         var invoiceId = await CreateInvoiceAsync(orderId);
         var payment = await AddSucceededPaymentAsync(orderId, invoiceId);
@@ -259,11 +259,11 @@ public class Phase9RefundTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(
             buyerCustomer.CustomerId, "P9R Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = 1
-        });
+        } });
 
         return (order.OrderId, buyerUser.UserId);
     }

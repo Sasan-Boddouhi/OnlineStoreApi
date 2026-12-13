@@ -31,7 +31,6 @@
     <PackageReference Include="Serilog.Enrichers.Span" />
     <PackageReference Include="Serilog.Sinks.Console" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
-    <PackageReference Include="MediatR" />
   </ItemGroup>
 
   <ItemGroup>

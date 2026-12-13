@@ -146,7 +146,7 @@ public class Phase15Batch07ErrorMappingTests : ControllerIntegrationTestBase
         var orderId = await CreateOrderAsync(customer.CustomerId, o => o.Confirm());
 
         SetCurrentUser(user.UserId, "Customer");
-        var act = () => OrderService.AddItemToOrderAsync(orderId, new AddOrderItemDto { ListingId = 1, Quantity = 1 });
+        var act = () => OrderService.AddItemsToOrderAsync(orderId, new[] { new AddOrderItemDto { ListingId = 1, Quantity = 1 } });
 
         var ex = await act.Should().ThrowAsync<ConflictException>();
         ex.Which.Code.Should().Be("ORDER_NOT_PENDING");

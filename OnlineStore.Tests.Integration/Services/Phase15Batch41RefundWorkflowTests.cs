@@ -648,7 +648,7 @@ public class Phase15Batch41RefundWorkflowTests : ControllerIntegrationTestBase
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B41 Buyer", "Tehran", "09120000000");
         foreach (var (_, listingId) in listings)
-            await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+            await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
 
         DbContext.ChangeTracker.Clear();
 

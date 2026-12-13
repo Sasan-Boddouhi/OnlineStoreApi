@@ -18,6 +18,7 @@ public interface IUserService
     Task<UserDto?> GetCurrentUserAsync(CancellationToken cancellationToken = default);
 
     // متدهای نوشتاری
+    Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken = default);
     Task<UserDto?> UpdateAsync(UpdateUserDto dto, CancellationToken cancellationToken = default);
     Task<UserDto?> UpdateProfileAsync(int userId, UpdateUserProfileDto dto, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);

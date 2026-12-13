@@ -124,7 +124,6 @@ public class AutoMapperDepthGuardTests
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddBusinessLogicServices();
-        services.AddAutoMapper(_ => { }, typeof(Application.Features.Users.CreateUser.CreateUserMappingProfile).Assembly);
 
         var maps = services.BuildServiceProvider().GetRequiredService<IMapper>()
             .ConfigurationProvider.Internal().GetAllTypeMaps();

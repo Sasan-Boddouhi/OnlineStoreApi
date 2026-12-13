@@ -891,7 +891,7 @@ public class Phase15Batch43ReconciliationTests : ControllerIntegrationTestBase
         SetCurrentUser(buyerUser.UserId, "Customer");
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B43 Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
         var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
         DbContext.ChangeTracker.Clear();
 

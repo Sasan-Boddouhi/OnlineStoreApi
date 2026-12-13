@@ -209,7 +209,7 @@ public class Phase15Batch04cPaymentConsistencyTests : ControllerIntegrationTestB
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B4c Buyer", "Tehran", "09120000000");
         foreach (var (_, listingId) in listings)
-            await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+            await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
 
         var groups = await DbContext.OrderSellerGroup.AsNoTracking().Where(g => g.OrderId == order.OrderId).ToListAsync();
         DbContext.ChangeTracker.Clear();

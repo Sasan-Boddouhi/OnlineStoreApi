@@ -442,11 +442,11 @@ public class Phase9HardeningTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(
             buyerCustomer.CustomerId, "P9 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = 1
-        });
+        } });
 
         return (order, buyerUser.UserId);
     }
@@ -491,15 +491,15 @@ public class Phase9HardeningTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(
             buyerCustomer.CustomerId, "P9 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = quantity
-        });
+        } });
 
         // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
         await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
         await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
     }

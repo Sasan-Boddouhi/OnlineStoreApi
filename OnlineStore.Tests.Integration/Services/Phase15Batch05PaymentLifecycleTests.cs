@@ -485,7 +485,7 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B5 Buyer", "Tehran", "09120000000");
         foreach (var listingId in listingIds)
-            await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+            await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
 
         DbContext.ChangeTracker.Clear();
         return new SeededOrder(order.OrderId, buyerUser.UserId);

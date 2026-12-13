@@ -448,15 +448,15 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "P7 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = quantity
-        });
+        } });
 
         // Batch 4 (F-02/F-33): تحویل و شمارش در داشبورد فقط برای سفارش پرداخت‌شده؛ پرداخت و ارسال پیش‌شرط است.
         await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
         await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 

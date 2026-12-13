@@ -70,4 +70,21 @@ public static class FulfilmentTestHelper
 
         await db.SaveChangesAsync();
     }
+
+    /// <summary>
+    /// Batch 77: جایگزین تستیِ متد حذف‌شدهٔ <c>ConfirmOrderAsync</c> برای چیدن وضعیت Processing و قفل کمیسیون گروه‌ها.
+    /// </summary>
+    public static async Task ConfirmOrderAsync(AppDbContext db, int orderId)
+    {
+        var order = await db.Order
+            .AsTracking()
+            .Include(o => o.SellerGroups)
+            .FirstAsync(o => o.OrderId == orderId);
+
+        order.Confirm();
+        foreach (var group in order.SellerGroups)
+            group.ApplyCommission();
+
+        await db.SaveChangesAsync();
+    }
 }

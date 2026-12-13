@@ -498,14 +498,14 @@ public class Phase15Batch04FulfilmentGuardTests : ControllerIntegrationTestBase
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B4 Buyer", "Tehran", "09120000000");
         foreach (var listingId in listingIds)
-            await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+            await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
 
         int? paymentId = null;
         if (pay)
             paymentId = (await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId)).PaymentId;
 
         if (confirm)
-            await OrderService.ConfirmOrderAsync(order.OrderId);
+            await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         return (order.OrderId, buyerUser.UserId, paymentId);
     }

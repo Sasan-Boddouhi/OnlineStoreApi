@@ -5,14 +5,8 @@
     <SsdtUnitTestVersion>3.1</SsdtUnitTestVersion>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Remove="Common\Expressions\**" />
-    <EmbeddedResource Remove="Common\Expressions\**" />
-    <None Remove="Common\Expressions\**" />
-  </ItemGroup>
-  <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Http.Abstractions" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
-    <PackageReference Include="MediatR" />
     <PackageReference Include="AutoMapper" />
   </ItemGroup>
 </Project>

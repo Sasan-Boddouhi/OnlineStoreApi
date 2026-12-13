@@ -223,11 +223,11 @@ public class Phase15Batch66AdminQueryTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(
             customerId, "B66 Buyer", "Tehran", phone);
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listingId,
             Quantity = 1
-        });
+        } });
 
         if (couponId.HasValue)
         {

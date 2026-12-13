@@ -410,7 +410,7 @@ public class Phase15Batch42RefundQueueTests : ControllerIntegrationTestBase
         SetCurrentUser(buyerUser.UserId, "Customer");
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B42 Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
         DbContext.ChangeTracker.Clear();
 
         return new SeededOrder(order.OrderId, buyerUser.UserId);

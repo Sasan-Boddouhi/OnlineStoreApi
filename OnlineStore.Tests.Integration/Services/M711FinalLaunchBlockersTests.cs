@@ -366,7 +366,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
 
         // Confirm order
         SetCurrentUser(buyerUser.UserId, "Customer");
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         var groups = await DbContext.OrderSellerGroup
             .Where(g => g.OrderId == order.OrderId)

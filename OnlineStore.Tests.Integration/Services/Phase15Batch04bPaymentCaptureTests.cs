@@ -44,7 +44,7 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
     public async Task Verify_AfterAdminConfirmedUnpaidOrder_Succeeds_AndKeepsLockedCommission()
     {
         var seeded = await CreateOrderAsync(sellers: 2);
-        await OrderService.ConfirmOrderAsync(seeded.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, seeded.OrderId);
         var commissionsBefore = await CommissionsAsync(seeded.OrderId);
 
         SetCurrentUser(seeded.BuyerUserId, "Customer");
@@ -248,7 +248,7 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "B4b Buyer", "Tehran", "09120000000");
         foreach (var listingId in listingIds)
-            await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+            await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
 
         var groupIds = await DbContext.OrderSellerGroup.AsNoTracking()
             .Where(g => g.OrderId == order.OrderId)

@@ -181,7 +181,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         var listingId = await CreateListingAsync(UnitOfMeasurement.Piece);
         var orders = GetService<IOrderService>();
 
-        var act = () => orders.AddItemToOrderAsync(orderId, new AddOrderItemDto { ListingId = listingId, Quantity = 0.5m });
+        var act = () => orders.AddItemsToOrderAsync(orderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 0.5m } });
 
         await ShouldBeRejectedAsync(act);
         (await Db.OrderItem.AsNoTracking().AnyAsync(i => i.OrderId == orderId)).Should().BeFalse();
@@ -208,7 +208,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         var listingId = await CreateListingAsync(UnitOfMeasurement.Kilogram);
         var orders = GetService<IOrderService>();
 
-        await orders.AddItemToOrderAsync(orderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1.25m });
+        await orders.AddItemsToOrderAsync(orderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1.25m } });
 
         var item = await Db.OrderItem.AsNoTracking().SingleAsync(i => i.OrderId == orderId);
         (item.Quantity, item.TotalPrice).Should().Be((1.25m, 15_431m));
@@ -257,21 +257,8 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
         (await StockAsync(listingId)).Should().Be(Stock, "the quantity reserved before 45c is released in full");
     }
 
-    [Theory]
-    [InlineData(UnitOfMeasurement.Piece, "0.5")]
-    [InlineData(UnitOfMeasurement.Kilogram, "1.255")]
-    public async Task RemoveItem_PlacedBefore45c_WithAQuantityTheRuleNowRejects_IsRemoved_AndReleasesTheStock(
-        UnitOfMeasurement unit, string quantityText)
-    {
-        var quantity = decimal.Parse(quantityText, System.Globalization.CultureInfo.InvariantCulture);
-        var (orderId, listingId) = await CreatePre45cOrderAsync(unit, quantity);
-        var itemId = await Db.OrderItem.AsNoTracking().Where(i => i.OrderId == orderId).Select(i => i.OrderItemId).SingleAsync();
-
-        await GetService<IOrderService>().RemoveItemFromOrderAsync(orderId, itemId);
-
-        (await Db.OrderItem.AsNoTracking().AnyAsync(i => i.OrderId == orderId)).Should().BeFalse();
-        (await StockAsync(listingId)).Should().Be(Stock);
-    }
+    // Batch 77: RemoveItem_PlacedBefore45c... (2 theory cases) removed because IOrderService.RemoveItemFromOrderAsync was deleted;
+    // CancelOrder_PlacedBefore45c... above continues to verify legacy-quantity stock release.
 
     /// <summary>
     /// سفارش Pending با یک قلم از مسیر واقعی، سپس مقدار قلم و موجودی رزروشده مثل دادهٔ پیش از 45c بازنویسی می‌شوند
@@ -281,7 +268,7 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
     {
         var orderId = await CreateEmptyOrderAsync();
         var listingId = await CreateListingAsync(unit);
-        await GetService<IOrderService>().AddItemToOrderAsync(orderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1m });
+        await GetService<IOrderService>().AddItemsToOrderAsync(orderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1m } });
         Db.ChangeTracker.Clear();
 
         await using (var scope = Factory.Services.CreateAsyncScope())

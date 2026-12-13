@@ -210,7 +210,7 @@ public class Phase15Batch06CheckoutGuardTests : ControllerIntegrationTestBase
         SetCurrentUser(buyerUserId, "Customer");
         var order = await OrderService.CreateEmptyOrderAsync(customerId, "B6 Buyer", "Tehran", "09120000000");
 
-        var act = () => OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto { ListingId = seeded.ListingId, Quantity = 1 });
+        var act = () => OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = seeded.ListingId, Quantity = 1 } });
 
         var ex = await act.Should().ThrowAsync<ConflictException>();
         ex.Which.Code.Should().Be("LISTING_NOT_AVAILABLE");

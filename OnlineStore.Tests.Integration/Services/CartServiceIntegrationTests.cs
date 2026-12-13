@@ -425,12 +425,12 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(
             buyer.CustomerId, "Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 });
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 } });
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         var beforeCancel = await DbContext.OrderSellerGroup
             .Where(g => g.OrderId == order.OrderId).ToListAsync();
@@ -532,15 +532,6 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
             throw new BusinessException("شکست شبیه‌سازی‌شده پس از نوشتن سفارش.", "TEST_CHECKOUT_FAILURE");
         }
-
-        public Task<OrderDto> AddItemToOrderAsync(int orderId, BusinessLogic.DTOs.OrderItem.AddOrderItemDto itemDto, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<OrderDto> RemoveItemFromOrderAsync(int orderId, int orderItemId, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<OrderDto> ConfirmOrderAsync(int orderId, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
 
         public Task<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>> GetOrdersAsync(int userId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();

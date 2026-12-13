@@ -1,7 +1,5 @@
 using Application.Entities;
 using Application.Exceptions;
-using Application.Features.Users.CreateUser;
-using MediatR;
 using BusinessLogic.DTOs.User;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
@@ -15,13 +13,12 @@ namespace OnlineStore.Tests.Integration.Services;
 public class UserServiceIntegrationTests : BaseIntegrationTest
 {
     private IUserService UserService => GetService<IUserService>();
-    private ISender Sender => GetService<ISender>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
     public UserServiceIntegrationTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
     [Fact]
-    public async Task CreateUserCommand_ValidUser_CreatesAndReturnsDto()
+    public async Task CreateAsync_ValidUser_CreatesAndReturnsDto()
     {
         var dto = new CreateUserDto
         {
@@ -32,27 +29,7 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
             DateOfBirth = "1370/01/01"
         };
 
-        var userId = await Sender.Send(
-            new CreateUserCommand(
-                dto.FirstName,
-                dto.LastName,
-                dto.PhoneNumber,
-                dto.Password,
-                dto.Email,
-                dto.DateOfBirth,
-                dto.Addresses?
-                    .Select(a => new CreateUserAddressCommand(
-                        a.CityId,
-                        a.Plaque,
-                        a.Unit,
-                        a.PostalCode,
-                        a.RecipientFirstName,
-                        a.RecipientLastName,
-                        a.ExtraDescription,
-                        a.IsDefault))
-                    .ToList()));
-
-        var result = await UserService.GetByIdAsync(userId, includeRoles: true);
+        var result = await UserService.CreateAsync(dto);
 
         result.Should().NotBeNull();
         result.UserId.Should().BeGreaterThan(0);
@@ -64,7 +41,7 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task CreateUserCommand_DuplicatePhone_ThrowsConflictException()
+    public async Task CreateAsync_DuplicatePhone_ThrowsConflictException()
     {
         var dto = new CreateUserDto
         {
@@ -75,25 +52,7 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
             DateOfBirth = "1370/01/01"
         };
 
-        Func<Task> act = () => Sender.Send(
-            new CreateUserCommand(
-                dto.FirstName,
-                dto.LastName,
-                dto.PhoneNumber,
-                dto.Password,
-                dto.Email,
-                dto.DateOfBirth,
-                dto.Addresses?
-                    .Select(a => new CreateUserAddressCommand(
-                        a.CityId,
-                        a.Plaque,
-                        a.Unit,
-                        a.PostalCode,
-                        a.RecipientFirstName,
-                        a.RecipientLastName,
-                        a.ExtraDescription,
-                        a.IsDefault))
-                    .ToList()));
+        Func<Task> act = () => UserService.CreateAsync(dto);
         // Batch 11b: duplicate phone is a ConflictException (409 USER_PHONE_EXISTS); it was a BusinessException (400).
         (await act.Should().ThrowAsync<ConflictException>().WithMessage("*قبلاً ثبت شده*")).Which.Code.Should().Be("USER_PHONE_EXISTS");
     }

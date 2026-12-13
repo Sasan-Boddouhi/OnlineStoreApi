@@ -139,11 +139,11 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
         // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
         await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
         await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 
@@ -192,9 +192,9 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await OrderService.ConfirmOrderAsync(order.OrderId);   // Processing، نه Delivered
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);   // Processing، نه Delivered
 
         var act = () => ReviewService.AddProductReviewAsync(
             buyer.UserId, product.ProductId, new CreateProductReviewDto { Rating = 4 });

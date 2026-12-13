@@ -612,6 +612,104 @@ public sealed class UserService : IUserService
 
     #endregion
 
+    #region CreateAsync
+
+    /// <summary>
+    /// Batch 77 (ARC-08): ایجاد کاربر توسط ادمین (منتقل‌شده از CreateUserCommandHandler پیشین با همان اعتبارسنجی و تراکنش).
+    /// </summary>
+    public async Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        _logger.LogInformation("Creating new user with phone: {PhoneNumber}", dto.PhoneNumber);
+
+        // Batch 48b: بررسی تکرار و ذخیره فقط با شکل استاندارد 09…؛ +98… و ارقام فارسی همان شماره‌اند.
+        var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
+
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var exists = await _unitOfWork.Repository<User>()
+                .AnyAsync(x => x.PhoneNumber == phone, cancellationToken);
+
+            if (exists)
+            {
+                // Batch 11b: موبایل تکراری مانند ایمیل تکراری 409 است.
+                throw new ConflictException(
+                    "شماره موبایل قبلاً ثبت شده است.",
+                    "USER_PHONE_EXISTS");
+            }
+
+            // Batch 11 (F-41): ایمیل در دیتابیس یکتاست؛ تکرار آن پیش‌تر به خطای ذخیره‌سازی می‌رسید.
+            if (!string.IsNullOrWhiteSpace(dto.Email)
+                && await _unitOfWork.Repository<User>().AnyAsync(x => x.Email == dto.Email, cancellationToken))
+            {
+                throw new ConflictException(
+                    "این ایمیل قبلاً ثبت شده است.",
+                    "USER_EMAIL_EXISTS");
+            }
+
+            var user = _mapper.Map<User>(dto);
+            user.PhoneNumber = phone;
+            user.PasswordHash = _passwordHasher.Hash(dto.Password);
+            user.SecurityStamp = Guid.NewGuid().ToString();
+            user.IsActive = true;
+
+            if (!string.IsNullOrWhiteSpace(dto.DateOfBirth))
+            {
+                user.DateOfBirth = PersianDateHelper.ToGregorian(dto.DateOfBirth);
+            }
+
+            await _unitOfWork.Repository<User>().AddAsync(user, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            // M7.11 / Batch 73: هر کاربر ساخته‌شده پروفایل Customer می‌گیرد (UserType حذف شد).
+            var customerRepo = _unitOfWork.Repository<Customer>();
+            if (customerRepo != null)
+            {
+                var customer = new Customer { UserId = user.UserId };
+                await customerRepo.AddAsync(customer, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            if (dto.Addresses?.Any() == true)
+            {
+                var addresses = dto.Addresses
+                    .Where(a => !string.IsNullOrWhiteSpace(a.Plaque))
+                    .Select(a =>
+                    {
+                        var address = _mapper.Map<Address>(a);
+                        address.UserId = user.UserId;
+                        return address;
+                    })
+                    .ToList();
+
+                await _unitOfWork.Repository<Address>().AddRangeAsync(addresses, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            _logger.LogInformation("User created successfully with ID: {UserId}", user.UserId);
+
+            await _cacheService.RemoveAsync(ALL_USERS_FULL_CACHE_KEY, cancellationToken);
+
+            return await GetByIdAsync(user.UserId, includeRoles: true, cancellationToken)
+                ?? _mapper.Map<UserDto>(user);
+        }
+        catch (Exception ex) when (ex is not AppException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+
+            _logger.LogError(ex, "Failed to create user with phone: {PhoneNumber}", dto.PhoneNumber);
+
+            throw;
+        }
+    }
+
+    #endregion
+
     #region Helper Methods
 
     private async Task InvalidateUserCache(int userId, CancellationToken cancellationToken)

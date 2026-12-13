@@ -342,7 +342,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
 
         SetCurrentUser(buyer.UserId, "Customer");
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
         await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
 
         // Deliver order

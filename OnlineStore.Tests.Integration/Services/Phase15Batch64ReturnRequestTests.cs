@@ -465,11 +465,11 @@ public async Task FullAdminReturnAfterAPartialReturn_DoesNotClawBackTheSameAmoun
 
         var order = await OrderService.CreateEmptyOrderAsync(
             buyer.CustomerId, "B64 Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listingId,
             Quantity = quantity
-        });
+        } });
 
         if (shippingCost > 0)
         {

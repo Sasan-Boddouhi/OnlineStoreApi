@@ -165,8 +165,8 @@ public class Phase15Batch62OrderContractTests : ControllerIntegrationTestBase
 
         var order = await OrderService.CreateEmptyOrderAsync(
             buyer.CustomerId, "B62 Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new AddOrderItemDto { ListingId = listingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new AddOrderItemDto { ListingId = listingId, Quantity = 1 } });
         Db.ChangeTracker.Clear();
 
         return (order.OrderId, buyerUser.UserId, buyer.CustomerId);
