@@ -149,6 +149,9 @@ public sealed class InventoryService : IInventoryService
         if (quantity <= 0)
             throw new BusinessException("مقدار افزوده باید بزرگ‌تر از صفر باشد.", "INVALID_QUANTITY");
 
+        // Batch 91 (BE-09): کالای عددی فقط مقدار صحیح می‌پذیرد (هم‌سو با Batch 45c).
+        await ListingQuantityRule.EnsureValidAsync(_unitOfWork, listingId, quantity, cancellationToken);
+
         var listing = await _unitOfWork.Repository<SellerProduct>()
             .GetByIdAsync(listingId, cancellationToken)
             ?? throw new NotFoundException("پیشنهاد فروش یافت نشد.", "LISTING_NOT_FOUND");
@@ -225,6 +228,10 @@ public sealed class InventoryService : IInventoryService
     {
         if (initialQuantity < 0)
             throw new BusinessException("مقدار اولیه نمی‌تواند منفی باشد.", "INVALID_QUANTITY");
+
+        // Batch 91 (BE-09): برای موجودی اولیهٔ مثبت نیز قاعدهٔ واحد کالا اعمال می‌شود.
+        if (initialQuantity > 0)
+            await ListingQuantityRule.EnsureValidAsync(_unitOfWork, listingId, initialQuantity, cancellationToken);
 
         var listing = await _unitOfWork.Repository<SellerProduct>()
             .GetByIdAsync(listingId, cancellationToken)

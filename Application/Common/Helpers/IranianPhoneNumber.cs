@@ -109,6 +109,21 @@ public static class IranianPhoneNumber
     /// <summary>آیا ورودی به یک موبایل ایران قابل نرمال‌سازی است.</summary>
     public static bool IsValid([NotNullWhen(true)] string? input) => TryNormalize(input, out _);
 
+    /// <summary>
+    /// Batch 91 (SEC-15): پوشاندن شمارهٔ موبایل برای ثبت در لاگ‌ها تا شمارهٔ کامل هیچ‌گاه در لاگ نماند.
+    /// خروجی برای شمارهٔ معتبر ایران مانند <c>0912***6789</c> و برای ورودی نامعتبر <c>***</c> است.
+    /// </summary>
+    public static string Mask(string? input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+            return "***";
+
+        if (TryNormalize(input, out var canonical))
+            return $"{canonical[..4]}***{canonical[7..]}";
+
+        return "***";
+    }
+
     private static bool IsSeparator(char ch)
         => ch is ' ' or '-' or '(' or ')' or '.'
             or ' '                 // فاصلهٔ نشکن

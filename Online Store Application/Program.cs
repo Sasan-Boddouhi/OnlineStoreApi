@@ -33,6 +33,15 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Batch 91 (EM-08): اعتبارسنجی گراف DI در Development (و Testing) هنگام ساخت میزبان.
+builder.Host.UseDefaultServiceProvider((context, options) =>
+{
+    var validate = context.HostingEnvironment.IsDevelopment()
+                   || context.HostingEnvironment.IsEnvironment("Testing");
+    options.ValidateScopes = validate;
+    options.ValidateOnBuild = validate;
+});
+
 Log.Logger = new LoggerConfiguration()
     .Enrich.WithSpan()
     .ReadFrom.Configuration(builder.Configuration)

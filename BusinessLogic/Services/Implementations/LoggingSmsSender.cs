@@ -1,3 +1,4 @@
+using Application.Common.Helpers;
 using Application.Interfaces;
 using Application.Options;
 using Microsoft.Extensions.Hosting;
@@ -27,13 +28,13 @@ public sealed class LoggingSmsSender : ISmsSender
     {
         if (_mayLogText)
         {
-            _logger.LogInformation("[SMS not sent: logging sender] To {PhoneNumber}: {Text}", message.PhoneNumber, message.Text);
+            _logger.LogInformation("[SMS not sent: logging sender] To {PhoneNumber}: {Text}", IranianPhoneNumber.Mask(message.PhoneNumber), message.Text);
         }
         else
         {
             _logger.LogError(
                 "SMS to {PhoneNumber} was NOT delivered: no real SMS provider is configured (Sms:Provider).",
-                OtpService.IranianPhoneMask(message.PhoneNumber));
+                IranianPhoneNumber.Mask(message.PhoneNumber));
         }
 
         return Task.CompletedTask;

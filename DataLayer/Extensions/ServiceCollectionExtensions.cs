@@ -16,7 +16,10 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AuditInterceptor>();
         services.AddDbContext<AppDbContext>((serviceProvider, options) =>
         {
-            options.UseSqlServer(databaseOptions.DefaultConnection);
+            // Batch 91 (BE-05): جلوگیری از انفجار دکارتی در Includeهای چندگانه روی SQL Server.
+            options.UseSqlServer(
+                databaseOptions.DefaultConnection,
+                sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
             var auditInterceptor = serviceProvider.GetRequiredService<AuditInterceptor>();
             options.AddInterceptors(auditInterceptor);
         });

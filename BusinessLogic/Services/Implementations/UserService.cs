@@ -167,7 +167,7 @@ public sealed class UserService : IUserService
 
     public async Task<UserDto?> GetByPhoneNumberAsync(string phoneNumber, CancellationToken cancellationToken = default)
     {
-        _logger.LogDebug("Retrieving user by phone: {PhoneNumber}", phoneNumber);
+        _logger.LogDebug("Retrieving user by phone: {PhoneNumber}", IranianPhoneNumber.Mask(phoneNumber));
 
         // Batch 48b: فقط شکل استاندارد 09… ذخیره شده است؛ ورودی غیرقابل نرمال‌سازی کاربری ندارد.
         var phone = IranianPhoneNumber.NormalizeOrNull(phoneNumber);
@@ -633,7 +633,7 @@ public sealed class UserService : IUserService
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        _logger.LogInformation("Creating new user with phone: {PhoneNumber}", dto.PhoneNumber);
+        _logger.LogInformation("Creating new user with phone: {PhoneNumber}", IranianPhoneNumber.Mask(dto.PhoneNumber));
 
         // Batch 48b: بررسی تکرار و ذخیره فقط با شکل استاندارد 09…؛ +98… و ارقام فارسی همان شماره‌اند.
         var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
@@ -714,7 +714,7 @@ public sealed class UserService : IUserService
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
 
-            _logger.LogError(ex, "Failed to create user with phone: {PhoneNumber}", dto.PhoneNumber);
+            _logger.LogError(ex, "Failed to create user with phone: {PhoneNumber}", IranianPhoneNumber.Mask(dto.PhoneNumber));
 
             throw;
         }

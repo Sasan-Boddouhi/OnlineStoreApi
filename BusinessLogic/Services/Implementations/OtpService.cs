@@ -323,8 +323,7 @@ public sealed class OtpService : IOtpService
         value is null || value.Length <= max ? value : value[..max];
 
     /// <summary>شماره در لاگ فقط به شکل 0912***6789.</summary>
-    public static string IranianPhoneMask(string phone) =>
-        phone.Length == 11 ? $"{phone[..4]}***{phone[7..]}" : "***";
+    public static string IranianPhoneMask(string? phone) => IranianPhoneNumber.Mask(phone);
 
     private static void EnsureKnownPurpose(OtpPurpose purpose)
     {
