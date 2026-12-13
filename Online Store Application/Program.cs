@@ -1,5 +1,3 @@
-using Application.BackgroundJobs;
-using Infrastructure.BackgroundJobs;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Asp.Versioning;
@@ -239,11 +237,6 @@ builder.Services.AddHostedService<CartCleanupService>();
 builder.Services.AddHostedService<ExpiredTokenCleanupService>();
 builder.Services.AddHostedService<AbandonedOrderCleanupService>();
 
-if (!builder.Environment.IsEnvironment("Testing"))
-{
-    builder.Services.AddBackgroundProcessing(builder.Configuration);
-    builder.Services.AddBackgroundJobHandler<MaintenanceHeartbeatJob, MaintenanceHeartbeatJobHandler>();
-}
 builder.Services.AddInfrastructure();
 
 // Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.
