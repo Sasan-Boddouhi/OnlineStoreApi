@@ -24,6 +24,7 @@ public sealed class RefundService : IRefundService
     private readonly ILedgerService _ledgerService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<RefundService> _logger;
+    private readonly INotificationOutboxService? _outbox;
 
     public RefundService(
         IUnitOfWork unitOfWork,
@@ -33,7 +34,8 @@ public sealed class RefundService : IRefundService
         IOrderReversalService orderReversalService,
         ILedgerService ledgerService,
         TimeProvider timeProvider,
-        ILogger<RefundService> logger)
+        ILogger<RefundService> logger,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -43,6 +45,7 @@ public sealed class RefundService : IRefundService
         _ledgerService = ledgerService;
         _timeProvider = timeProvider;
         _logger = logger;
+        _outbox = outbox;
     }
 
     // ==================== Phase 9 (R43) / Batch 41 — برگشت وجه ادمین ====================
@@ -276,6 +279,9 @@ public sealed class RefundService : IRefundService
                 $"| bankReference={payment.RefundReference} | refundedAtUtc={payment.RefundedAtUtc:O} " +
                 $"| requestedAtUtc={payment.RefundRequestedAtUtc:O} | note={note ?? "none"} | MONEY_MOVED_MANUALLY=true",
                 cancellationToken);
+
+            if (_outbox is not null)
+                await _outbox.EnqueuePaymentRefundConfirmedAsync(payment, cancellationToken);
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);

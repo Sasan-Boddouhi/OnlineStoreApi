@@ -30,6 +30,7 @@ namespace BusinessLogic.Services.Implementations
         private readonly IAuditService? _auditService;
         private readonly ILedgerService? _ledgerService;
         private readonly TimeProvider _timeProvider;
+        private readonly INotificationOutboxService? _outbox;
 
         public SellerPayoutService(
             IUnitOfWork unitOfWork,
@@ -38,7 +39,8 @@ namespace BusinessLogic.Services.Implementations
             ILogger<SellerPayoutService> logger,
             IAuditService? auditService = null,
             TimeProvider? timeProvider = null,
-            ILedgerService? ledgerService = null)
+            ILedgerService? ledgerService = null,
+            INotificationOutboxService? outbox = null)
         {
             _unitOfWork = unitOfWork;
             _currentUser = currentUser;
@@ -47,6 +49,7 @@ namespace BusinessLogic.Services.Implementations
             _auditService = auditService;
             _timeProvider = timeProvider ?? TimeProvider.System;
             _ledgerService = ledgerService;
+            _outbox = outbox;
         }
 
         public async Task<PagedResult<SellerPayoutDto>> GetMyPayoutsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
@@ -197,6 +200,9 @@ namespace BusinessLogic.Services.Implementations
                 // Batch 51 (FIN-07): پرداخت تسویه در همان تراکنش دفتر ثبت می‌شود (خالص از بانک، کسر از مطالبات).
                 if (_ledgerService is not null)
                     await _ledgerService.PostPayoutPaidAsync(payout, cancellationToken);
+
+                if (_outbox is not null)
+                    await _outbox.EnqueuePayoutPaidAsync(payout, seller, cancellationToken);
 
                 if (_auditService != null)
                 {

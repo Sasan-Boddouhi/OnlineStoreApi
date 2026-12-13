@@ -33,6 +33,7 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
     private readonly PaymentGatewaySettings _settings;
     private readonly ILogger<PaymentVerificationService> _logger;
     private readonly IReceiptNumberGenerator? _receiptNumberGenerator;
+    private readonly INotificationOutboxService? _outbox;
 
     public PaymentVerificationService(
         IUnitOfWork unitOfWork,
@@ -44,7 +45,8 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
         TimeProvider timeProvider,
         IOptions<PaymentGatewaySettings> settings,
         ILogger<PaymentVerificationService> logger,
-        IReceiptNumberGenerator? receiptNumberGenerator = null)
+        IReceiptNumberGenerator? receiptNumberGenerator = null,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -56,6 +58,7 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
         _settings = settings.Value;
         _logger = logger;
         _receiptNumberGenerator = receiptNumberGenerator;
+        _outbox = outbox;
     }
 
     // ==================== Verify ====================
@@ -507,7 +510,11 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
             // Batch 51 (FIN-07): سند برداشت در همان تراکنش همگام‌سازی سفارش ثبت می‌شود.
             // برداشت تکراری (سفارش از قبل پرداخت‌شده) اثر خودش را دارد و هنگام برگشت وجه با order=null معکوس می‌شود.
             if (!otherSucceeded)
+            {
                 await _ledgerService.PostPaymentCapturedAsync(order, payment, ct);
+                if (_outbox is not null)
+                    await _outbox.EnqueueOrderPaidAsync(order, payment.Amount, ct);
+            }
 
             await _unitOfWork.SaveChangesAsync(ct);
             await _unitOfWork.CommitTransactionAsync(ct);

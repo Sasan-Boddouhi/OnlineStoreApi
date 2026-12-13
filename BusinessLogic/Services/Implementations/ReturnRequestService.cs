@@ -42,6 +42,7 @@ public sealed class ReturnRequestService : IReturnRequestService
     private readonly ILedgerService _ledgerService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ReturnRequestService> _logger;
+    private readonly INotificationOutboxService? _outbox;
 
     public ReturnRequestService(
         IUnitOfWork unitOfWork,
@@ -50,7 +51,8 @@ public sealed class ReturnRequestService : IReturnRequestService
         IAuditService auditService,
         ILedgerService ledgerService,
         TimeProvider timeProvider,
-        ILogger<ReturnRequestService> logger)
+        ILogger<ReturnRequestService> logger,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -59,6 +61,7 @@ public sealed class ReturnRequestService : IReturnRequestService
         _ledgerService = ledgerService;
         _timeProvider = timeProvider;
         _logger = logger;
+        _outbox = outbox;
     }
 
     // ==================== مشتری: ثبت ====================
@@ -504,6 +507,9 @@ public sealed class ReturnRequestService : IReturnRequestService
             $"order={request.OrderId} | amount={request.RefundAmount} | bankReference={request.RefundReference} " +
             $"| refundedAtUtc={request.RefundedAtUtc:O} | note={dto.Note ?? "none"} | MONEY_MOVED_MANUALLY=true",
             cancellationToken);
+
+        if (_outbox is not null)
+            await _outbox.EnqueueReturnRefundConfirmedAsync(request, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

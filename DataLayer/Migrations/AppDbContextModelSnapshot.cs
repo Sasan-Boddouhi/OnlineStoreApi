@@ -1022,6 +1022,65 @@ namespace DataLayer.Migrations
                     b.ToTable("OtpCode");
                 });
 
+            modelBuilder.Entity("Application.Entities.OutboxMessage", b =>
+                {
+                    b.Property<long>("OutboxMessageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("OutboxMessageId"));
+
+                    b.Property<int>("AttemptCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeduplicationKey")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("NextAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PayloadJson")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime?>("ProcessedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RecipientPhone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("OutboxMessageId");
+
+                    b.HasIndex("DeduplicationKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OutboxMessage_DeduplicationKey");
+
+                    b.HasIndex("Status", "NextAttemptAtUtc", "OutboxMessageId")
+                        .HasDatabaseName("IX_OutboxMessage_Status_NextAttemptAtUtc");
+
+                    b.ToTable("OutboxMessage");
+                });
+
             modelBuilder.Entity("Application.Entities.Payment", b =>
                 {
                     b.Property<int>("PaymentId")
@@ -2392,63 +2451,7 @@ namespace DataLayer.Migrations
                     b.ToTable("UserRole");
                 });
 
-            modelBuilder.Entity("Application.Entities.Warehouse", b =>
-                {
-                    b.Property<int>("WarehouseId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WarehouseId"));
-
-                    b.Property<int>("AddressId")
-                        .HasColumnType("int");
-
-                    b.Property<int?>("CreatedById")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("CreatedOn")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool>("IsPlatform")
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("bit")
-                        .HasComputedColumnSql("CASE WHEN [SellerId] IS NULL THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END", true);
-
-                    b.Property<int?>("ModifiedById")
-                        .HasColumnType("int");
-
-                    b.Property<DateTime>("ModifiedOn")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
-
-                    b.Property<int?>("SellerId")
-                        .HasColumnType("int");
-
-                    b.HasKey("WarehouseId");
-
-                    b.HasIndex("AddressId");
-
-                    b.HasIndex("IsPlatform")
-                        .IsUnique()
-                        .HasDatabaseName("UX_Warehouse_SinglePlatform")
-                        .HasFilter("[SellerId] IS NULL");
-
-                    b.HasIndex("Name")
-                        .IsUnique()
-                        .HasFilter("[SellerId] IS NULL");
-
-                    b.HasIndex("SellerId", "Name")
-                        .IsUnique()
-                        .HasFilter("[SellerId] IS NOT NULL");
-
-                    b.ToTable("Warehouse");
-                });
-
-            modelBuilder.Entity("UserSession", b =>
+            modelBuilder.Entity("Application.Entities.UserSession", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -2506,6 +2509,62 @@ namespace DataLayer.Migrations
                     b.HasIndex("UserId", "Status");
 
                     b.ToTable("UserSessions", (string)null);
+                });
+
+            modelBuilder.Entity("Application.Entities.Warehouse", b =>
+                {
+                    b.Property<int>("WarehouseId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WarehouseId"));
+
+                    b.Property<int>("AddressId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsPlatform")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("bit")
+                        .HasComputedColumnSql("CASE WHEN [SellerId] IS NULL THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END", true);
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int?>("SellerId")
+                        .HasColumnType("int");
+
+                    b.HasKey("WarehouseId");
+
+                    b.HasIndex("AddressId");
+
+                    b.HasIndex("IsPlatform")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Warehouse_SinglePlatform")
+                        .HasFilter("[SellerId] IS NULL");
+
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[SellerId] IS NULL");
+
+                    b.HasIndex("SellerId", "Name")
+                        .IsUnique()
+                        .HasFilter("[SellerId] IS NOT NULL");
+
+                    b.ToTable("Warehouse");
                 });
 
             modelBuilder.Entity("Application.Entities.Address", b =>
@@ -2843,7 +2902,7 @@ namespace DataLayer.Migrations
                         .HasForeignKey("ReplacedByTokenId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("UserSession", "Session")
+                    b.HasOne("Application.Entities.UserSession", "Session")
                         .WithMany("RefreshTokens")
                         .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -3035,6 +3094,17 @@ namespace DataLayer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Application.Entities.UserSession", b =>
+                {
+                    b.HasOne("Application.Entities.User", "User")
+                        .WithMany("Sessions")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Application.Entities.Warehouse", b =>
                 {
                     b.HasOne("Application.Entities.Address", "Address")
@@ -3051,17 +3121,6 @@ namespace DataLayer.Migrations
                     b.Navigation("Address");
 
                     b.Navigation("Seller");
-                });
-
-            modelBuilder.Entity("UserSession", b =>
-                {
-                    b.HasOne("Application.Entities.User", "User")
-                        .WithMany("Sessions")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Application.Entities.Address", b =>
@@ -3222,14 +3281,14 @@ namespace DataLayer.Migrations
                     b.Navigation("UserRoles");
                 });
 
+            modelBuilder.Entity("Application.Entities.UserSession", b =>
+                {
+                    b.Navigation("RefreshTokens");
+                });
+
             modelBuilder.Entity("Application.Entities.Warehouse", b =>
                 {
                     b.Navigation("Inventories");
-                });
-
-            modelBuilder.Entity("UserSession", b =>
-                {
-                    b.Navigation("RefreshTokens");
                 });
 #pragma warning restore 612, 618
         }

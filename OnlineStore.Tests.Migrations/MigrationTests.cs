@@ -1101,4 +1101,28 @@ INSERT INTO [Order] (OrderDate,TotalAmount,Status,ShippingCost,DiscountAmount,Sh
 DECLARE @o int = SCOPE_IDENTITY();
 INSERT INTO [OrderSellerGroup] (OrderId,SellerId,SubTotal,CommissionRate,CommissionAmount,DiscountAmount,ShippingCostShare,SellerPayable,Status,CreatedOn,ModifiedOn) VALUES (@o,@s,1000,10,0,100,50,850,0,@now,@now);
 ";
+
+    // ==================== Phase 15 Batch 92 — Notification Outbox ====================
+
+    [Fact]
+    public async Task Phase15_Batch92_Outbox_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261213053638_Phase15_Batch74_OrderReceipt");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'OutboxMessage'"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261213123001_Phase15_Batch92_Outbox");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'OutboxMessage'"))
+            .Should().Be(1, "Batch 92 creates the OutboxMessage table");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_OutboxMessage_DeduplicationKey' AND is_unique = 1"))
+            .Should().Be(1, "DeduplicationKey must have a unique index");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_OutboxMessage_Status_NextAttemptAtUtc'"))
+            .Should().Be(1, "Status + NextAttemptAtUtc index must exist for dispatcher polling");
+
+        await db.MigrateToAsync("20261213053638_Phase15_Batch74_OrderReceipt");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'OutboxMessage'"))
+            .Should().Be(0, "Rollback must drop OutboxMessage cleanly");
+    }
 }

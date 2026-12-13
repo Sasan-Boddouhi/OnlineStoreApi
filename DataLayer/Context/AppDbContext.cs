@@ -88,6 +88,9 @@ namespace DataLayer.Context
         public DbSet<ReturnRequest> ReturnRequest { get; set; }
         public DbSet<ReturnRequestItem> ReturnRequestItem { get; set; }
 
+        // Batch 92 — صف خروجی اعلان‌ها (Transactional Outbox)
+        public DbSet<OutboxMessage> OutboxMessage { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -856,6 +859,17 @@ namespace DataLayer.Context
                 entity.HasIndex(t => new { t.Kind, t.OrderSellerGroupId }).IsUnique().HasFilter("[OrderSellerGroupId] IS NOT NULL");
                 entity.HasIndex(t => t.OrderId);
                 entity.HasIndex(t => t.OccurredAtUtc);
+            });
+
+            // Batch 92 (FP 38): صف خروجی اعلان‌ها (Transactional Outbox).
+            modelBuilder.Entity<OutboxMessage>(entity =>
+            {
+                entity.HasIndex(o => o.DeduplicationKey)
+                    .IsUnique()
+                    .HasDatabaseName("IX_OutboxMessage_DeduplicationKey");
+
+                entity.HasIndex(o => new { o.Status, o.NextAttemptAtUtc, o.OutboxMessageId })
+                    .HasDatabaseName("IX_OutboxMessage_Status_NextAttemptAtUtc");
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

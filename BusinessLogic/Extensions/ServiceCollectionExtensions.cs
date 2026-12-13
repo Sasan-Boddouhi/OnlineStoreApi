@@ -41,6 +41,7 @@ namespace BusinessLogic.Extensions
             services.AddScoped<IAbandonedOrderSweeper, AbandonedOrderSweeper>();
             services.AddScoped<IGuestCartCleaner, GuestCartCleaner>();
             services.AddScoped<ITokenSessionCleaner, TokenSessionCleaner>();
+            services.AddScoped<IOutboxDispatcher, OutboxDispatcher>();
 
             // Batch 47 (SEC-03): شمارش تلاش‌های رمز باید بین درخواست‌ها بماند، پس singleton (نه قرارداد scoped بالا).
             services.AddSingleton<ILoginThrottle, LoginThrottle>();

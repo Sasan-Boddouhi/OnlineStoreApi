@@ -32,6 +32,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
     private readonly PayoutSettings _payoutSettings;
     private readonly ILedgerService? _ledgerService;
     private readonly TimeProvider _timeProvider;
+    private readonly INotificationOutboxService? _outbox;
 
     public SellerDashboardService(
         IUnitOfWork unitOfWork,
@@ -39,7 +40,8 @@ public sealed class SellerDashboardService : ISellerDashboardService
         ILogger<SellerDashboardService> logger,
         IOptions<PayoutSettings>? payoutSettings = null,
         ILedgerService? ledgerService = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -47,6 +49,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
         _ledgerService = ledgerService;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _outbox = outbox;
     }
 
     public async Task<SellerSalesSummaryDto> GetSalesSummaryAsync(
@@ -376,6 +379,9 @@ public sealed class SellerDashboardService : ISellerDashboardService
             order.MarkShipped();
             _unitOfWork.Repository<Order>().Update(order);
         }
+
+        if (_outbox is not null)
+            await _outbox.EnqueueOrderShippedAsync(group.Order, group, cancellationToken);
 
         await OrderFulfilmentGuard.SaveAsync(_unitOfWork, Array.Empty<int>(), cancellationToken);
 

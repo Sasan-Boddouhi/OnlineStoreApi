@@ -80,7 +80,9 @@ public class IntegrationTestFactory<TProgram> : WebApplicationFactory<TProgram>
                 ["Otp:ResendCooldownSeconds"] = "0",
                 ["Otp:MaxSendsPerPhonePerHour"] = "1000",
                 ["Otp:MaxSendsPerPhonePerDay"] = "1000",
-                ["Otp:GlobalDailySendLimit"] = "1000000"
+                ["Otp:GlobalDailySendLimit"] = "1000000",
+                // Batch 92: ارسال‌کنندهٔ پس‌زمینه در تست‌ها خاموش است تا تست‌ها IOutboxDispatcher را به‌صورت قطعی اجرا کنند.
+                ["Outbox:Enabled"] = "false"
             });
         });
 

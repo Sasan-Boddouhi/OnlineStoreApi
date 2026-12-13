@@ -246,6 +246,10 @@ builder.Services.AddHostedService<CartCleanupService>();
 builder.Services.AddHostedService<ExpiredTokenCleanupService>();
 builder.Services.AddHostedService<AbandonedOrderCleanupService>();
 
+// Batch 92 (FP 38): صف خروجی اعلان‌ها با قفل انحصاری sp_getapplock و ارسال پیامک از راه ISmsSender.
+builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection(OutboxOptions.SectionName));
+builder.Services.AddHostedService<NotificationOutboxHostedService>();
+
 builder.Services.AddInfrastructure();
 
 // Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.
