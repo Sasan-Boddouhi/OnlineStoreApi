@@ -25,7 +25,7 @@ namespace Application.Entities
         [ForeignKey(nameof(UserId))]
         public virtual User User { get; set; } = default!;
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; }
 
         [Required]
         public DateTime ExpiryDate { get; set; }

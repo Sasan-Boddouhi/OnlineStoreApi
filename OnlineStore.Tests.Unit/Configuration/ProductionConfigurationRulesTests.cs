@@ -200,4 +200,24 @@ public class ProductionConfigurationRulesTests
         // Batch 11: پیش‌فرض access token از ۶۰ به ۱۵ دقیقه کاهش یافت (نشست با refresh زنده می‌ماند).
         jwt.ValidTo.Should().BeCloseTo(before.AddMinutes(15), TimeSpan.FromSeconds(5));
     }
+
+    [Fact]
+    public void JwtTokenService_UsesInjectedTimeProvider_ForTokenExpiry()
+    {
+        var fixedNow = new DateTimeOffset(2032, 5, 1, 12, 30, 0, TimeSpan.Zero);
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(fixedNow);
+        var options = Microsoft.Extensions.Options.Options.Create(new JwtOptions
+        {
+            Key = new string('k', 40),
+            Issuer = "issuer",
+            Audience = "audience",
+            ExpireMinutes = 20
+        });
+
+        var service = new JwtTokenService(options, clock);
+        var token = service.GenerateToken(new List<System.Security.Claims.Claim>());
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
+
+        jwt.ValidTo.Should().Be(fixedNow.UtcDateTime.AddMinutes(20));
+    }
 }

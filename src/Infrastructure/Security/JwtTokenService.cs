@@ -12,14 +12,16 @@ namespace Infrastructure.Security;
 public class JwtTokenService : IJwtTokenService
 {
     private readonly JwtOptions _options;
+    private readonly TimeProvider _timeProvider;
 
     /// <summary>
     /// تنظیمات از <see cref="JwtOptions"/> خوانده می‌شود تا نبودِ <c>Jwt:ExpireMinutes</c>
     /// به مقدار پیش‌فرض ۶۰ دقیقه برگردد، نه اینکه ورود/ثبت‌نام با استثنا شکست بخورد (F-14).
     /// </summary>
-    public JwtTokenService(IOptions<JwtOptions> options)
+    public JwtTokenService(IOptions<JwtOptions> options, TimeProvider? timeProvider = null)
     {
         _options = options.Value;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public string GenerateToken(List<Claim> claims)
@@ -34,7 +36,7 @@ public class JwtTokenService : IJwtTokenService
             issuer: _options.Issuer,
             audience: _options.Audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_options.ExpireMinutes),
+            expires: _timeProvider.GetUtcNow().UtcDateTime.AddMinutes(_options.ExpireMinutes),
             signingCredentials: creds
         );
 
