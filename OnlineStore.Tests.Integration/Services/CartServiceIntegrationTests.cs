@@ -509,7 +509,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
     /// سرویس سفارش جعلی: یک Order واقعی در DbContext می‌نویسد و سپس استثنا می‌دهد.
     /// اگر checkout تراکنشی نبود، این ردیف برای همیشه باقی می‌ماند.
     /// </summary>
-    private sealed class OrderWritingThenFailingService : IOrderService
+    private sealed class OrderWritingThenFailingService : IOrderLifecycleService
     {
         private readonly AppDbContext _db;
 
@@ -542,10 +542,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             throw new BusinessException("شکست شبیه‌سازی‌شده پس از نوشتن سفارش.", "TEST_CHECKOUT_FAILURE");
         }
 
-        public Task<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>> GetOrdersAsync(int userId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<OrderDetailsDto?> GetOrderDetailsAsync(int userId, int orderId, CancellationToken cancellationToken = default)
+        public Task<OrderDto> AddItemsToOrderAsync(int orderId, IEnumerable<BusinessLogic.DTOs.OrderItem.AddOrderItemDto> itemsDto, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default)

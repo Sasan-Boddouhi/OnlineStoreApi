@@ -21,7 +21,8 @@ public class OrderServiceTests
 {
     private readonly Mock<IUnitOfWork> _uowMock;
     private readonly Mock<IMapper> _mapperMock;
-    private readonly Mock<ILogger<OrderService>> _loggerMock;
+    private readonly Mock<ILogger<OrderQueryService>> _queryLoggerMock;
+    private readonly Mock<ILogger<OrderLifecycleService>> _lifecycleLoggerMock;
     private Mock<IAuditService> _auditMock;
     private readonly Mock<ICurrentUserService> _currentUserMock;
     private readonly Mock<IInventoryService> _inventoryMock;
@@ -37,7 +38,8 @@ public class OrderServiceTests
     {
         _uowMock = new Mock<IUnitOfWork>();
         _mapperMock = new Mock<IMapper>();
-        _loggerMock = new Mock<ILogger<OrderService>>();
+        _queryLoggerMock = new Mock<ILogger<OrderQueryService>>();
+        _lifecycleLoggerMock = new Mock<ILogger<OrderLifecycleService>>();
         _currentUserMock = new Mock<ICurrentUserService>();
         _inventoryMock = new Mock<IInventoryService>();
 
@@ -68,22 +70,29 @@ public class OrderServiceTests
             .Setup(a => a.RecordAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        _service = new OrderService(
+        var queryService = new OrderQueryService(
             _uowMock.Object,
             _mapperMock.Object,
-            _loggerMock.Object,
+            _queryLoggerMock.Object,
+            _currentUserMock.Object);
+
+        var lifecycleService = new OrderLifecycleService(
+            _uowMock.Object,
+            _mapperMock.Object,
+            _lifecycleLoggerMock.Object,
             _currentUserMock.Object,
             _inventoryMock.Object,
-            // Batch 41: OrderService دیگر خودش لغو/حسابرسی نمی‌کند؛ همان روال واقعی با همین mockها ساخته می‌شود تا تست لغو، رفتار واقعی را بسنجد.
             new OrderReversalService(
                 _uowMock.Object,
                 _inventoryMock.Object,
                 _auditMock.Object,
-                Mock.Of<ILedgerService>(), // Batch 51: در این تست مسیر ثبت دفتر سنجیده نمی‌شود
+                Mock.Of<ILedgerService>(),
                 TimeProvider.System,
                 Mock.Of<ILogger<OrderReversalService>>()),
             Mock.Of<ILedgerService>(),
             Options.Create(new CommissionSettings { DefaultRate = 10m }));
+
+        _service = new OrderService(queryService, lifecycleService);
     }
 
     // ---------- Helpers ----------

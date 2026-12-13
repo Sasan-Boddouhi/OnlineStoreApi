@@ -23,6 +23,8 @@ public class ServiceRegistrationTests : BaseIntegrationTest
     [InlineData(typeof(ICartService))]
     [InlineData(typeof(ICheckoutService))]
     [InlineData(typeof(IOrderService))]
+    [InlineData(typeof(IOrderQueryService))]
+    [InlineData(typeof(IOrderLifecycleService))]
     [InlineData(typeof(IInventoryService))]
     public void Service_IsResolvableFromContainer(Type serviceType)
     {

@@ -24,7 +24,7 @@ public sealed class CheckoutService : ICheckoutService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ILogger<CheckoutService> _logger;
     private readonly IInventoryService _inventoryService;
-    private readonly IOrderService _orderService;
+    private readonly IOrderLifecycleService _orderService;
     private readonly IMapper _mapper;
     private readonly IPricingService _pricingService;
     private readonly PaymentGatewaySettings _gatewaySettings;
@@ -37,7 +37,7 @@ public sealed class CheckoutService : ICheckoutService
         IUnitOfWork unitOfWork,
         ILogger<CheckoutService> logger,
         IInventoryService inventoryService,
-        IOrderService orderService,
+        IOrderLifecycleService orderService,
         IMapper mapper,
         IPricingService pricingService,
         IOptions<PaymentGatewaySettings> gatewaySettings,

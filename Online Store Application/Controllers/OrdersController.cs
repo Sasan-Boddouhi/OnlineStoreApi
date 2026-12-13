@@ -16,16 +16,19 @@ namespace Online_Store_Application.Controllers;
 [Route("api/v{version:apiVersion}/orders")]
 public class OrdersController : ControllerBase
 {
-    private readonly IOrderService _orderService;
+    private readonly IOrderQueryService _orderQueryService;
+    private readonly IOrderLifecycleService _orderLifecycleService;
     private readonly IInvoiceService _invoiceService;
     private readonly ICurrentUserService _currentUser;
 
     public OrdersController(
-        IOrderService orderService,
+        IOrderQueryService orderQueryService,
+        IOrderLifecycleService orderLifecycleService,
         IInvoiceService invoiceService,
         ICurrentUserService currentUser)
     {
-        _orderService = orderService;
+        _orderQueryService = orderQueryService;
+        _orderLifecycleService = orderLifecycleService;
         _invoiceService = invoiceService;
         _currentUser = currentUser;
     }
@@ -40,7 +43,7 @@ public class OrdersController : ControllerBase
         CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.GetCurrentUserId();
-        var orders = await _orderService.GetOrdersAsync(userId, pageNumber, pageSize, cancellationToken);
+        var orders = await _orderQueryService.GetOrdersAsync(userId, pageNumber, pageSize, cancellationToken);
         return Ok(orders);
     }
 
@@ -60,7 +63,7 @@ public class OrdersController : ControllerBase
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await _orderService.GetAdminOrdersAsync(
+        var result = await _orderQueryService.GetAdminOrdersAsync(
             status, pageNumber, pageSize, fromUtc, toUtc, phoneNumber, orderNumber, cancellationToken);
         return Ok(result);
     }
@@ -75,7 +78,7 @@ public class OrdersController : ControllerBase
         CancellationToken cancellationToken)
     {
         var userId = _currentUser.GetCurrentUserId();
-        var order = await _orderService.GetOrderDetailsAsync(
+        var order = await _orderQueryService.GetOrderDetailsAsync(
             userId,
             id,
             cancellationToken);
@@ -116,7 +119,7 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> Deliver(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.MarkDeliveredAsync(id, cancellationToken));
+        => Ok(await _orderLifecycleService.MarkDeliveredAsync(id, cancellationToken));
 
     // Batch 7 (F-17): endpoint «POST {id}/confirm» حذف شد. تأیید سفارش فقط با پرداخت موفق انجام می‌شود
     // (verify/webhook/ثبت دستی پرداخت)؛ تأیید ادمین بی‌پرداخت هیچ‌گاه برای ادمین کار نمی‌کرد (فقط مالک سفارش).
@@ -131,7 +134,7 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<OrderDto>> Cancel(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.CancelOrderAsync(id, cancellationToken));
+        => Ok(await _orderLifecycleService.CancelOrderAsync(id, cancellationToken));
 
     /// <summary>مرجوع کردن سفارش توسط ادمین.</summary>
     [HttpPost("{id:int}/return")]
@@ -142,5 +145,5 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> ReturnOrder(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.MarkReturnedAsync(id, cancellationToken));
+        => Ok(await _orderLifecycleService.MarkReturnedAsync(id, cancellationToken));
 }

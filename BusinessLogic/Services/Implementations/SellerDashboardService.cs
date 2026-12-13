@@ -317,36 +317,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         if (group is null)
             throw new NotFoundException("سفارشی برای این فروشنده یافت نشد.", "ORDER_NOT_FOUND");
 
-        return new SellerOrderDetailsDto
-        {
-            OrderId = group.OrderId,
-            OrderSellerGroupId = group.OrderSellerGroupId,
-            OrderDate = group.Order.OrderDate,
-            OrderStatus = group.Order.Status,
-            GroupStatus = group.Status,
-            ShippingFullName = group.Order.ShippingFullName,
-            ShippingAddress = group.Order.ShippingAddress,
-            ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
-            SubTotal = group.SubTotal,
-            CommissionAmount = group.CommissionAmount,
-            SellerPayable = group.SellerPayable,
-            TrackingNumber = group.TrackingNumber,
-            CarrierName = group.CarrierName,
-            ShippedAtUtc = group.ShippedAtUtc,
-            Items = group.Items.Select(i => new SellerOrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName ?? string.Empty,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
-            }).ToList()
-        };
+        return MapSellerOrderDetails(group);
     }
 
     public async Task<SellerOrderDetailsDto> ShipSellerGroupAsync(
@@ -405,36 +376,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
 
         await OrderFulfilmentGuard.SaveAsync(_unitOfWork, Array.Empty<int>(), cancellationToken);
 
-        return new SellerOrderDetailsDto
-        {
-            OrderId = group.OrderId,
-            OrderSellerGroupId = group.OrderSellerGroupId,
-            OrderDate = group.Order.OrderDate,
-            OrderStatus = group.Order.Status,
-            GroupStatus = group.Status,
-            ShippingFullName = group.Order.ShippingFullName,
-            ShippingAddress = group.Order.ShippingAddress,
-            ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
-            SubTotal = group.SubTotal,
-            CommissionAmount = group.CommissionAmount,
-            SellerPayable = group.SellerPayable,
-            TrackingNumber = group.TrackingNumber,
-            CarrierName = group.CarrierName,
-            ShippedAtUtc = group.ShippedAtUtc,
-            Items = group.Items.Select(i => new SellerOrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName ?? string.Empty,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
-            }).ToList()
-        };
+        return MapSellerOrderDetails(group);
     }
 
     public async Task<SellerOrderDetailsDto> DeliverSellerGroupAsync(
@@ -511,35 +453,37 @@ public sealed class SellerDashboardService : ISellerDashboardService
             payoutAdded ? new[] { group.OrderSellerGroupId } : Array.Empty<int>(),
             cancellationToken);
 
-        return new SellerOrderDetailsDto
-        {
-            OrderId = group.OrderId,
-            OrderSellerGroupId = group.OrderSellerGroupId,
-            OrderDate = group.Order.OrderDate,
-            OrderStatus = group.Order.Status,
-            GroupStatus = group.Status,
-            ShippingFullName = group.Order.ShippingFullName,
-            ShippingAddress = group.Order.ShippingAddress,
-            ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
-            SubTotal = group.SubTotal,
-            CommissionAmount = group.CommissionAmount,
-            SellerPayable = group.SellerPayable,
-            TrackingNumber = group.TrackingNumber,
-            CarrierName = group.CarrierName,
-            ShippedAtUtc = group.ShippedAtUtc,
-            Items = group.Items.Select(i => new SellerOrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName ?? string.Empty,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
-            }).ToList()
-        };
+        return MapSellerOrderDetails(group);
     }
+
+    private static SellerOrderDetailsDto MapSellerOrderDetails(OrderSellerGroup group) => new()
+    {
+        OrderId = group.OrderId,
+        OrderSellerGroupId = group.OrderSellerGroupId,
+        OrderDate = group.Order.OrderDate,
+        OrderStatus = group.Order.Status,
+        GroupStatus = group.Status,
+        ShippingFullName = group.Order.ShippingFullName,
+        ShippingAddress = group.Order.ShippingAddress,
+        ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
+        SubTotal = group.SubTotal,
+        CommissionAmount = group.CommissionAmount,
+        SellerPayable = group.SellerPayable,
+        TrackingNumber = group.TrackingNumber,
+        CarrierName = group.CarrierName,
+        ShippedAtUtc = group.ShippedAtUtc,
+        Items = group.Items.Select(i => new SellerOrderItemDto
+        {
+            OrderItemId = i.OrderItemId,
+            ProductId = i.ProductId,
+            VariantId = i.VariantId,
+            ListingId = i.ListingId,
+            ProductName = i.ProductName ?? string.Empty,
+            VariantName = i.VariantName,
+            ProductImageUrl = i.ProductImageUrl,
+            Quantity = i.Quantity,
+            UnitPrice = i.UnitPrice,
+            TotalPrice = i.TotalPrice
+        }).ToList()
+    };
 }
