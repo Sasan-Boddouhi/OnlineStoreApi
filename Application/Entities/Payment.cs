@@ -12,7 +12,7 @@ namespace Application.Entities
     /// 1) هیچ اطلاعات کارت (PAN/CVV/تاریخ انقضا) اینجا ذخیره نمی‌شود؛
     ///    Tokenization کار درگاه است و ما فقط Authority دریافت می‌کنیم. تنها استثنا (Batch 43) شمارهٔ کارتِ
     ///    <b>ماسک‌شده</b> است که خودِ درگاه پس از پرداخت برمی‌گرداند (<see cref="CardPanMasked"/>).
-    /// 2) تغییر وضعیت فقط از مسیر <see cref="TransitionTo"/> ممکن است،
+    /// 2) تغییر وضعیت فقط از مسیر <see cref="TransitionTo(PaymentState, string?, DateTime)"/> ممکن است،
     ///    تا انتقال غیرمجاز (مثل Pending → Succeeded بی‌تأیید درگاه) ممکن نباشد.
     /// 3) IdempotencyKey برای هر سفارش در سطح دیتابیس یکتاست، نه فقط در کد (Batch 63).
     /// </summary>
@@ -28,7 +28,7 @@ namespace Application.Entities
         public decimal Amount { get; set; }
 
         [Required]
-        public DateTime PaymentDate { get; set; } = DateTime.UtcNow;
+        public DateTime PaymentDate { get; set; }
 
         /// <summary>شناسهٔ تراکنش در سمت درگاه (Authority).</summary>
         [MaxLength(100)]
@@ -49,7 +49,7 @@ namespace Application.Entities
         public PaymentState State { get; set; } = PaymentState.Initiated;
 
         /// <summary>لحظهٔ آخرین تغییر وضعیت؛ برای تشخیص پرداخت‌های رهاشده.</summary>
-        public DateTime LastStateChangedAtUtc { get; set; } = DateTime.UtcNow;
+        public DateTime LastStateChangedAtUtc { get; set; }
 
         /// <summary>درگاهی که این پرداخت را انجام می‌دهد.</summary>
         [Required]
@@ -157,20 +157,23 @@ namespace Application.Entities
         /// پرداختی که پولش هنوز برنگشته هرگز «برگشت‌داده‌شده» نشان داده نمی‌شود.
         /// </summary>
         /// <param name="next">وضعیت مقصد.</param>
+        /// <param name="nowUtc">لحظهٔ تغییر از ساعت تزریق‌شده (TimeProvider).</param>
+        public void TransitionTo(PaymentState next, DateTime nowUtc)
+            => TransitionTo(next, note: null, nowUtc: nowUtc);
+
+        /// <param name="next">وضعیت مقصد.</param>
         /// <param name="note">یادداشت اختیاری (در <see cref="Notes"/> ذخیره می‌شود).</param>
-        /// <param name="nowUtc">لحظهٔ تغییر از ساعت تزریق‌شده (TimeProvider)؛ اگر داده نشود ساعت سیستم.</param>
-        public void TransitionTo(PaymentState next, string? note = null, DateTime? nowUtc = null)
+        /// <param name="nowUtc">لحظهٔ تغییر از ساعت تزریق‌شده (TimeProvider).</param>
+        public void TransitionTo(PaymentState next, string? note, DateTime nowUtc)
         {
             if (!IsAllowed(State, next))
                 throw new BusinessRuleViolationException($"Invalid payment transition: {State} → {next}.", "PAYMENT_INVALID_TRANSITION");
 
             State = next;
-            LastStateChangedAtUtc = nowUtc ?? DateTime.UtcNow;
+            LastStateChangedAtUtc = nowUtc;
 
             if (note is not null)
                 Notes = note;
-
-
         }
 
         /// <summary>
@@ -179,7 +182,7 @@ namespace Application.Entities
         /// </summary>
         public void RequestRefund(DateTime nowUtc, string reason)
         {
-            TransitionTo(PaymentState.RefundPending, nowUtc: nowUtc);
+            TransitionTo(PaymentState.RefundPending, nowUtc);
 
             RefundRequestedAtUtc = nowUtc;
             RefundReason = Truncate(string.IsNullOrWhiteSpace(reason) ? "refund requested" : reason.Trim(), 500);

@@ -432,7 +432,7 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
             TransactionId = $"FAKE-second-{Guid.NewGuid():N}",
             State = PaymentState.Initiated
         };
-        payment.TransitionTo(PaymentState.Pending);
+        payment.TransitionTo(PaymentState.Pending, DateTime.UtcNow);
         DbContext.Payment.Add(payment);
         await DbContext.SaveChangesAsync();
         DbContext.ChangeTracker.Clear();

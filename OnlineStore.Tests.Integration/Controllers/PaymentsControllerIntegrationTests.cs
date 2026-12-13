@@ -58,8 +58,9 @@ public class PaymentsControllerIntegrationTests : ControllerIntegrationTestBase
             State = PaymentState.Initiated,
             TransactionId = "AUTH-" + Guid.NewGuid().ToString("N")[..8]
         };
-        payment.TransitionTo(PaymentState.Pending);
-        payment.TransitionTo(PaymentState.Succeeded);
+        var now = DateTime.UtcNow;
+        payment.TransitionTo(PaymentState.Pending, now);
+        payment.TransitionTo(PaymentState.Succeeded, now);
         db.Payment.Add(payment);
         await db.SaveChangesAsync();
 

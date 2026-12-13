@@ -31,19 +31,22 @@ public sealed class SellerDashboardService : ISellerDashboardService
     private readonly ILogger<SellerDashboardService> _logger;
     private readonly PayoutSettings _payoutSettings;
     private readonly ILedgerService? _ledgerService;
+    private readonly TimeProvider _timeProvider;
 
     public SellerDashboardService(
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
         ILogger<SellerDashboardService> logger,
         IOptions<PayoutSettings>? payoutSettings = null,
-        ILedgerService? ledgerService = null)
+        ILedgerService? ledgerService = null,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _logger = logger;
         _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
         _ledgerService = ledgerService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<SellerSalesSummaryDto> GetSalesSummaryAsync(
@@ -359,7 +362,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, group.Order, cancellationToken);
         OrderFulfilmentGuard.EnsureGroupCanBeShipped(group);
 
-        group.MarkShipped(request.CarrierName, request.TrackingNumber, DateTime.UtcNow);
+        group.MarkShipped(request.CarrierName, request.TrackingNumber, _timeProvider.GetUtcNow().UtcDateTime);
         _unitOfWork.Repository<OrderSellerGroup>().Update(group);
 
         var orderSpec = new Spec<Order>()
@@ -425,7 +428,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         // تحویل فقط پس از ارسال.
         OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         group.MarkDelivered(now);
         _unitOfWork.Repository<OrderSellerGroup>().Update(group);
 

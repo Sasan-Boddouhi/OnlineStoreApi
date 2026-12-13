@@ -181,7 +181,7 @@ public sealed class OrderReversalService : IOrderReversalService
         if (move != OrderMove.LeaveInTransit)
         {
             cancelledOpenPayments = await PaymentLifecycle.CancelOpenPaymentsAsync(
-                _unitOfWork, _auditService, payments, OpenPaymentReason(kind), cancellationToken);
+                _unitOfWork, _auditService, payments, OpenPaymentReason(kind), now, cancellationToken);
         }
 
         var refundRequested = new List<int>();

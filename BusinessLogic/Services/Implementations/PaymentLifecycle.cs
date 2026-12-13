@@ -50,13 +50,14 @@ public static class PaymentLifecycle
         IAuditService auditService,
         IEnumerable<Payment> payments,
         string reason,
+        DateTime nowUtc,
         CancellationToken cancellationToken)
     {
         var cancelled = 0;
 
         foreach (var payment in payments.Where(IsOpen))
         {
-            payment.TransitionTo(PaymentState.Cancelled, reason);
+            payment.TransitionTo(PaymentState.Cancelled, reason, nowUtc);
             unitOfWork.Repository<Payment>().Update(payment);
             await auditService.RecordAsync(
                 CancelledAction,

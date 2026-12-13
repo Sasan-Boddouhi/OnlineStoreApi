@@ -52,7 +52,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
         // چیدمان مستقیم وضعیت (TransitionTo فقط برای مسیر مجاز است).
         var payment = new Payment { InvoiceId = 1, Amount = 100, State = from };
 
-        var act = () => payment.TransitionTo(to);
+        var act = () => payment.TransitionTo(to, DateTime.UtcNow);
 
         act.Should().Throw<InvalidOperationException>()
             .WithMessage($"*{from}*{to}*");
@@ -63,19 +63,20 @@ public class Phase8PaymentTests : BaseIntegrationTest
     {
         var payment = new Payment { InvoiceId = 1, Amount = 100 };
 
+        var now = DateTime.UtcNow;
         payment.TransactionId = "AUTH-1";
-        payment.TransitionTo(PaymentState.Pending);
+        payment.TransitionTo(PaymentState.Pending, now);
         payment.State.Should().Be(PaymentState.Pending);
 
         payment.GatewayReference = "REF-1";
-        payment.TransitionTo(PaymentState.Succeeded);
+        payment.TransitionTo(PaymentState.Succeeded, now);
         payment.State.Should().Be(PaymentState.Succeeded);
 
         // Batch 41 (FIN-01): برگشت وجه همیشه از RefundPending می‌گذرد؛ میان‌بر Succeeded → Refunded حذف شد.
-        payment.TransitionTo(PaymentState.RefundPending);
+        payment.TransitionTo(PaymentState.RefundPending, now);
         payment.State.Should().Be(PaymentState.RefundPending);
 
-        payment.TransitionTo(PaymentState.Refunded);
+        payment.TransitionTo(PaymentState.Refunded, now);
         payment.State.Should().Be(PaymentState.Refunded);
     }
 

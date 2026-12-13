@@ -22,17 +22,20 @@ public sealed class OrderQueryService : IOrderQueryService
     private readonly IMapper _mapper;
     private readonly ILogger<OrderQueryService> _logger;
     private readonly ICurrentUserService _currentUserService;
+    private readonly TimeProvider _timeProvider;
 
     public OrderQueryService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ILogger<OrderQueryService> logger,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
         _currentUserService = currentUserService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<PagedResult<OrderDto>> GetOrdersAsync(
@@ -188,7 +191,7 @@ public sealed class OrderQueryService : IOrderQueryService
             Groups = groups,
             Payment = payment,
             CanCancel = canCancel,
-            CanRequestReturn = returnDeadline.HasValue && DateTime.UtcNow <= returnDeadline.Value,
+            CanRequestReturn = returnDeadline.HasValue && _timeProvider.GetUtcNow().UtcDateTime <= returnDeadline.Value,
             ReturnDeadlineUtc = returnDeadline,
             InvoiceNumber = order.Invoice?.InvoiceNumber,
             IsPaid = order.Invoice != null && order.Invoice.Status == InvoiceStatus.Paid

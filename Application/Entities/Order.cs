@@ -14,7 +14,7 @@ namespace Application.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public int OrderId { get; set; }
 
-        public DateTime OrderDate { get; set; } = DateTime.UtcNow;
+        public DateTime OrderDate { get; set; }
 
         /// <summary>
         /// Batch 62 (PM-01): شمارهٔ خوانای یکتا برای مشتری و پشتیبانی. پس از درج از شناسه ساخته می‌شود

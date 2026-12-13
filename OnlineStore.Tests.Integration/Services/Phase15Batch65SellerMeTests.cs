@@ -67,7 +67,7 @@ public class Phase15Batch65SellerMeTests : BaseIntegrationTest
         var byStatus = await SellerMe.GetOrdersAsync(OrderStatus.Processing, null, null, null);
         byStatus.TotalCount.Should().Be(0);
 
-        var future = await SellerMe.GetOrdersAsync(null, DateTime.UtcNow.AddDays(1), null, null);
+        var future = await SellerMe.GetOrdersAsync(null, Factory.Clock.GetUtcNow().UtcDateTime.AddDays(1), null, null);
         future.TotalCount.Should().Be(0);
     }
 

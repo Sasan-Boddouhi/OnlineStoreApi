@@ -27,7 +27,7 @@ namespace Application.Entities
         /// <summary>Batch 74 (N11): شمارهٔ ترتیبی برگرفته از SQL sequence برای رسیدهای تازه.</summary>
         public long? ReceiptSequenceNumber { get; set; }
 
-        public DateTime InvoiceDate { get; set; } = DateTime.UtcNow;
+        public DateTime InvoiceDate { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal SubTotalAmount { get; set; }
@@ -110,13 +110,13 @@ namespace Application.Entities
             };
         }
 
-        public void MarkAsPaid(DateTime? paidAtUtc = null)
+        public void MarkAsPaid(DateTime paidAtUtc)
         {
             if (Status is InvoiceStatus.Cancelled or InvoiceStatus.Credited)
                 return;
 
             Status = InvoiceStatus.Paid;
-            PaidDate ??= paidAtUtc ?? DateTime.UtcNow;
+            PaidDate ??= paidAtUtc;
         }
 
         public void MarkCancelled(DateTime cancelledAtUtc, string? reason = null)

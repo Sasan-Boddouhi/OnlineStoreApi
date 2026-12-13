@@ -139,7 +139,7 @@ public sealed class LedgerService : ILedgerService
             // سفارش ناشناخته: فقط بدهی به مشتری ثبت می‌شود؛ اثر برداشت قابل معکوس‌کردن در حساب‌های فروشنده نیست.
             await PostAsync(new LedgerEntry(
                 LedgerKinds.RefundRequested,
-                payment.RefundRequestedAtUtc ?? DateTime.UtcNow,
+                payment.RefundRequestedAtUtc ?? _timeProvider.GetUtcNow().UtcDateTime,
                 new List<LedgerEntryLine>
                 {
                     new(LedgerAccounts.Unallocated, payment.Amount, 0m),
@@ -184,7 +184,7 @@ public sealed class LedgerService : ILedgerService
 
         await PostAsync(new LedgerEntry(
             LedgerKinds.RefundRequested,
-            payment.RefundRequestedAtUtc ?? DateTime.UtcNow,
+            payment.RefundRequestedAtUtc ?? _timeProvider.GetUtcNow().UtcDateTime,
             lines,
             OrderId: order.OrderId,
             PaymentId: payment.PaymentId,
@@ -203,7 +203,7 @@ public sealed class LedgerService : ILedgerService
 
         return PostAsync(new LedgerEntry(
             LedgerKinds.RefundConfirmed,
-            payment.RefundedAtUtc ?? DateTime.UtcNow,
+            payment.RefundedAtUtc ?? _timeProvider.GetUtcNow().UtcDateTime,
             lines,
             OrderId: payment.OrderId,
             PaymentId: payment.PaymentId,

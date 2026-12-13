@@ -155,9 +155,11 @@ public sealed class PaymentInitiationService : IPaymentInitiationService
         {
             var invoice = await EnsureInvoiceAsync(order, cancellationToken);
 
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+
             // Batch 5 (F-06): در هر لحظه حداکثر یک پرداخت باز برای سفارش؛ پرداخت باز قدیمی دیگر Verify نمی‌شود.
             await PaymentLifecycle.CancelOpenPaymentsAsync(
-                _unitOfWork, _auditService, openPayments, "superseded by a new payment initiation", cancellationToken);
+                _unitOfWork, _auditService, openPayments, "superseded by a new payment initiation", now, cancellationToken);
 
             payment = new Payment
             {
@@ -166,12 +168,14 @@ public sealed class PaymentInitiationService : IPaymentInitiationService
                 InvoiceId = invoice.InvoiceId,
                 Gateway = ResolveGatewayType(),
                 IdempotencyKey = key,
-                State = PaymentState.Initiated
+                State = PaymentState.Initiated,
+                PaymentDate = now,
+                LastStateChangedAtUtc = now
             };
 
             // پرداخت فقط بعد از دریافت Authority معتبر Pending می‌شود.
             payment.TransactionId = initiation.Authority;
-            payment.TransitionTo(PaymentState.Pending);
+            payment.TransitionTo(PaymentState.Pending, now);
 
             await _unitOfWork.Repository<Payment>().AddAsync(payment, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -230,7 +234,7 @@ public sealed class PaymentInitiationService : IPaymentInitiationService
         if (_settings.OpenPaymentReuseMinutes <= 0)
             return null;
 
-        var cutoff = DateTime.UtcNow.AddMinutes(-_settings.OpenPaymentReuseMinutes);
+        var cutoff = _timeProvider.GetUtcNow().UtcDateTime.AddMinutes(-_settings.OpenPaymentReuseMinutes);
 
         return openPayments
             .Where(p => p.State == PaymentState.Pending

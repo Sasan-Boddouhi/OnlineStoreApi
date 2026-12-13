@@ -466,7 +466,7 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var payment = await db.Payment.AsTracking().SingleAsync(p => p.PaymentId == _paymentId, cancellationToken);
                 payment.GatewayReference = $"REF-{payment.TransactionId}";
-                payment.TransitionTo(PaymentState.Succeeded, "competing webhook");
+                payment.TransitionTo(PaymentState.Succeeded, "competing webhook", DateTime.UtcNow);
                 await db.SaveChangesAsync(cancellationToken);
 
                 throw new DbUpdateConcurrencyException("Simulated: payment already updated by a competing request.");

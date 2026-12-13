@@ -30,6 +30,7 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
     private readonly ILedgerService _ledgerService;
     private readonly CommissionSettings _commissionSettings;
     private readonly PayoutSettings _payoutSettings;
+    private readonly TimeProvider _timeProvider;
 
     public OrderLifecycleService(
         IUnitOfWork unitOfWork,
@@ -40,7 +41,8 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
         IOrderReversalService orderReversalService,
         ILedgerService ledgerService,
         IOptions<CommissionSettings> commissionSettings,
-        IOptions<PayoutSettings>? payoutSettings = null)
+        IOptions<PayoutSettings>? payoutSettings = null,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -51,6 +53,7 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
         _ledgerService = ledgerService;
         _commissionSettings = commissionSettings.Value;
         _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<OrderDto> CreateEmptyOrderAsync(
@@ -82,7 +85,7 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
             ShippingPostalCode = shippingPostalCode,
             CustomerNote = customerNote,
             IdempotencyKey = idempotencyKey,
-            OrderDate = DateTime.UtcNow
+            OrderDate = _timeProvider.GetUtcNow().UtcDateTime
         };
 
         await _unitOfWork.Repository<Order>().AddAsync(order, cancellationToken);
@@ -232,7 +235,7 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
 
         order.MarkDelivered();
 
-        var now = DateTime.UtcNow;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         foreach (var group in openGroups)
             group.MarkDelivered(now);

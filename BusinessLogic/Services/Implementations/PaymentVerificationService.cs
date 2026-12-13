@@ -214,7 +214,7 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
 
         if (PaymentLifecycle.IsOpen(payment))
         {
-            payment.TransitionTo(PaymentState.Cancelled, reason);
+            payment.TransitionTo(PaymentState.Cancelled, reason, _timeProvider.GetUtcNow().UtcDateTime);
             _unitOfWork.Repository<Payment>().Update(payment);
         }
 
@@ -249,6 +249,8 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
         await _unitOfWork.BeginTransactionAsync(ct);
         try
         {
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+
             if (releaseSiblings)
             {
                 await PaymentLifecycle.CancelOpenPaymentsAsync(
@@ -256,11 +258,12 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
                     _auditService,
                     payments.Where(p => p.PaymentId != payment.PaymentId),
                     $"superseded: payment {payment.PaymentId} of the same order is being verified",
+                    now,
                     ct);
             }
 
             // اولین آغاز نگه داشته می‌شود؛ تکرار Verify همان لحظهٔ نخست را دارد.
-            payment.VerifyStartedAtUtc ??= _timeProvider.GetUtcNow().UtcDateTime;
+            payment.VerifyStartedAtUtc ??= now;
             _unitOfWork.Repository<Payment>().Update(payment);
             await AuditAsync(
                 PaymentLifecycle.VerificationStartedAction,
@@ -298,7 +301,7 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
     {
         var ct = CancellationToken.None;
 
-        payment.TransitionTo(PaymentState.Failed, verification.ErrorMessage ?? verification.ErrorCode);
+        payment.TransitionTo(PaymentState.Failed, verification.ErrorMessage ?? verification.ErrorCode, _timeProvider.GetUtcNow().UtcDateTime);
         _unitOfWork.Repository<Payment>().Update(payment);
         await AuditAsync("Payment.Failed", payment.PaymentId, verification.ErrorCode, ct);
 
@@ -410,7 +413,7 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
             payment.GatewayReference = referenceId;
             // Batch 43 (FIN-07): کارمزد و کارت ماسک‌شده از همان پاسخ Verify، در همان ذخیره‌ای که پرداخت Succeeded می‌شود.
             payment.RecordGatewayDetails(verification.Fee, verification.FeeType, verification.CardPanMasked);
-            payment.TransitionTo(PaymentState.Succeeded);
+            payment.TransitionTo(PaymentState.Succeeded, _timeProvider.GetUtcNow().UtcDateTime);
             await AuditAsync("Payment.Succeeded", payment.PaymentId, referenceId, ct);
             _unitOfWork.Repository<Payment>().Update(payment);
 

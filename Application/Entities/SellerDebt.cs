@@ -64,7 +64,7 @@ namespace Application.Entities
         [Required, MaxLength(500)]
         public string Reason { get; set; } = null!;
 
-        public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAtUtc { get; set; }
 
         public bool IsSettled { get; private set; } = false;
 

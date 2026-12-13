@@ -106,7 +106,7 @@ public class BusinessRuleViolationTests
     {
         var payment = new Payment { State = PaymentState.Initiated };
 
-        var act = () => payment.TransitionTo(PaymentState.Succeeded);
+        var act = () => payment.TransitionTo(PaymentState.Succeeded, DateTime.UtcNow);
 
         act.Should().Throw<BusinessRuleViolationException>().Which.Code.Should().Be("PAYMENT_INVALID_TRANSITION");
     }

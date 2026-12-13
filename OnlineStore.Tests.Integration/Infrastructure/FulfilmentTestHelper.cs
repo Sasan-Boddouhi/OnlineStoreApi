@@ -45,8 +45,9 @@ public static class FulfilmentTestHelper
             State = PaymentState.Initiated,
             TransactionId = $"B4-{Guid.NewGuid():N}"
         };
-        payment.TransitionTo(PaymentState.Pending);
-        payment.TransitionTo(PaymentState.Succeeded, "test: paid");
+        var now = DateTime.UtcNow;
+        payment.TransitionTo(PaymentState.Pending, now);
+        payment.TransitionTo(PaymentState.Succeeded, "test: paid", now);
 
         db.Payment.Add(payment);
         await db.SaveChangesAsync();

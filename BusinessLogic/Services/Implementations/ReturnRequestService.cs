@@ -155,7 +155,8 @@ public sealed class ReturnRequestService : IReturnRequestService
                 orderItem.OrderItemId,
                 line.Quantity,
                 Math.Max(0m, refund),
-                Math.Max(0m, clawback)));
+                Math.Max(0m, clawback),
+                now));
         }
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);

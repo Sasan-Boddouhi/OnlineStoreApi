@@ -45,7 +45,7 @@ namespace Application.Entities
 
         private ReturnRequestItem() { }
 
-        public ReturnRequestItem(int orderItemId, decimal quantity, decimal refundAmount, decimal sellerClawbackAmount)
+        public ReturnRequestItem(int orderItemId, decimal quantity, decimal refundAmount, decimal sellerClawbackAmount, DateTime createdAtUtc)
         {
             if (quantity <= 0)
                 throw new ArgumentOutOfRangeException(nameof(quantity), "Return quantity must be positive.");
@@ -57,9 +57,8 @@ namespace Application.Entities
             RefundAmount = refundAmount;
             SellerClawbackAmount = sellerClawbackAmount;
 
-            var now = DateTime.UtcNow;
-            CreatedOn = now;
-            ModifiedOn = now;
+            CreatedOn = createdAtUtc;
+            ModifiedOn = createdAtUtc;
         }
 
         /// <summary>ثبت تصمیم بازگشت به موجودی برای این قلم.</summary>
