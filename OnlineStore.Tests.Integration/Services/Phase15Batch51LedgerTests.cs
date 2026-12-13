@@ -27,6 +27,7 @@ public class Phase15Batch51LedgerTests : ControllerIntegrationTestBase
 
     private IOrderService OrderService => GetService<IOrderService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
     private ISellerPayoutService PayoutService => GetService<ISellerPayoutService>();
@@ -173,7 +174,7 @@ public class Phase15Batch51LedgerTests : ControllerIntegrationTestBase
 
         SetCurrentUser(buyer.UserId, "Customer");
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listingId, Quantity = 1 });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "B51 Buyer",
             ShippingAddress = "Tehran",

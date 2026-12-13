@@ -25,6 +25,7 @@ public class Phase15Batch45PricingTests : ControllerIntegrationTestBase
     private const decimal InitialStock = 10m;
 
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
     private ISellerPayoutService PayoutService => GetService<ISellerPayoutService>();
@@ -289,7 +290,7 @@ public class Phase15Batch45PricingTests : ControllerIntegrationTestBase
         foreach (var (_, listingId) in listings)
             await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingId, Quantity = quantity });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "B45 Buyer",
             ShippingAddress = "Tehran",

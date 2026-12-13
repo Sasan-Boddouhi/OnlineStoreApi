@@ -28,6 +28,7 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
 
     private IOrderService OrderService => GetService<IOrderService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
     private ISellerPayoutService PayoutService => GetService<ISellerPayoutService>();
@@ -369,7 +370,7 @@ public class Phase15Batch44PayoutHoldTests : ControllerIntegrationTestBase
         foreach (var (_, listingId) in listings)
             await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "B44 Buyer",
             ShippingAddress = "Tehran",

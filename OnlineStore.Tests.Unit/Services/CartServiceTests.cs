@@ -1,7 +1,9 @@
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using AutoMapper;
 using BusinessLogic.DTOs.Cart;
+using BusinessLogic.Profiles;
 using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
@@ -33,7 +35,14 @@ public class CartServiceTests : IDisposable
         return context;
     }
 
-    private CartService NewService(AppDbContext? context = null)
+    private static IMapper CreateMapper()
+        => new MapperConfiguration(cfg =>
+        {
+            cfg.AddProfile<CartProfile>();
+            cfg.AddProfile<OrderProfile>();
+        }).CreateMapper();
+
+    private CartService NewCartService(AppDbContext? context = null)
     {
         var inventoryMock = new Mock<IInventoryService>();
         inventoryMock
@@ -44,7 +53,26 @@ public class CartServiceTests : IDisposable
             new UnitOfWork(context ?? NewContext()),
             NullLogger<CartService>.Instance,
             inventoryMock.Object,
+            CreateMapper(),
+            _clock);
+    }
+
+    private CheckoutService NewCheckoutService(AppDbContext? context = null)
+    {
+        var inventoryMock = new Mock<IInventoryService>();
+        inventoryMock
+            .Setup(i => i.GetAvailableAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(100m);
+
+        return new CheckoutService(
+            new UnitOfWork(context ?? NewContext()),
+            NullLogger<CheckoutService>.Instance,
+            inventoryMock.Object,
             Mock.Of<IOrderService>(),
+            CreateMapper(),
+            new PricingService(),
+            Microsoft.Extensions.Options.Options.Create(new Application.Options.PaymentGatewaySettings()),
+            Microsoft.Extensions.Options.Options.Create(new Application.Options.CommissionSettings()),
             _clock);
     }
 
@@ -129,22 +157,23 @@ public class CartServiceTests : IDisposable
         db.Coupon.Add(coupon);
         await db.SaveChangesAsync();
 
-        var service = NewService(db);
-        await service.AddItemAsync(userId, null, new AddCartItemDto { ListingId = listingId, Quantity = 1 });
+        var cartService = NewCartService(db);
+        var checkoutService = NewCheckoutService(db);
+        await cartService.AddItemAsync(userId, null, new AddCartItemDto { ListingId = listingId, Quantity = 1 });
 
-        var beforeStart = () => service.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var beforeStart = () => checkoutService.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         (await beforeStart.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("COUPON_NOT_STARTED");
 
         _clock.Advance(TimeSpan.FromDays(1));
-        var atStart = await service.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var atStart = await checkoutService.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         atStart.DiscountAmount.Should().Be(10_000m);
 
         _clock.Advance(TimeSpan.FromDays(2));
-        var atExactExpiry = await service.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var atExactExpiry = await checkoutService.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         atExactExpiry.DiscountAmount.Should().Be(10_000m);
 
         _clock.Advance(TimeSpan.FromSeconds(1));
-        var afterExpiry = () => service.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var afterExpiry = () => checkoutService.QuoteAsync(userId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         (await afterExpiry.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("COUPON_EXPIRED");
     }
 
@@ -156,10 +185,31 @@ public class CartServiceTests : IDisposable
         _clock.SetUtcNow(expectedAddedAt);
 
         var db = NewContext();
-        var service = NewService(db);
+        var service = NewCartService(db);
         await service.AddItemAsync(userId, null, new AddCartItemDto { ListingId = listingId, Quantity = 2 });
 
         var item = await db.CartItem.AsNoTracking().SingleAsync();
         item.AddedAt.Should().Be(expectedAddedAt.UtcDateTime);
+    }
+
+    [Fact]
+    public void Constructors_WithNullMapper_ThrowArgumentNullException()
+    {
+        var uow = new UnitOfWork(NewContext());
+        var inv = Mock.Of<IInventoryService>();
+
+        var actCart = () => new CartService(uow, NullLogger<CartService>.Instance, inv, null!);
+        var actCheckout = () => new CheckoutService(
+            uow,
+            NullLogger<CheckoutService>.Instance,
+            inv,
+            Mock.Of<IOrderService>(),
+            null!,
+            new PricingService(),
+            Microsoft.Extensions.Options.Options.Create(new Application.Options.PaymentGatewaySettings()),
+            Microsoft.Extensions.Options.Options.Create(new Application.Options.CommissionSettings()));
+
+        actCart.Should().Throw<ArgumentNullException>().WithParameterName("mapper");
+        actCheckout.Should().Throw<ArgumentNullException>().WithParameterName("mapper");
     }
 }

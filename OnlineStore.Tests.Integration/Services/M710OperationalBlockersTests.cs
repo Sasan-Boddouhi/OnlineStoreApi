@@ -26,6 +26,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
 {
     private IOrderService OrderService => GetService<IOrderService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
     private IShippingMethodService ShippingMethodService => GetService<IShippingMethodService>();
@@ -168,7 +169,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Customer Real Name",
             ShippingAddress = "Tehran, Street 5",
@@ -211,7 +212,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 2m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Recipient For Seller",
             ShippingAddress = "Tehran, Valiasr St, No 12",
@@ -238,7 +239,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer IDOR",
             ShippingAddress = "Address",
@@ -269,7 +270,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Shipping",
             ShippingAddress = "Address",

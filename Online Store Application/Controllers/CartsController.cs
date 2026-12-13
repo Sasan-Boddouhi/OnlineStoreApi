@@ -33,11 +33,13 @@ public class CartsController : ControllerBase
     public const string IdempotencyHeader = "Idempotency-Key";
 
     private readonly ICartService _cartService;
+    private readonly ICheckoutService _checkoutService;
     private readonly ICurrentUserService _currentUser;
 
-    public CartsController(ICartService cartService, ICurrentUserService currentUser)
+    public CartsController(ICartService cartService, ICheckoutService checkoutService, ICurrentUserService currentUser)
     {
         _cartService = cartService;
+        _checkoutService = checkoutService;
         _currentUser = currentUser;
     }
 
@@ -144,7 +146,7 @@ public class CartsController : ControllerBase
     public async Task<ActionResult<CartQuoteDto>> Quote(
         [FromBody] CartQuoteRequest dto,
         CancellationToken cancellationToken)
-        => Ok(await _cartService.QuoteAsync(UserId, SessionId, dto, cancellationToken));
+        => Ok(await _checkoutService.QuoteAsync(UserId, SessionId, dto, cancellationToken));
 
     /// <summary>
     /// تبدیل سبد به سفارش.
@@ -169,6 +171,6 @@ public class CartsController : ControllerBase
         if (!string.IsNullOrWhiteSpace(headerKey))
             dto.IdempotencyKey = headerKey;
 
-        return Ok(await _cartService.CheckoutAsync(UserId, SessionId, dto, cancellationToken));
+        return Ok(await _checkoutService.CheckoutAsync(UserId, SessionId, dto, cancellationToken));
     }
 }

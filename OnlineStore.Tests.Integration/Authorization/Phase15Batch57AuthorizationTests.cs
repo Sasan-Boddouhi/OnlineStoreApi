@@ -213,8 +213,9 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
         fake.CurrentUserRole = "Customer";
 
         var cart = GetService<ICartService>();
+        var checkout = GetService<ICheckoutService>();
         await cart.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        var order = await cart.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await checkout.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "B57 Buyer",
             ShippingAddress = "Tehran",

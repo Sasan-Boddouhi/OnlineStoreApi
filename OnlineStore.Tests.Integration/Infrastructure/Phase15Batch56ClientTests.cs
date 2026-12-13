@@ -342,8 +342,9 @@ public class Phase15Batch56ClientTests : IClassFixture<BffTestFactory>, IAsyncLi
         fakeUser.CurrentUserId = buyerUserId;
         fakeUser.CurrentUserRole = "Customer";
 
+        var checkout = scope.ServiceProvider.GetRequiredService<ICheckoutService>();
         await cart.AddItemAsync(buyerUserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        var order = await cart.CheckoutAsync(buyerUserId, null, new CheckoutDto
+        var order = await checkout.CheckoutAsync(buyerUserId, null, new CheckoutDto
         {
             ShippingFullName = "B56 Buyer",
             ShippingAddress = "Tehran",

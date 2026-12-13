@@ -21,6 +21,7 @@ public class ServiceRegistrationTests : BaseIntegrationTest
     [InlineData(typeof(IProductImageService))]
     [InlineData(typeof(IReviewService))]
     [InlineData(typeof(ICartService))]
+    [InlineData(typeof(ICheckoutService))]
     [InlineData(typeof(IOrderService))]
     [InlineData(typeof(IInventoryService))]
     public void Service_IsResolvableFromContainer(Type serviceType)

@@ -27,6 +27,7 @@ namespace OnlineStore.Tests.Integration.Services;
 public class M712CriticalFixesTests : BaseIntegrationTest
 {
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IOrderService OrderService => GetService<IOrderService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ICouponService CouponService => GetService<ICouponService>();
@@ -183,7 +184,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingA.ListingId, Quantity = 1 });
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingB.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Multi",
             ShippingAddress = "Street 1",
@@ -243,7 +244,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyerA.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
         // First checkout succeeds
-        var order1 = await CartService.CheckoutAsync(buyerA.UserId, null, new CheckoutDto
+        var order1 = await CheckoutService.CheckoutAsync(buyerA.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer A",
             ShippingAddress = "Address A",
@@ -268,7 +269,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         SetCurrentUser(buyerB.UserId, "Customer");
         await CartService.AddItemAsync(buyerB.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var act = () => CartService.CheckoutAsync(buyerB.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyerB.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer B",
             ShippingAddress = "Address B",
@@ -332,7 +333,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Clawback",
             ShippingAddress = "Tehran",
@@ -487,7 +488,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
         var key = $"IDEMP-{Guid.NewGuid():N}";
-        var order1 = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order1 = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Idempotent Buyer",
             ShippingAddress = "Street 1",
@@ -496,7 +497,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         });
 
         // Submit duplicate checkout with the same IdempotencyKey
-        var order2 = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order2 = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Idempotent Buyer",
             ShippingAddress = "Street 1",
@@ -539,7 +540,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Restore Buyer",
             ShippingAddress = "Street 1",
@@ -560,7 +561,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
 
         // Customer can reuse the coupon!
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        var order2 = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order2 = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Restore Buyer",
             ShippingAddress = "Street 1",

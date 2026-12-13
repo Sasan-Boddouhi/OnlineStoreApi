@@ -1,10 +1,9 @@
 ﻿using BusinessLogic.DTOs.Cart;
-using BusinessLogic.DTOs.Order;
 
 namespace BusinessLogic.Services.Interfaces
 {
     /// <summary>
-    /// Phase 4 — سبد خرید و نهایی‌سازی سفارش.
+    /// Phase 4 — سبد خرید.
     ///
     /// ⚠️ مالک سبد همیشه از هویت درخواست (کاربر یا نشست ناشناس) تعیین می‌شود،
     /// نه از پارامتر cartId. اگر cartId از بیرون می‌آمد، هر کاربر می‌توانست
@@ -29,14 +28,5 @@ namespace BusinessLogic.Services.Interfaces
 
         /// <summary>ادغام سبد مهمان در سبد کاربر هنگام ورود.</summary>
         Task<CartDto> MergeAnonymousCartAsync(string sessionId, int userId, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// Batch 63: پیش‌فاکتور سبد — همان مبالغ checkout (تخفیف، ارسال، قابل پرداخت) بدون ساخت سفارش،
-        /// رزرو موجودی یا مصرف کوپن. برای مهمان هم کار می‌کند.
-        /// </summary>
-        Task<CartQuoteDto> QuoteAsync(int? userId, string? sessionId, CartQuoteRequest dto, CancellationToken cancellationToken = default);
-
-        /// <summary>تبدیل سبد به سفارش: رزرو موجودی، ساخت گروه‌های فروشنده، پاک‌سازی سبد.</summary>
-        Task<OrderDto> CheckoutAsync(int? userId, string? sessionId, CheckoutDto dto, CancellationToken cancellationToken = default);
     }
 }

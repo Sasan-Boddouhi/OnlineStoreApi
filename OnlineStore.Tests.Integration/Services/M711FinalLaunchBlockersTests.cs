@@ -24,6 +24,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
 {
     private IAuthService AuthService => GetService<IAuthService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IOrderService OrderService => GetService<IOrderService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
@@ -189,7 +190,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             Quantity = 1
         });
 
-        var order = await CartService.CheckoutAsync(user.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(user.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Legacy User",
             ShippingAddress = "Tehran Main Street",
@@ -354,7 +355,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingA.ListingId, Quantity = 1 });
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingB.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Multi",
             ShippingAddress = "Street 1",
@@ -469,7 +470,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             Quantity = 1
         });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Coupon Buyer",
             ShippingAddress = "Tehran Azadi",

@@ -1,6 +1,8 @@
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Options;
+using AutoMapper;
 using BusinessLogic.DTOs.Cart;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.Services.Implementations;
@@ -9,6 +11,7 @@ using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
 
@@ -20,6 +23,7 @@ namespace OnlineStore.Tests.Integration.Services;
 public class CartServiceIntegrationTests : BaseIntegrationTest
 {
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IOrderService OrderService => GetService<IOrderService>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
@@ -315,7 +319,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             buyer.UserId, null, new AddCartItemDto { ListingId = listingB.ListingId, Quantity = 1 });
         cart.TotalAmount.Should().Be(400m);
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Cart Buyer",
             ShippingAddress = "Tehran",
@@ -345,7 +349,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId);
         await CartService.GetCartAsync(buyer.UserId, null);
 
-        var act = () => CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "X",
             ShippingAddress = "Y",
@@ -366,7 +370,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
         await CartService.AddItemAsync(null, sessionId, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var act = () => CartService.CheckoutAsync(null, sessionId, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(null, sessionId, new CheckoutDto
         {
             ShippingFullName = "X",
             ShippingAddress = "Y",
@@ -394,7 +398,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
         var ordersBefore = await DbContext.Order.CountAsync();
 
-        var act = () => CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "X",
             ShippingAddress = "Y",
@@ -472,13 +476,18 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         // سرویس سفارش واقعاً یک ردیف Order در دیتابیس می‌نویسد و بعد شکست می‌خورد.
         var failingService = new OrderWritingThenFailingService(DbContext);
 
-        var cartService = new CartService(
+        var checkoutService = new CheckoutService(
             GetService<IUnitOfWork>(),
-            NullLogger<CartService>.Instance,
+            NullLogger<CheckoutService>.Instance,
             GetService<IInventoryService>(),
-            failingService);
+            failingService,
+            GetService<IMapper>(),
+            GetService<IPricingService>(),
+            GetService<IOptions<PaymentGatewaySettings>>(),
+            GetService<IOptions<CommissionSettings>>(),
+            Factory.Clock);
 
-        var act = () => cartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => checkoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Rollback Buyer",
             ShippingAddress = "Tehran",

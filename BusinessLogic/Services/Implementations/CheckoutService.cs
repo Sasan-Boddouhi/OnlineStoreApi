@@ -1,0 +1,490 @@
+using Application.Common.Helpers;
+using Application.Common.Specifications;
+using Application.Entities;
+using Application.Exceptions;
+using Application.Interfaces;
+using Application.Options;
+using AutoMapper;
+using BusinessLogic.DTOs.Cart;
+using BusinessLogic.DTOs.Order;
+using BusinessLogic.DTOs.OrderItem;
+using BusinessLogic.DTOs.Pricing;
+using BusinessLogic.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace BusinessLogic.Services.Implementations;
+
+/// <summary>
+/// Batch 84 — پیش‌فاکتور سبد و تبدیل آن به سفارش (جداشده از <see cref="CartService"/>).
+/// </summary>
+public sealed class CheckoutService : ICheckoutService
+{
+    private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<CheckoutService> _logger;
+    private readonly IInventoryService _inventoryService;
+    private readonly IOrderService _orderService;
+    private readonly IMapper _mapper;
+    private readonly IPricingService _pricingService;
+    private readonly PaymentGatewaySettings _gatewaySettings;
+    private readonly CommissionSettings _commissionSettings;
+    private readonly TimeProvider _timeProvider;
+
+    private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
+
+    public CheckoutService(
+        IUnitOfWork unitOfWork,
+        ILogger<CheckoutService> logger,
+        IInventoryService inventoryService,
+        IOrderService orderService,
+        IMapper mapper,
+        IPricingService pricingService,
+        IOptions<PaymentGatewaySettings> gatewaySettings,
+        IOptions<CommissionSettings> commissionSettings,
+        TimeProvider? timeProvider = null)
+    {
+        _unitOfWork = unitOfWork;
+        _logger = logger;
+        _inventoryService = inventoryService;
+        _orderService = orderService;
+        _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
+        _pricingService = pricingService;
+        _gatewaySettings = gatewaySettings.Value;
+        _commissionSettings = commissionSettings.Value;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+    }
+
+    public async Task<CartQuoteDto> QuoteAsync(
+        int? userId,
+        string? sessionId,
+        CartQuoteRequest dto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        var cart = await CartSupport.FindCartAsync(_unitOfWork, userId, sessionId, tracking: false, cancellationToken);
+
+        if (cart is null || cart.Items.Count == 0)
+            throw new BusinessException("سبد خرید خالی است.", "CART_EMPTY");
+
+        var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
+
+        var customerId = userId.HasValue
+            ? (await _unitOfWork.Repository<Customer>()
+                .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId.Value), cancellationToken))?.CustomerId
+            : null;
+
+        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
+        var coupon = await ResolveCouponAsync(dto.CouponCode, customerId, cart, listings, cancellationToken);
+
+        var groups = cart.Items
+            .GroupBy(i => listings[i.ListingId].SellerId)
+            .Select(g =>
+            {
+                var subTotal = g.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].Price));
+                var rate = listings[g.First().ListingId].Seller?.CommissionRate ?? _commissionSettings.DefaultRate;
+                return new PricingGroupInput(g.Key, subTotal, rate);
+            })
+            .ToList();
+
+        var pricing = _pricingService.Calculate(new PricingRequest(
+            groups,
+            shippingFeePerParcel,
+            coupon?.Pricing,
+            _gatewaySettings.MinimumAmountRial));
+
+        var cartDto = await CartSupport.MapCartAsync(_unitOfWork, _mapper, cart, cancellationToken, listings);
+
+        return new CartQuoteDto
+        {
+            CartId = cart.CartId,
+            Items = cartDto.Items,
+            TotalItems = cartDto.TotalItems,
+            ItemsTotal = pricing.ItemsTotal,
+            DiscountAmount = pricing.DiscountAmount,
+            DiscountCappedByMinimumPayable = pricing.DiscountCappedByMinimumPayable,
+            ShippingTotal = pricing.ShippingTotal,
+            PayableTotal = pricing.PayableTotal,
+            ShippingMethodId = dto.ShippingMethodId,
+            CouponCode = coupon?.Entity.Code,
+            CouponApplied = coupon is not null,
+            Groups = pricing.Groups.Select(g => new CartQuoteGroupDto
+            {
+                SellerId = g.SellerId,
+                SellerStoreName = listings.Values.FirstOrDefault(l => l.SellerId == g.SellerId)?.Seller?.StoreName ?? string.Empty,
+                SubTotal = g.SubTotal,
+                DiscountAmount = g.DiscountAmount,
+                ShippingAmount = g.ShippingAmount
+            }).ToList()
+        };
+    }
+
+    public async Task<OrderDto> CheckoutAsync(
+        int? userId,
+        string? sessionId,
+        CheckoutDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        if (!userId.HasValue)
+            throw new UnauthorizedException(
+                "برای نهایی‌کردن سفارش باید وارد حساب کاربری شوید.",
+                "CHECKOUT_REQUIRES_LOGIN");
+
+        var idempotencyKey = NormalizeIdempotencyKey(dto.IdempotencyKey);
+        var (shippingFullName, shippingAddress, shippingProvince, shippingCity, shippingPostalCode) =
+            await ResolveShippingInfoAsync(userId.Value, dto, cancellationToken);
+        var shippingPhone = IranianPhoneNumber.NormalizeOrThrow(dto.ShippingPhoneNumber);
+
+        var customer = await GetOrProvisionCustomerAsync(userId.Value, cancellationToken);
+
+        // بررسی idempotency پیش از کنترل خالی‌بودن سبد (M7.13)
+        if (idempotencyKey is not null)
+        {
+            var existingOrder = await FindExistingIdempotentOrderAsync(customer.CustomerId, idempotencyKey, cancellationToken);
+            if (existingOrder is not null)
+            {
+                _logger.LogInformation(
+                    "Idempotent checkout replay for key {Key}, order {OrderId}",
+                    idempotencyKey,
+                    existingOrder.OrderId);
+                return _mapper.Map<OrderDto>(existingOrder);
+            }
+        }
+
+        var cart = await CartSupport.FindCartAsync(_unitOfWork, userId, null, tracking: true, cancellationToken);
+        if (cart is null || cart.Items.Count == 0)
+            throw new BusinessException("سبد خرید خالی است.", "CART_EMPTY");
+
+        var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
+        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
+        var coupon = await ResolveCouponAsync(dto.CouponCode, customer.CustomerId, cart, listings, cancellationToken);
+        var couponEntity = coupon?.Entity;
+        var pricingCoupon = coupon?.Pricing;
+        int? couponId = couponEntity?.CouponId;
+
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        OrderDto result;
+        int orderId;
+
+        try
+        {
+            var created = await _orderService.CreateEmptyOrderAsync(
+                customer.CustomerId,
+                shippingFullName,
+                shippingAddress,
+                shippingPhone,
+                idempotencyKey,
+                shippingProvince,
+                shippingCity,
+                shippingPostalCode,
+                dto.CustomerNote,
+                cancellationToken);
+
+            orderId = created.OrderId;
+            result = created;
+
+            var itemsDto = cart.Items
+                .OrderBy(i => i.CartItemId)
+                .Select(item => new AddOrderItemDto { ListingId = item.ListingId, Quantity = item.Quantity });
+
+            result = await _orderService.AddItemsToOrderAsync(orderId, itemsDto, cancellationToken);
+
+            var orderEntity = await _unitOfWork.Repository<Order>()
+                .FirstOrDefaultAsync(
+                    new Spec<Order>()
+                        .Where(o => o.OrderId == orderId)
+                        .Include(o => o.SellerGroups)
+                        .Include(o => o.OrderItems)
+                        .AsTracking(),
+                    cancellationToken);
+
+            if (orderEntity is not null)
+            {
+                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, shippingFeePerParcel, pricingCoupon, couponId);
+                _unitOfWork.Repository<Order>().Update(orderEntity);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                result = _mapper.Map<OrderDto>(orderEntity);
+            }
+
+            if (couponEntity is not null)
+            {
+                couponEntity.UsedCount++;
+                _unitOfWork.Repository<Coupon>().Update(couponEntity);
+            }
+
+            foreach (var item in cart.Items.ToList())
+            {
+                _unitOfWork.Repository<CartItem>().Delete(item);
+                cart.Items.Remove(item);
+            }
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (idempotencyKey is not null)
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            var existingOrder = await FindExistingIdempotentOrderAsync(customer.CustomerId, idempotencyKey, cancellationToken);
+            if (existingOrder is not null)
+                return _mapper.Map<OrderDto>(existingOrder);
+
+            throw;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw new ConflictException(
+                "سقف استفاده از کد تخفیف یا موجودی کالا به‌طور هم‌زمان توسط کاربر دیگری تغییر کرد.",
+                "CONCURRENCY_CONFLICT");
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw;
+        }
+
+        _logger.LogInformation("Cart {CartId} checked out into order {OrderId}", cart.CartId, orderId);
+        return result;
+    }
+
+    private async Task<Order?> FindExistingIdempotentOrderAsync(
+        int customerId,
+        string idempotencyKey,
+        CancellationToken cancellationToken)
+        => await _unitOfWork.Repository<Order>()
+            .FirstOrDefaultAsync(
+                new Spec<Order>().Where(o => o.CustomerId == customerId && o.IdempotencyKey == idempotencyKey),
+                cancellationToken);
+
+    private async Task<Customer> GetOrProvisionCustomerAsync(int userId, CancellationToken cancellationToken)
+    {
+        var customer = await _unitOfWork.Repository<Customer>()
+            .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId), cancellationToken);
+
+        if (customer is not null)
+            return customer;
+
+        customer = new Customer { UserId = userId };
+        await _unitOfWork.Repository<Customer>().AddAsync(customer, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return customer;
+    }
+
+    private void ApplyOrderPricing(
+        Order orderEntity,
+        int? shippingMethodId,
+        decimal shippingFeePerParcel,
+        PricingCoupon? pricingCoupon,
+        int? couponId)
+    {
+        var groupsBySeller = orderEntity.SellerGroups.ToDictionary(g => g.SellerId);
+        var pricing = _pricingService.Calculate(new PricingRequest(
+            groupsBySeller.Values.Select(g => new PricingGroupInput(g.SellerId, g.SubTotal, g.CommissionRate)).ToList(),
+            shippingFeePerParcel,
+            pricingCoupon,
+            _gatewaySettings.MinimumAmountRial));
+
+        if (pricing.DiscountCappedByMinimumPayable)
+        {
+            _logger.LogInformation(
+                "Coupon {CouponId} discount on order {OrderId} capped to {Discount} IRR to keep the payable at the gateway minimum",
+                couponId,
+                orderEntity.OrderId,
+                pricing.DiscountAmount);
+        }
+
+        orderEntity.ApplyDiscountsAndShipping(pricing.DiscountAmount, pricing.ShippingTotal, couponId, shippingMethodId);
+        if (orderEntity.TotalAmount != pricing.PayableTotal)
+            throw new InvalidOperationException(
+                $"Order {orderEntity.OrderId} total {orderEntity.TotalAmount} differs from the priced total {pricing.PayableTotal}.");
+
+        foreach (var priced in pricing.Groups)
+        {
+            var group = groupsBySeller[priced.SellerId];
+            group.ApplyPricing(priced.DiscountAmount, priced.PlatformDiscountShare, priced.ShippingAmount);
+            if (group.CommissionAmount != priced.CommissionAmount || group.SellerPayable != priced.SellerPayable)
+                throw new InvalidOperationException(
+                    $"Seller group {priced.SellerId} of order {orderEntity.OrderId} does not match the priced settlement.");
+            _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+        }
+    }
+
+    private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode)>
+        ResolveShippingInfoAsync(int userId, CheckoutDto dto, CancellationToken cancellationToken)
+    {
+        if (dto.AddressId.HasValue)
+        {
+            if (string.IsNullOrWhiteSpace(dto.ShippingPhoneNumber))
+                throw new BusinessException("اطلاعات ارسال سفارش کامل نیست.", "CHECKOUT_SHIPPING_REQUIRED");
+
+            return await ResolveAddressSnapshotAsync(userId, dto.AddressId.Value, cancellationToken);
+        }
+
+        if (string.IsNullOrWhiteSpace(dto.ShippingFullName)
+            || string.IsNullOrWhiteSpace(dto.ShippingAddress)
+            || string.IsNullOrWhiteSpace(dto.ShippingPhoneNumber))
+            throw new BusinessException("اطلاعات ارسال سفارش کامل نیست.", "CHECKOUT_SHIPPING_REQUIRED");
+
+        return (dto.ShippingFullName, dto.ShippingAddress, dto.ShippingProvince, dto.ShippingCity, dto.ShippingPostalCode);
+    }
+
+    private async Task<Dictionary<int, SellerProduct>> LoadAndValidateItemsAsync(
+        Cart cart,
+        CancellationToken cancellationToken)
+    {
+        var listings = await CartSupport.LoadListingsAsync(_unitOfWork, cart.Items.Select(i => i.ListingId), cancellationToken);
+
+        foreach (var item in cart.Items.OrderBy(i => i.CartItemId))
+        {
+            if (!listings.TryGetValue(item.ListingId, out var listing))
+                throw new NotFoundException(
+                    $"پیشنهاد فروش {item.ListingId} دیگر موجود نیست.",
+                    "LISTING_NOT_FOUND");
+
+            await CartSupport.EnsureListingPurchasableAsync(
+                _unitOfWork,
+                listing,
+                $"«{listing.Variant?.Name ?? listing.VariantId.ToString()}» دیگر قابل خرید نیست.",
+                cancellationToken);
+
+            await ListingQuantityRule.EnsureValidAsync(_unitOfWork, item.ListingId, item.Quantity, cancellationToken);
+            await CartSupport.EnsureStockAsync(_unitOfWork, _inventoryService, item.ListingId, item.Quantity, cancellationToken);
+        }
+
+        return listings;
+    }
+
+    private async Task<decimal> ResolveShippingFeePerParcelAsync(
+        int? shippingMethodId,
+        CancellationToken cancellationToken)
+    {
+        if (shippingMethodId.HasValue)
+        {
+            var shippingMethod = await _unitOfWork.Repository<ShippingMethod>()
+                .GetByIdAsync(shippingMethodId.Value, cancellationToken);
+            if (shippingMethod is null || !shippingMethod.IsActive)
+                throw new UnprocessableEntityException("روش ارسال نامعتبر یا غیرفعال است.", "INVALID_SHIPPING_METHOD");
+
+            return shippingMethod.BaseCost;
+        }
+
+        if (await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.IsActive, cancellationToken))
+            throw new UnprocessableEntityException("انتخاب روش ارسال برای ثبت سفارش الزامی است.", "SHIPPING_METHOD_REQUIRED");
+
+        return 0;
+    }
+
+    private sealed record ResolvedCoupon(Coupon Entity, PricingCoupon Pricing);
+
+    private async Task<ResolvedCoupon?> ResolveCouponAsync(
+        string? couponCode,
+        int? customerId,
+        Cart cart,
+        IReadOnlyDictionary<int, SellerProduct> listings,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(couponCode))
+            return null;
+
+        var normalizedCode = couponCode.Trim().ToUpperInvariant();
+        var couponEntity = await _unitOfWork.Repository<Coupon>()
+            .FirstOrDefaultAsync(
+                new Spec<Coupon>().Where(c => c.Code == normalizedCode && c.IsActive).AsTracking(),
+                cancellationToken);
+
+        if (couponEntity is null)
+            throw new UnprocessableEntityException("کد تخفیف معتبر نیست.", "INVALID_COUPON");
+
+        var now = UtcNow;
+
+        if (couponEntity.StartsAtUtc.HasValue && couponEntity.StartsAtUtc.Value > now)
+            throw new UnprocessableEntityException("این کد تخفیف هنوز فعال نشده است.", "COUPON_NOT_STARTED");
+
+        if (couponEntity.ExpiresAtUtc.HasValue && couponEntity.ExpiresAtUtc.Value < now)
+            throw new UnprocessableEntityException("کد تخفیف منقضی شده است.", "COUPON_EXPIRED");
+
+        if (couponEntity.UsageLimit.HasValue && couponEntity.UsedCount >= couponEntity.UsageLimit.Value)
+            throw new UnprocessableEntityException("ظرفیت استفاده از این کد تخفیف به پایان رسیده است.", "COUPON_LIMIT_REACHED");
+
+        if (customerId.HasValue && couponEntity.UsageLimitPerUser.HasValue)
+        {
+            var userUsageCount = await _unitOfWork.Repository<Order>()
+                .CountAsync(
+                    new Spec<Order>().Where(o => o.CustomerId == customerId.Value && o.CouponId == couponEntity.CouponId && o.Status != OrderStatus.Cancelled),
+                    cancellationToken);
+
+            if (userUsageCount >= couponEntity.UsageLimitPerUser.Value)
+                throw new UnprocessableEntityException("شما به سقف مجاز استفاده از این کد تخفیف رسیده‌اید.", "COUPON_LIMIT_REACHED");
+        }
+
+        var itemsTotal = cart.Items.Sum(i =>
+        {
+            listings.TryGetValue(i.ListingId, out var l);
+            return RialMoney.LineTotal(i.Quantity, l?.Price ?? i.UnitPrice);
+        });
+
+        if (couponEntity.MinOrderAmount.HasValue && itemsTotal < couponEntity.MinOrderAmount.Value)
+            throw new UnprocessableEntityException(
+                $"حداقل مبلغ سفارش برای اعمال این کد تخفیف {couponEntity.MinOrderAmount.Value:N0} است.",
+                "COUPON_MIN_AMOUNT_NOT_MET");
+
+        return new ResolvedCoupon(
+            couponEntity,
+            new PricingCoupon(
+                couponEntity.DiscountPercentage,
+                couponEntity.MaxDiscountAmount,
+                couponEntity.FundedBy,
+                couponEntity.DiscountType,
+                couponEntity.FixedAmount));
+    }
+
+    private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode)>
+        ResolveAddressSnapshotAsync(int userId, int addressId, CancellationToken cancellationToken)
+    {
+        var address = await _unitOfWork.Repository<Address>()
+            .FirstOrDefaultAsync(new Spec<Address>().Where(a => a.AddressId == addressId), cancellationToken);
+
+        if (address is null)
+            throw new NotFoundException("آدرس یافت نشد.", "ADDRESS_NOT_FOUND");
+
+        if (address.UserId != userId)
+            throw new ForbiddenException("این آدرس متعلق به کاربر دیگری است.", "ADDRESS_FORBIDDEN");
+
+        var city = await _unitOfWork.Repository<City>().GetByIdAsync(address.CityId, cancellationToken);
+        var province = city is null
+            ? null
+            : await _unitOfWork.Repository<Province>().GetByIdAsync(city.ProvinceId, cancellationToken);
+
+        var fullName = $"{address.RecipientFirstName} {address.RecipientLastName}".Trim();
+        return (fullName, BuildAddressText(address), province?.ProvinceName, city?.CityName, address.PostalCode);
+    }
+
+    private static string BuildAddressText(Address address)
+    {
+        var parts = new List<string> { address.StreetAddress.Trim() };
+
+        if (!string.IsNullOrWhiteSpace(address.Plaque))
+            parts.Add($"پلاک {address.Plaque.Trim()}");
+        if (!string.IsNullOrWhiteSpace(address.Unit))
+            parts.Add($"واحد {address.Unit.Trim()}");
+        if (!string.IsNullOrWhiteSpace(address.ExtraDescription))
+            parts.Add(address.ExtraDescription.Trim());
+
+        var text = string.Join("، ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
+        return text.Length <= 500 ? text : text[..500];
+    }
+
+    private static string? NormalizeIdempotencyKey(string? key)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+            return null;
+
+        var trimmed = key.Trim();
+        if (trimmed.Length > 100)
+            throw new UnprocessableEntityException("کلید یکتایی نباید بیش از ۱۰۰ کاراکتر باشد.", "VALIDATION_ERROR");
+
+        return trimmed;
+    }
+}

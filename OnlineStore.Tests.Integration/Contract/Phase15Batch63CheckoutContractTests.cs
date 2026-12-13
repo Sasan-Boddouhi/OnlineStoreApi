@@ -26,6 +26,7 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
 
     private AppDbContext Db => GetService<AppDbContext>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IInventoryService InventoryService => GetService<IInventoryService>();
 
     [Fact]
@@ -42,7 +43,7 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
         var ordersBefore = await Db.Order.CountAsync();
         var availableBefore = await InventoryService.GetAvailableAsync(listingId);
 
-        var quote = await CartService.QuoteAsync(
+        var quote = await CheckoutService.QuoteAsync(
             buyer.UserId, null, new CartQuoteRequest { ShippingMethodId = shippingMethodId });
 
         quote.ItemsTotal.Should().Be(240_000m);
@@ -61,7 +62,7 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
         (await InventoryService.GetAvailableAsync(listingId)).Should().Be(availableBefore);
 
         // The real checkout charges exactly the quoted total.
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "B63 Buyer",
             ShippingAddress = "Tehran",
@@ -91,7 +92,7 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
         Db.Coupon.Add(coupon);
         await Db.SaveChangesAsync();
 
-        var quote = await CartService.QuoteAsync(
+        var quote = await CheckoutService.QuoteAsync(
             buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
 
         quote.CouponApplied.Should().BeTrue();
@@ -116,7 +117,7 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
 
         var (provinceName, cityName, addressId) = await CreateAddressAsync(buyer.UserId);
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             AddressId = addressId,
             ShippingPhoneNumber = "09120000000",
@@ -149,7 +150,7 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
 
         var (_, _, otherAddressId) = await CreateAddressAsync(other.UserId);
 
-        var act = () => CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             AddressId = otherAddressId,
             ShippingPhoneNumber = "09120000000"

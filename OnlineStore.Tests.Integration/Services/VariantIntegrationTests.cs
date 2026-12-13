@@ -25,6 +25,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
     private IProductService ProductService => GetService<IProductService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IInventoryService InventoryService => GetService<IInventoryService>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
@@ -214,7 +215,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         await CartService.AddItemAsync(
             buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 2 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Variant Buyer",
             ShippingAddress = "Tehran",
@@ -403,7 +404,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyerUser.UserId);
         await CartService.AddItemAsync(
             buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer",
             ShippingAddress = "Tehran",
@@ -752,7 +753,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyerUser.UserId);
         await CartService.AddItemAsync(
             buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer",
             ShippingAddress = "Tehran",

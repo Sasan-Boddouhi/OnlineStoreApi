@@ -26,6 +26,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
     private IProductService ProductService => GetService<IProductService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IInventoryService InventoryService => GetService<IInventoryService>();
     private IAddressService AddressService => GetService<IAddressService>();
     private IProductCategoryService CategoryService => GetService<IProductCategoryService>();
@@ -174,7 +175,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
 
         // Add to cart and checkout 4 items -> available becomes 6
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 4m });
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer One",
             ShippingAddress = "Tehran, Valiasr St",
@@ -277,7 +278,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         cartItem.VariantName.Should().Be("256GB Black");
 
         // Order checkout snapshots
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Snapshots",
             ShippingAddress = "Tehran, Street 1",

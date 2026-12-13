@@ -21,6 +21,7 @@ namespace OnlineStore.Tests.Integration.Services;
 public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTestBase
 {
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IReviewService ReviewService => GetService<IReviewService>();
     private IReviewRatingCacheService RatingCache => GetService<IReviewRatingCacheService>();
     private AppDbContext DbContext => GetService<AppDbContext>();
@@ -38,7 +39,7 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
             startsAtUtc: ClockNow.AddDays(1));
         var (buyer, _) = await SeedBuyerWithItemAsync(price: 100_000m);
 
-        var act = () => CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var act = () => CheckoutService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
 
         var ex = await act.Should().ThrowAsync<UnprocessableEntityException>();
         ex.Which.Code.Should().Be("COUPON_NOT_STARTED");
@@ -51,7 +52,7 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
             startsAtUtc: ClockNow.AddDays(-1));
         var (buyer, _) = await SeedBuyerWithItemAsync(price: 100_000m);
 
-        var quote = await CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var quote = await CheckoutService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
 
         quote.DiscountAmount.Should().Be(10_000m);
         quote.PayableTotal.Should().Be(90_000m);
@@ -70,15 +71,15 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
             expiresAtUtc: t0.UtcDateTime.AddDays(3));
         var (buyer, _) = await SeedBuyerWithItemAsync(price: 100_000m);
 
-        var beforeStart = () => CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var beforeStart = () => CheckoutService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         (await beforeStart.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("COUPON_NOT_STARTED");
 
         Factory.Clock.Advance(TimeSpan.FromDays(2));
-        var during = await CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var during = await CheckoutService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         during.DiscountAmount.Should().Be(10_000m);
 
         Factory.Clock.Advance(TimeSpan.FromDays(2));
-        var afterExpiry = () => CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var afterExpiry = () => CheckoutService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
         (await afterExpiry.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("COUPON_EXPIRED");
     }
 
@@ -106,7 +107,7 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
         var coupon = await AddCouponAsync(type: CouponDiscountType.FixedAmount, fixedAmount: 500_000m);
         var (buyer, _) = await SeedBuyerWithItemAsync(price: 100_000m);
 
-        var quote = await CartService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
+        var quote = await CheckoutService.QuoteAsync(buyer.UserId, null, new CartQuoteRequest { CouponCode = coupon.Code });
 
         // سقف کمترین مبلغ درگاه (۱۰٬۰۰۰ ریال) جلوی تخفیف را می‌گیرد: قابل پرداخت هرگز منفی یا زیر حداقل نمی‌شود.
         quote.DiscountAmount.Should().Be(90_000m, "تخفیف تا جایی می‌خورد که قابل پرداخت در حداقل درگاه بماند");
@@ -120,7 +121,7 @@ public class Phase15Batch72CouponAndReviewStatusTests : ControllerIntegrationTes
         var coupon = await AddCouponAsync(type: CouponDiscountType.FixedAmount, fixedAmount: 30_000m);
         var (buyer, _) = await SeedBuyerWithItemAsync(price: 100_000m);
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "B72 Buyer",
             ShippingAddress = "Tehran",
