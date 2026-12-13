@@ -4,7 +4,7 @@ using DataLayer.Repositories.Implementations;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Collections.Concurrent;
 
-namespace DataLayer.Repositories
+namespace DataLayer.Repositories.Implementations
 {
     public class UnitOfWork : IUnitOfWork
     {

@@ -5,7 +5,7 @@ using BusinessLogic.DTOs.Cart;
 using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
-using DataLayer.Repositories;
+using DataLayer.Repositories.Implementations;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;

@@ -20,6 +20,8 @@ using Application.Diagnostics;
 using Application.Options;
 using Microsoft.Extensions.Options;
 
+namespace BusinessLogic.Services.Implementations;
+
 public sealed class AuthService : IAuthService
 {
     private readonly IUnitOfWork _unitOfWork;

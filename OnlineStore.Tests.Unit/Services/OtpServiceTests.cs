@@ -6,7 +6,7 @@ using Application.Options;
 using BusinessLogic.DTOs.Auth;
 using BusinessLogic.Services.Implementations;
 using DataLayer.Context;
-using DataLayer.Repositories;
+using DataLayer.Repositories.Implementations;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;

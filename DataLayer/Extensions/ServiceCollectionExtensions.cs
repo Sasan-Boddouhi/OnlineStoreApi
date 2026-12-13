@@ -1,7 +1,6 @@
 ﻿using Application.Interfaces;
 using Application.Options;
 using DataLayer.Context;
-using DataLayer.Repositories;
 using DataLayer.Repositories.Implementations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,5 +1,5 @@
 using Asp.Versioning;
-﻿using BusinessLogic.DTOs.Auth;
+using BusinessLogic.DTOs.Auth;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.OutputCaching;
 using BusinessLogic.DTOs.User;
 using Online_Store_Application.Extensions;
 
-namespace WebApi.Controllers
+namespace Online_Store_Application.Controllers
 {
     [ApiController]
     [ApiVersion(1.0)]

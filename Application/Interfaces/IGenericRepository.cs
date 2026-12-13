@@ -1,6 +1,8 @@
 ﻿using Application.Common.Specifications;
 using System.Linq.Expressions;
 
+namespace Application.Interfaces;
+
 public interface IGenericRepository<TEntity> where TEntity : class
 {
     // CRUD ...
