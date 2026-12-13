@@ -1,6 +1,5 @@
 using Application.Entities;
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using Application.Common.Specifications;
 using Application.Exceptions;
 using AutoMapper;

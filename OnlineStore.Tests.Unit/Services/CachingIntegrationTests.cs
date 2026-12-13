@@ -2,7 +2,6 @@ using Application.Common.Queries;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using AutoMapper;
 using BusinessLogic.DTOs.City;
 using BusinessLogic.DTOs.Product;

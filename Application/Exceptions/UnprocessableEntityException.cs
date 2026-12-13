@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http;
-
 namespace Application.Exceptions;
 
 /// <summary>
@@ -9,7 +7,7 @@ namespace Application.Exceptions;
 public class UnprocessableEntityException : AppException
 {
     public UnprocessableEntityException(string message, string code = "UNPROCESSABLE_ENTITY")
-        : base(message, code, StatusCodes.Status422UnprocessableEntity)
+        : base(message, code, 422)
     {
     }
 }

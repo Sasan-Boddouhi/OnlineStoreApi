@@ -1,11 +1,11 @@
 ﻿using System.Diagnostics;
-using Application.Interfaces.Services;
+using Application.Interfaces;
 using Microsoft.Extensions.Caching.Distributed;
 using System.Text.Json;
 using Application.Diagnostics;
 using Microsoft.Extensions.Logging;
 
-namespace BusinessLogic.Services.Implementations;
+namespace Infrastructure.Caching;
 
 /// <summary>
 /// کش توزیع‌شده روی Redis.

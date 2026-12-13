@@ -1,5 +1,4 @@
 ﻿using Application.Interfaces.Security;
-using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;

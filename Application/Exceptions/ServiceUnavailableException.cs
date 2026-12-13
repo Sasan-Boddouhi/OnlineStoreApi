@@ -1,5 +1,3 @@
-using Microsoft.AspNetCore.Http;
-
 namespace Application.Exceptions;
 
 /// <summary>
@@ -11,7 +9,7 @@ public class ServiceUnavailableException : AppException
     public int RetryAfterSeconds { get; }
 
     public ServiceUnavailableException(string message, string code, int retryAfterSeconds)
-        : base(message, code, StatusCodes.Status503ServiceUnavailable)
+        : base(message, code, 503)
     {
         RetryAfterSeconds = retryAfterSeconds;
     }

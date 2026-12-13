@@ -2,6 +2,7 @@ using Application.Interfaces;
 using BusinessLogic.Services.Implementations;
 using DataLayer.Context;
 using FluentAssertions;
+using Infrastructure.Payments;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;

@@ -1,7 +1,7 @@
 ﻿using Application.Entities;
 using Application.Interfaces.Security;
 using DataLayer.Context;
-using DataLayer.Security;
+using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;

@@ -3,8 +3,8 @@ using System.Text;
 using System.Text.Json;
 using Application.Interfaces;
 using Application.Options;
-using BusinessLogic.Services.Implementations;
 using FluentAssertions;
+using Infrastructure.Payments;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 

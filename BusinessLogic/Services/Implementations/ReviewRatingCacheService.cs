@@ -1,7 +1,6 @@
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;

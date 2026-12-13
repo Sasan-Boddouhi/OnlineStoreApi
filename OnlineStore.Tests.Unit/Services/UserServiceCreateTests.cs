@@ -4,7 +4,6 @@ using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Interfaces.Security;
-using Application.Interfaces.Services;
 using AutoMapper;
 using BusinessLogic.DTOs.Address;
 using BusinessLogic.DTOs.User;

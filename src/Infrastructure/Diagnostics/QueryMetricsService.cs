@@ -2,7 +2,7 @@
 using Application.Models.Metrics;
 using Microsoft.Extensions.Logging;
 
-namespace BusinessLogic.Services.Implementations;
+namespace Infrastructure.Diagnostics;
 
 public class QueryMetricsService : IQueryMetricsService
 {

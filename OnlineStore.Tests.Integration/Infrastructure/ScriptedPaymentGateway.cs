@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using Application.Interfaces;
-using BusinessLogic.Services.Implementations;
+using Infrastructure.Payments;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

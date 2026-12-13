@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Application.Interfaces.Services;
+using Application.Interfaces;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 

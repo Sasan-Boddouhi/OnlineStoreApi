@@ -1266,10 +1266,10 @@ public class Phase15Batch43ZarinpalInquirySwitchTests
                     if (_enableInquiry is not null)
                         settings.EnableInquiry = _enableInquiry.Value;
 
-                    return new BusinessLogic.Services.Implementations.ZarinpalPaymentGateway(
+                    return new global::Infrastructure.Payments.ZarinpalPaymentGateway(
                         new HttpClient(Handler),
                         Microsoft.Extensions.Options.Options.Create(settings),
-                        Microsoft.Extensions.Logging.Abstractions.NullLogger<BusinessLogic.Services.Implementations.ZarinpalPaymentGateway>.Instance);
+                        Microsoft.Extensions.Logging.Abstractions.NullLogger<global::Infrastructure.Payments.ZarinpalPaymentGateway>.Instance);
                 });
             });
         }

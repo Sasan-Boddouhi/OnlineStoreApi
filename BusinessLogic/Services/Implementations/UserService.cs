@@ -6,7 +6,6 @@ using Application.Exceptions;
 using Application.Helper;
 using Application.Interfaces;
 using Application.Interfaces.Security;
-using Application.Interfaces.Services;
 using AutoMapper;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.User;

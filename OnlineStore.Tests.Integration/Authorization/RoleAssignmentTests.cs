@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using Application.Entities;
 
 using DataLayer.Context;
-using DataLayer.Security;
+using Infrastructure.Security;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;

@@ -1,5 +1,6 @@
 using Application.Options;
 using FluentAssertions;
+using Infrastructure.Security;
 using Online_Store_Application.Extensions;
 
 namespace OnlineStore.Tests.Unit.Configuration;

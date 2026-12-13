@@ -41,7 +41,7 @@ public static class ProductionConfigurationExtensions
 {
     /// <summary>
     /// تنظیمات پرداخت و CORS را با ValidateOnStart ثبت می‌کند و درگاه را فقط به‌صورت امن می‌سازد:
-    /// <see cref="BusinessLogic.Services.Implementations.FakePaymentGateway"/> بیرون از Development/Testing
+    /// <see cref="Infrastructure.Payments.FakePaymentGateway"/> بیرون از Development/Testing
     /// هرگز ساخته نمی‌شود.
     /// </summary>
     public static IServiceCollection AddProductionSafeConfiguration(

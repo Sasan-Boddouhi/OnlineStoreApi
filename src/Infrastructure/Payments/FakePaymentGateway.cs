@@ -1,6 +1,6 @@
 ﻿using Application.Interfaces;
 
-namespace BusinessLogic.Services.Implementations;
+namespace Infrastructure.Payments;
 
 /// <summary>
 /// Phase 8 — درگاه جعلی و قطعی برای تست و حالت Manual.

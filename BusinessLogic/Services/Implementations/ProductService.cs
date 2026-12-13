@@ -6,7 +6,6 @@ using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using AutoMapper;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Shared;

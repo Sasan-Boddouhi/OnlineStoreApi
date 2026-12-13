@@ -6,7 +6,7 @@ using Application.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace BusinessLogic.Services.Implementations;
+namespace Infrastructure.Payments;
 
 /// <summary>
 /// Phase 8 — آداپتور درگاه زرین‌پال (API نسخهٔ ۴).

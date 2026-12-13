@@ -1,9 +1,10 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Application.Common.Specifications;
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
 
-namespace Application.Common.Specifications;
+namespace DataLayer.Repositories.Implementations;
 
 public static class SpecificationEvaluator<TEntity>
     where TEntity : class

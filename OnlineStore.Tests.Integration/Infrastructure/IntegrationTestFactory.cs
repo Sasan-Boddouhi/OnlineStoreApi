@@ -1,5 +1,4 @@
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using DataLayer.Context;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;

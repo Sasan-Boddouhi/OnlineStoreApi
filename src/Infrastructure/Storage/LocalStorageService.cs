@@ -4,7 +4,7 @@ using Application.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace BusinessLogic.Services.Implementations
+namespace Infrastructure.Storage
 {
     /// <summary>
     /// Phase 5 — ذخیره‌سازی روی دیسک محلی.

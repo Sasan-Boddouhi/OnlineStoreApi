@@ -7,15 +7,13 @@ using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
 using Application.Interfaces.Security;
-using Application.Interfaces.Services;
-using Application.Middleware;
 using Application.Options;
 using BusinessLogic.Extensions;
 using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
 using DataLayer.Extensions;
-using DataLayer.Security;
+using Infrastructure.Extensions;
 using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
@@ -218,10 +216,6 @@ builder.Services.Configure<StorageSettings>(
     builder.Configuration.GetSection(StorageSettings.SectionName));
 builder.Services.AddProductImageUrlOptions(builder.Configuration);
 
-// LocalStorageService از قرارداد نام‌گذاری XService/IXService پیروی نمی‌کند
-// (IStorageService ≠ ILocalStorageService)، پس ثبت دستی لازم است؛
-// وگرنه IProductImageService در زمان اجرا قابل ساخت نیست.
-builder.Services.AddScoped<IStorageService, LocalStorageService>();
 // ---------------- Phase 8: Payment ----------------
 // F-01/F-14: در Production (و هر محیط غیر Development/Testing) راه‌اندازی شکست می‌خورد
 // مگر اینکه Provider=Zarinpal، EnableRealGateway=true و MerchantId تنظیم شده باشند،
@@ -230,22 +224,6 @@ builder.Services.AddProductionSafeConfiguration(builder.Configuration);
 
 // Batch 46 (N9): OTP و پیامک؛ در Production بدون کلید HMAC و فرستندهٔ واقعی پیامک راه‌اندازی متوقف می‌شود.
 builder.Services.AddPhoneVerification(builder.Configuration);
-
-builder.Services.AddHttpClient();
-
-// انتخاب درگاه در زمان اجرا از روی تنظیمات؛ FakePaymentGateway فقط در Development/Testing
-// ساخته می‌شود و در بقیهٔ محیط‌ها حل آن استثنا می‌دهد.
-builder.Services.AddScoped<IPaymentGateway>(sp =>
-{
-    var settings = sp.GetRequiredService<IOptions<PaymentGatewaySettings>>().Value;
-    var environment = sp.GetRequiredService<IHostEnvironment>();
-
-    return ProductionConfigurationExtensions.ResolveGatewayKind(settings.Provider, environment.EnvironmentName) switch
-    {
-        PaymentGatewayKind.Zarinpal => ActivatorUtilities.CreateInstance<ZarinpalPaymentGateway>(sp),
-        _ => ActivatorUtilities.CreateInstance<FakePaymentGateway>(sp)
-    };
-});
 
 // Batch 58: webhook و IPaymentSignatureValidator حذف شدند؛ تأیید پرداخت با verify/استعلام است.
 
@@ -266,10 +244,7 @@ if (!builder.Environment.IsEnvironment("Testing"))
     builder.Services.AddBackgroundProcessing(builder.Configuration);
     builder.Services.AddBackgroundJobHandler<MaintenanceHeartbeatJob, MaintenanceHeartbeatJobHandler>();
 }
-builder.Services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IQueryMetricsService, QueryMetricsService>();
-builder.Services.AddScoped<ICacheService, RedisCacheService>();
+builder.Services.AddInfrastructure();
 
 // Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.
 builder.Services.AddUserSessionOptions(builder.Configuration);

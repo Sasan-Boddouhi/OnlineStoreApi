@@ -1,7 +1,7 @@
 ﻿using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace BusinessLogic.Common.Validation;
+namespace BusinessLogic.Validators.Common;
 
 public static class PersianDateValidator
 {

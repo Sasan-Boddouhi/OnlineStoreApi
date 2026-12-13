@@ -1,5 +1,5 @@
-using BusinessLogic.Services.Implementations;
 using FluentAssertions;
+using Infrastructure.Caching;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;

@@ -9,6 +9,7 @@ using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
 using DataLayer.Repositories.Implementations;
 using FluentAssertions;
+using Infrastructure.Payments;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;

@@ -2,7 +2,6 @@
 using FluentValidation;
 using BusinessLogic.DTOs.User;
 using System.Globalization;
-using BusinessLogic.Common.Validation;
 using BusinessLogic.Validators.Common;
 
 namespace BusinessLogic.Validators.Users;

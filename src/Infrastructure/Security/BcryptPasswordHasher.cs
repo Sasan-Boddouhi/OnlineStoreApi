@@ -7,7 +7,7 @@ using Application.Interfaces.Security;
 using BCrypt.Net;
 
 
-namespace DataLayer.Security
+namespace Infrastructure.Security
 {
 
     public sealed class BcryptPasswordHasher : IPasswordHasher
