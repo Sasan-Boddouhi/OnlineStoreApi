@@ -11,11 +11,13 @@ public sealed class AuditService : IAuditService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
+    private readonly TimeProvider _timeProvider;
 
-    public AuditService(IUnitOfWork unitOfWork, ICurrentUserService currentUser)
+    public AuditService(IUnitOfWork unitOfWork, ICurrentUserService currentUser, TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task RecordAsync(
@@ -31,6 +33,7 @@ public sealed class AuditService : IAuditService
         await _unitOfWork.Repository<AuditLog>().AddAsync(
             new AuditLog
             {
+                OccurredOnUtc = _timeProvider.GetUtcNow().UtcDateTime,
                 Action = action,
                 EntityName = entityName,
                 EntityId = entityId,

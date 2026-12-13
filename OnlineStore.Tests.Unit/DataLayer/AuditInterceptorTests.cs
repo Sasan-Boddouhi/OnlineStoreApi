@@ -97,4 +97,32 @@ public class AuditInterceptorTests
 
         product.CreatedById.Should().BeNull();
     }
+
+    [Fact]
+    public void SavingChanges_UsesInjectedTimeProvider_ForCreatedOnAndModifiedOn()
+    {
+        var t0 = new DateTimeOffset(2099, 7, 1, 8, 0, 0, TimeSpan.Zero);
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(t0);
+        var interceptor = new AuditInterceptor(_currentUserMock.Object, clock);
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        using var context = new AppDbContext(options, new[] { interceptor });
+
+        var product = new Product { Name = "Initial", SubcategoryId = 1 };
+        context.Product.Add(product);
+        context.SaveChanges();
+
+        product.CreatedOn.Should().Be(t0.UtcDateTime);
+        product.ModifiedOn.Should().Be(t0.UtcDateTime);
+
+        clock.Advance(TimeSpan.FromHours(3));
+        product.Name = "Changed";
+        context.SaveChanges();
+
+        product.CreatedOn.Should().Be(t0.UtcDateTime);
+        product.ModifiedOn.Should().Be(t0.AddHours(3).UtcDateTime);
+    }
 }

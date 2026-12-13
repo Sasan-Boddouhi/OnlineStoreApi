@@ -19,19 +19,22 @@ public sealed class ProductSubcategoryService : IProductSubcategoryService
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<ProductSubcategoryService> _logger;
     private readonly ICacheService? _cacheService;
+    private readonly TimeProvider _timeProvider;
 
     public ProductSubcategoryService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ICurrentUserService currentUserService,
         ILogger<ProductSubcategoryService> logger,
-        ICacheService? cacheService = null)
+        ICacheService? cacheService = null,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _currentUserService = currentUserService;
         _logger = logger;
         _cacheService = cacheService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     #region GetByQueryAsync
@@ -134,7 +137,7 @@ public sealed class ProductSubcategoryService : IProductSubcategoryService
         {
             await ValidateCreationAsync(dto, cancellationToken);
             var entity = _mapper.Map<ProductSubcategory>(dto);
-            entity.CreatedOn = DateTime.UtcNow;
+            entity.CreatedOn = _timeProvider.GetUtcNow().UtcDateTime;
             entity.CreatedById = _currentUserService.GetCurrentUserId();
 
             await _unitOfWork.Repository<ProductSubcategory>().AddAsync(entity, cancellationToken);

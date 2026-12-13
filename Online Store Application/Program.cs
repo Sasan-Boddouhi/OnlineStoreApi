@@ -552,11 +552,11 @@ if (outputCacheEnabled)
 app.MapControllers();
 
 // T2 code-trigger verification
-app.MapGet("/version", () => new
+app.MapGet("/version", (TimeProvider timeProvider) => new
 {
     version = "v2",
     commit = Environment.GetEnvironmentVariable("GIT_COMMIT") ?? "unknown",
-    deployedAt = DateTime.UtcNow
+    deployedAt = timeProvider.GetUtcNow().UtcDateTime
 }).AllowAnonymous().ExcludeFromDescription().CacheOutput(policy => policy.NoCache());
 
 

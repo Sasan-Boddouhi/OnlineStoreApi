@@ -217,4 +217,30 @@ public class Batch86TimeProviderTests
         addedOrder!.OrderDate.Should().Be(fixedNow.UtcDateTime);
         dto.OrderDate.Should().Be(fixedNow.UtcDateTime);
     }
+
+    [Fact]
+    public async Task AuditService_RecordAsync_UsesInjectedTimeProvider_ForOccurredOnUtc()
+    {
+        var fixedNow = new DateTimeOffset(2099, 8, 15, 10, 45, 0, TimeSpan.Zero);
+        var clock = new FakeTimeProvider(fixedNow);
+
+        var uow = new Mock<IUnitOfWork>();
+        var auditRepo = new Mock<IGenericRepository<AuditLog>>();
+        uow.Setup(u => u.Repository<AuditLog>()).Returns(auditRepo.Object);
+
+        AuditLog? recorded = null;
+        auditRepo.Setup(r => r.AddAsync(It.IsAny<AuditLog>(), It.IsAny<CancellationToken>()))
+            .Callback<AuditLog, CancellationToken>((a, _) => recorded = a)
+            .Returns(Task.CompletedTask);
+
+        var currentUser = new Mock<ICurrentUserService>();
+        currentUser.Setup(c => c.TryGetCurrentUserId()).Returns(7);
+
+        var service = new AuditService(uow.Object, currentUser.Object, clock);
+        await service.RecordAsync("Test.Action", "Order", "123", "details");
+
+        recorded.Should().NotBeNull();
+        recorded!.OccurredOnUtc.Should().Be(fixedNow.UtcDateTime);
+        recorded.UserId.Should().Be(7);
+    }
 }

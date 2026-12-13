@@ -21,19 +21,22 @@ public sealed class ProductCategoryService : IProductCategoryService
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<ProductCategoryService> _logger;
     private readonly ICacheService? _cacheService;
+    private readonly TimeProvider _timeProvider;
 
     public ProductCategoryService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ICurrentUserService currentUserService,
         ILogger<ProductCategoryService> logger,
-        ICacheService? cacheService = null)
+        ICacheService? cacheService = null,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _currentUserService = currentUserService;
         _logger = logger;
         _cacheService = cacheService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     #region Create
@@ -58,14 +61,14 @@ public sealed class ProductCategoryService : IProductCategoryService
             }
 
             _logger.LogInformation("Category created by {User} at {Time}. Id={Id}, Name={Name}",
-                _currentUserService.GetCurrentUserName(), DateTime.Now, entity.CategoryId, entity.CategoryName);
+                _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime, entity.CategoryId, entity.CategoryName);
 
             return _mapper.Map<ProductCategoryDto>(entity);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while creating category by {User} at {Time}. Input={@Dto}",
-                _currentUserService.GetCurrentUserName(), DateTime.Now, dto);
+                _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime, dto);
             throw;
         }
     }
@@ -82,7 +85,7 @@ public sealed class ProductCategoryService : IProductCategoryService
             if (entity == null || !entity.IsActive)
             {
                 _logger.LogWarning("Delete failed. Category with Id={Id} not found or inactive. User={User}, Time={Time}",
-                    id, _currentUserService.GetCurrentUserName(), DateTime.Now);
+                    id, _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
                 return false;
             }
 
@@ -101,13 +104,13 @@ public sealed class ProductCategoryService : IProductCategoryService
             }
 
             _logger.LogInformation("Category deleted successfully by {User} at {Time}. Deleted id={Id}",
-                _currentUserService.GetCurrentUserName(), DateTime.Now, id);
+                _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime, id);
             return true;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while deleting category. Id={Id}, User={User}, Time={Time}",
-                id, _currentUserService.GetCurrentUserName(), DateTime.Now);
+                id, _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
             throw;
         }
     }
@@ -140,14 +143,14 @@ public sealed class ProductCategoryService : IProductCategoryService
                 await _cacheService.SetAsync(AllCategoriesCacheKey, list, TimeSpan.FromHours(1), cancellationToken);
 
             _logger.LogInformation("{Count} categories fetched by {User} at {Time}.",
-                categories.Count, _currentUserService.GetCurrentUserName(), DateTime.Now);
+                categories.Count, _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
 
             return list;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while fetching categories by {User} at {Time}.",
-                _currentUserService.GetCurrentUserName(), DateTime.Now);
+                _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
             throw;
         }
     }
@@ -201,7 +204,7 @@ public sealed class ProductCategoryService : IProductCategoryService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while fetching category tree by {User} at {Time}.",
-                _currentUserService.GetCurrentUserName(), DateTime.Now);
+                _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
             throw;
         }
     }
@@ -231,14 +234,14 @@ public sealed class ProductCategoryService : IProductCategoryService
 
             if (dto == null)
                 _logger.LogWarning("Category with Id={Id} not found. Requested by {User} at {Time}.",
-                    id, _currentUserService.GetCurrentUserName(), DateTime.Now);
+                    id, _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
             else
             {
                 if (_cacheService != null)
                     await _cacheService.SetAsync(cacheKey, dto, TimeSpan.FromHours(1), cancellationToken);
 
                 _logger.LogInformation("Category fetched by {User} at {Time}. Id={Id}",
-                    _currentUserService.GetCurrentUserName(), DateTime.Now, id);
+                    _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime, id);
             }
 
             return dto;
@@ -246,7 +249,7 @@ public sealed class ProductCategoryService : IProductCategoryService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error while fetching category Id={Id} by {User} at {Time}",
-                id, _currentUserService.GetCurrentUserName(), DateTime.Now);
+                id, _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime);
             throw;
         }
     }
@@ -284,7 +287,7 @@ public sealed class ProductCategoryService : IProductCategoryService
 
             var updatedDto = _mapper.Map<ProductCategoryDto>(entity);
             _logger.LogInformation("Category updated by {User} at {Time}. Id={Id}",
-                _currentUserService.GetCurrentUserName(), DateTime.Now, entity.CategoryId);
+                _currentUserService.GetCurrentUserName(), _timeProvider.GetUtcNow().UtcDateTime, entity.CategoryId);
             return updatedDto;
         }
         catch (Exception ex)
