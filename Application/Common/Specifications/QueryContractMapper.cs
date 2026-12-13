@@ -1,4 +1,4 @@
-﻿using Application.Common.Queries;
+using Application.Common.Queries;
 using System.Linq;
 
 namespace Application.Common.Specifications;

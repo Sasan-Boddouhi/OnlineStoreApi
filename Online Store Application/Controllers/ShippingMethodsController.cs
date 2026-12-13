@@ -1,12 +1,14 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Shipping;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
+using Online_Store_Application.Extensions;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Online_Store_Application.Controllers;
 
@@ -25,6 +27,7 @@ public class ShippingMethodsController : ControllerBase
     /// <summary>دریافت فهرست روش‌های ارسال فعال.</summary>
     [HttpGet]
     [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(IEnumerable<ShippingMethodDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<ShippingMethodDto>>> GetAll(CancellationToken cancellationToken)
         => Ok(await _shippingMethodService.GetAllAsync(cancellationToken));
@@ -32,6 +35,7 @@ public class ShippingMethodsController : ControllerBase
     /// <summary>دریافت مشخصات یک روش ارسال بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(ShippingMethodDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<ShippingMethodDto>> GetById(int id, CancellationToken cancellationToken)
@@ -74,7 +78,7 @@ public class ShippingMethodsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _shippingMethodService.DeleteAsync(id, cancellationToken);
         return deleted ? NoContent() : NotFound();

@@ -25,17 +25,22 @@ public class VariantIntegrationTests : BaseIntegrationTest
     private IProductService ProductService => GetService<IProductService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IInventoryService InventoryService => GetService<IInventoryService>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
     public VariantIntegrationTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
-    private void SetCurrentUser(int userId)
-        => ((FakeCurrentUserService)GetService<ICurrentUserService>()).CurrentUserId = userId;
+    private void SetCurrentUser(int userId, string role = "Customer")
+    {
+        var fake = (FakeCurrentUserService)GetService<ICurrentUserService>();
+        fake.CurrentUserId = userId;
+        fake.CurrentUserRole = role;
+    }
 
     private async Task<Product> CreateProductAsync(string name = "Galaxy S23")
     {
-        var product = new Product { Name = $"{name}-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = $"{name}-{Guid.NewGuid():N}", SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -77,15 +82,19 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "A", Sku = sku
+            ProductId = product.ProductId,
+            Name = "A",
+            Sku = sku
         });
 
         var act = () => ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "B", Sku = sku
+            ProductId = product.ProductId,
+            Name = "B",
+            Sku = sku
         });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 54 (API-06): duplicate SKU is 409
         ex.And.Code.Should().Be("SKU_ALREADY_EXISTS");
     }
 
@@ -96,7 +105,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var color = await ProductService.CreateAttributeAsync(new CreateProductAttributeDto
         {
-            ProductId = product.ProductId, Name = "Color", Type = AttributeType.Color
+            ProductId = product.ProductId,
+            Name = "Color",
+            Type = AttributeType.Color
         });
 
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
@@ -112,7 +123,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         variant.Attributes.Should().HaveCount(1);
         variant.Attributes[0].Name.Should().Be("Color");
-        variant.Attributes[0].Type.Should().Be("Color");
+        variant.Attributes[0].Type.Should().Be(AttributeType.Color);
         variant.Attributes[0].Value.Should().Be("Black");
     }
 
@@ -124,7 +135,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var attributeOfB = await ProductService.CreateAttributeAsync(new CreateProductAttributeDto
         {
-            ProductId = productB.ProductId, Name = "Size", Type = AttributeType.Text
+            ProductId = productB.ProductId,
+            Name = "Size",
+            Type = AttributeType.Text
         });
 
         var act = () => ProductService.CreateVariantAsync(new CreateProductVariantDto
@@ -151,7 +164,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -177,10 +192,12 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var act = () => SellerService.CreateListingAsync(new CreateSellerProductDto
         {
-            SellerId = seller.SellerId, VariantId = 999_999, Price = 10
+            SellerId = seller.SellerId,
+            VariantId = 999_999,
+            Price = 10
         });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<NotFoundException>(); // Batch 54 (API-06): missing variant is 404
         ex.And.Code.Should().Be("VARIANT_NOT_FOUND");
     }
 
@@ -195,7 +212,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync("Variant Bought");
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -214,7 +233,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         await CartService.AddItemAsync(
             buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 2 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Variant Buyer",
             ShippingAddress = "Tehran",
@@ -240,7 +259,6 @@ public class VariantIntegrationTests : BaseIntegrationTest
         {
             ProductId = 1,
             Name = "P",
-            Price = 10,
             SubcategoryId = 1,
             IsActive = true,
             Variants = new List<ProductVariant>
@@ -324,6 +342,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         };
         DbContext.Seller.Add(seller);
         await DbContext.SaveChangesAsync();
+        SetCurrentUser(ownerUserId, "Admin");
         return seller;
     }
 
@@ -335,7 +354,6 @@ public class VariantIntegrationTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0912{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -358,7 +376,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -388,7 +408,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -405,7 +427,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyerUser.UserId);
         await CartService.AddItemAsync(
             buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer",
             ShippingAddress = "Tehran",
@@ -431,7 +453,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller1 = await CreateSellerAsync(sellerUser1.UserId);
@@ -447,7 +471,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         // Act & Assert
         var act = async () => await SellerService.DeleteListingAsync(seller2.SellerId, listing.ListingId);
-        await act.Should().ThrowAsync<BusinessException>()
+        await act.Should().ThrowAsync<ForbiddenException>() // Batch 54 (API-06): not the listing owner is 403
             .WithMessage("*مجاز*");
     }
 
@@ -459,7 +483,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -479,7 +505,8 @@ public class VariantIntegrationTests : BaseIntegrationTest
         updated.Price.Should().Be(120);
 
         var fromDb = await DbContext.SellerProduct.FindAsync(listing.ListingId);
-        fromDb.Price.Should().Be(120);
+        fromDb.Should().NotBeNull();
+        fromDb!.Price.Should().Be(120);
     }
 
     [Fact]
@@ -490,7 +517,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller = await CreateSellerAsync(sellerUser.UserId);
@@ -517,7 +546,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller1 = await CreateSellerAsync(sellerUser1.UserId);
@@ -533,7 +564,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         // Act & Assert
         var act = async () => await SellerService.UpdateListingPriceAsync(seller2.SellerId, listing.ListingId, 120);
-        await act.Should().ThrowAsync<BusinessException>()
+        await act.Should().ThrowAsync<ForbiddenException>() // Batch 54 (API-06): not the listing owner is 403
             .WithMessage("*مجاز*");
     }
 
@@ -546,7 +577,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "256GB Black", Sku = $"SKU-{Guid.NewGuid():N}"
+            ProductId = product.ProductId,
+            Name = "256GB Black",
+            Sku = $"SKU-{Guid.NewGuid():N}"
         });
 
         var seller1 = await CreateSellerAsync(sellerUser1.UserId);
@@ -614,12 +647,16 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         var v1 = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "V1", Sku = sku1
+            ProductId = product.ProductId,
+            Name = "V1",
+            Sku = sku1
         });
 
         await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
-            ProductId = product.ProductId, Name = "V2", Sku = sku2
+            ProductId = product.ProductId,
+            Name = "V2",
+            Sku = sku2
         });
 
         var updateDto = new UpdateProductVariantDto
@@ -631,7 +668,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         // Act & Assert
         var act = async () => await ProductService.UpdateVariantAsync(v1.VariantId, updateDto);
-        await act.Should().ThrowAsync<BusinessException>()
+        await act.Should().ThrowAsync<ConflictException>() // Batch 54 (API-06): duplicate SKU is 409
             .WithMessage("*SKU*");
     }
 
@@ -642,7 +679,9 @@ public class VariantIntegrationTests : BaseIntegrationTest
         var product = await CreateProductAsync();
         var color = await ProductService.CreateAttributeAsync(new CreateProductAttributeDto
         {
-            ProductId = product.ProductId, Name = "Color", Type = AttributeType.Color
+            ProductId = product.ProductId,
+            Name = "Color",
+            Type = AttributeType.Color
         });
 
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
@@ -721,7 +760,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         // Act & Assert
         var act = async () => await ProductService.DeleteVariantAsync(variant.VariantId);
-        await act.Should().ThrowAsync<BusinessException>()
+        await act.Should().ThrowAsync<ConflictException>() // Batch 54 (API-06): variant in use is 409
             .WithMessage("*فعال*");
     }
 
@@ -753,7 +792,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyerUser.UserId);
         await CartService.AddItemAsync(
             buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer",
             ShippingAddress = "Tehran",
@@ -762,13 +801,14 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
         // Deactivate the listing so the service moves past the listing check and hits the order check
         var listingEntity = await DbContext.SellerProduct.FindAsync(listing.ListingId);
-        listingEntity.Status = SellerProductStatus.Inactive;
+        listingEntity.Should().NotBeNull();
+        listingEntity!.Status = SellerProductStatus.Inactive;
         DbContext.SellerProduct.Update(listingEntity);
         await DbContext.SaveChangesAsync();
 
         // Act & Assert
         var act = async () => await ProductService.DeleteVariantAsync(variant.VariantId);
-        await act.Should().ThrowAsync<BusinessException>()
+        await act.Should().ThrowAsync<ConflictException>() // Batch 54 (API-06): variant in use is 409
             .WithMessage("*سفارش*");
     }
 }

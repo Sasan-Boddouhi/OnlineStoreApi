@@ -2,10 +2,10 @@ using Application.Entities;
 using Application.Interfaces;
 using DataLayer.Context;
 using DataLayer.Repositories.Implementations;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Moq;
-using FluentAssertions;
 
 namespace OnlineStore.Tests.Unit.DataLayer;
 
@@ -33,7 +33,7 @@ public class AuditInterceptorTests
     [Fact]
     public void SavingChanges_OnAddedEntity_SetsAuditFields()
     {
-        var product = new Product { Name = "Test", Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = "Test", SubcategoryId = 1 };
         _context.Product.Add(product);
         _context.SaveChanges();
 
@@ -46,7 +46,7 @@ public class AuditInterceptorTests
     [Fact]
     public void SavingChanges_OnModifiedEntity_UpdatesModificationFields()
     {
-        var product = new Product { Name = "Original", Price = 50, SubcategoryId = 1 };
+        var product = new Product { Name = "Original", SubcategoryId = 1 };
         _context.Product.Add(product);
         _context.SaveChanges();
 
@@ -63,7 +63,7 @@ public class AuditInterceptorTests
     [Fact]
     public void SavingChanges_OnModifiedEntity_PreservesCreatedOnAndCreatedByIdEvenIfOverwritten()
     {
-        var product = new Product { Name = "Original", Price = 50, SubcategoryId = 1 };
+        var product = new Product { Name = "Original", SubcategoryId = 1 };
         _context.Product.Add(product);
         _context.SaveChanges();
 
@@ -91,10 +91,38 @@ public class AuditInterceptorTests
             .Options;
         var context = new AppDbContext(options, new[] { interceptor });
 
-        var product = new Product { Name = "NoUser", Price = 10, SubcategoryId = 1 };
+        var product = new Product { Name = "NoUser", SubcategoryId = 1 };
         context.Product.Add(product);
         context.SaveChanges();
 
         product.CreatedById.Should().BeNull();
+    }
+
+    [Fact]
+    public void SavingChanges_UsesInjectedTimeProvider_ForCreatedOnAndModifiedOn()
+    {
+        var t0 = new DateTimeOffset(2099, 7, 1, 8, 0, 0, TimeSpan.Zero);
+        var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(t0);
+        var interceptor = new AuditInterceptor(_currentUserMock.Object, clock);
+
+        var options = new DbContextOptionsBuilder<AppDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options;
+        using var context = new AppDbContext(options, new[] { interceptor });
+
+        var product = new Product { Name = "Initial", SubcategoryId = 1 };
+        context.Product.Add(product);
+        context.SaveChanges();
+
+        product.CreatedOn.Should().Be(t0.UtcDateTime);
+        product.ModifiedOn.Should().Be(t0.UtcDateTime);
+
+        clock.Advance(TimeSpan.FromHours(3));
+        product.Name = "Changed";
+        context.SaveChanges();
+
+        product.CreatedOn.Should().Be(t0.UtcDateTime);
+        product.ModifiedOn.Should().Be(t0.AddHours(3).UtcDateTime);
     }
 }

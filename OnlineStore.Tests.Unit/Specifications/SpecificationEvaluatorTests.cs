@@ -1,5 +1,6 @@
-﻿using Application.Common.Specifications;
+using Application.Common.Specifications;
 using Application.Entities;
+using DataLayer.Repositories.Implementations;
 using FluentAssertions;
 
 namespace OnlineStore.Tests.Unit.Specifications;
@@ -12,9 +13,9 @@ public class SpecificationEvaluatorTests
     {
         _data = new()
         {
-            new Product { ProductId = 1, Name = "A", Price = 100, SubcategoryId = 1 },
-            new Product { ProductId = 2, Name = "B", Price = 200, SubcategoryId = 1 },
-            new Product { ProductId = 3, Name = "C", Price = 150, SubcategoryId = 1 }
+            new Product { ProductId = 1, Name = "A", SubcategoryId = 1 },
+            new Product { ProductId = 2, Name = "B", SubcategoryId = 1 },
+            new Product { ProductId = 3, Name = "C", SubcategoryId = 1 }
         };
     }
 
@@ -23,7 +24,7 @@ public class SpecificationEvaluatorTests
     [Fact]
     public void GetQuery_WithCriteria_Filters()
     {
-        var spec = new Spec<Product>().Where(p => p.Price > 100);
+        var spec = new Spec<Product>().Where(p => p.Name != "A");
         var result = SpecificationEvaluator<Product>.GetQuery(GetQueryable(), spec).ToList();
         result.Should().HaveCount(2);
         result.Should().Contain(p => p.Name == "B" || p.Name == "C");
@@ -42,10 +43,10 @@ public class SpecificationEvaluatorTests
     [Fact]
     public void GetQuery_WithOrdering_Descending()
     {
-        var spec = new Spec<Product>().OrderByDescending(p => p.Price);
+        var spec = new Spec<Product>().OrderByDescending(p => p.ProductId);
         var result = SpecificationEvaluator<Product>.GetQuery(GetQueryable(), spec).ToList();
-        result[0].Price.Should().Be(200);
-        result[2].Price.Should().Be(100);
+        result[0].ProductId.Should().Be(3);
+        result[2].ProductId.Should().Be(1);
     }
 
     [Fact]

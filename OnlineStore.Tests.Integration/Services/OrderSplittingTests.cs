@@ -48,7 +48,6 @@ public class OrderSplittingTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"0914{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -63,7 +62,7 @@ public class OrderSplittingTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync(string name, decimal price)
     {
-        var product = new Product { Name = name, Price = price, SubcategoryId = 1 };
+        var product = new Product { Name = name, SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -164,10 +163,8 @@ public class OrderSplittingTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 2 });   // 100
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 });   // 100
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 2 } });   // 100
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 } });   // 100
 
         var groups = await DbContext.OrderSellerGroup
             .Where(g => g.OrderId == order.OrderId)
@@ -218,10 +215,8 @@ public class OrderSplittingTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 });
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 3 });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 } });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 3 } });
 
         var groups = await DbContext.OrderSellerGroup.Where(g => g.OrderId == order.OrderId).ToListAsync();
 
@@ -229,34 +224,7 @@ public class OrderSplittingTests : BaseIntegrationTest
         groups[0].SubTotal.Should().Be(70m); // 10 + 3*20
     }
 
-    [Fact]
-    public async Task RemoveLastItemOfSeller_RemovesItsGroup()
-    {
-        var (customer, buyer) = await CreateCustomerAsync();
-        var (sellerUserA, _) = await CreateCustomerAsync();
-        var (sellerUserB, _) = await CreateCustomerAsync();
-        SetCurrentUser(buyer.UserId);
-
-        var productA = await CreateProductAsync("A", 50);
-        var productB = await CreateProductAsync("B", 60);
-
-        var (_, listingA) = await CreateSellerWithListingAsync(sellerUserA.UserId, productA.ProductId, 50);
-        var (_, listingB) = await CreateSellerWithListingAsync(sellerUserB.UserId, productB.ProductId, 60);
-
-        var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 });
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 });
-
-        var itemA = await DbContext.OrderItem.FirstAsync(i => i.ListingId == listingA.ListingId);
-
-        await OrderService.RemoveItemFromOrderAsync(order.OrderId, itemA.OrderItemId);
-
-        var groups = await DbContext.OrderSellerGroup.Where(g => g.OrderId == order.OrderId).ToListAsync();
-        groups.Should().HaveCount(1);
-        groups[0].SubTotal.Should().Be(60m);
-    }
+    // Batch 77: RemoveLastItemOfSeller_RemovesItsGroup removed because IOrderService.RemoveItemFromOrderAsync was deleted as dead code.
 
     // ===================== کمیسیون =====================
 
@@ -272,10 +240,9 @@ public class OrderSplittingTests : BaseIntegrationTest
             sellerUser.UserId, product.ProductId, 200, commissionRate: 15m);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         var group = await DbContext.OrderSellerGroup.SingleAsync(g => g.OrderId == order.OrderId);
 
@@ -299,10 +266,9 @@ public class OrderSplittingTests : BaseIntegrationTest
             sellerUser.UserId, product.ProductId, 250, commissionRate: null);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 2 }); // 500
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 2 } }); // 500
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         var group = await DbContext.OrderSellerGroup.SingleAsync(g => g.OrderId == order.OrderId);
 
@@ -323,9 +289,8 @@ public class OrderSplittingTests : BaseIntegrationTest
             sellerUser.UserId, product.ProductId, 100, commissionRate: 20m);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         // نرخ فروشنده بعد از تأیید سفارش عوض می‌شود.
         var trackedSeller = await DbContext.Seller.SingleAsync(s => s.SellerId == seller.SellerId);
@@ -356,12 +321,13 @@ public class OrderSplittingTests : BaseIntegrationTest
         var (sellerB, listingB) = await CreateSellerWithListingAsync(sellerUserB.UserId, productB.ProductId, 200);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 });
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 } });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 
         var payouts = await DbContext.SellerPayout
@@ -389,11 +355,12 @@ public class OrderSplittingTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
 
+        // Batch 4 (F-02): سفارش تأییدنشده پرداخت‌شده هم نیست؛ اکنون 409 ORDER_NOT_PAID (پیش‌تر 400 ORDER_NOT_DELIVERABLE).
         var ex = await FluentActions
             .Awaiting(() => OrderService.MarkDeliveredAsync(order.OrderId))
-            .Should().ThrowAsync<Application.Exceptions.BusinessException>();
+            .Should().ThrowAsync<Application.Exceptions.ConflictException>();
 
-        ex.And.Code.Should().Be("ORDER_NOT_DELIVERABLE");
+        ex.And.Code.Should().Be("ORDER_NOT_PAID");
     }
 
     [Fact]
@@ -407,15 +374,18 @@ public class OrderSplittingTests : BaseIntegrationTest
         var (_, listing) = await CreateSellerWithListingAsync(sellerUser.UserId, product.ProductId, 100);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "T", "Addr", "09120000000");
-        await OrderService.AddItemToOrderAsync(order.OrderId,
-            new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 
+        // Batch 7: تحویل دوباره (سفارش دیگر Processing/Shipped نیست) تعارض وضعیت است: 409 ConflictException، نه 400 BusinessException.
         await FluentActions
             .Awaiting(() => OrderService.MarkDeliveredAsync(order.OrderId))
-            .Should().ThrowAsync<Application.Exceptions.BusinessException>();
+            .Should().ThrowAsync<Application.Exceptions.ConflictException>();
 
         var payouts = await DbContext.SellerPayout.Where(p => p.OrderSellerGroupId != null).ToListAsync();
         payouts.Should().HaveCount(1);

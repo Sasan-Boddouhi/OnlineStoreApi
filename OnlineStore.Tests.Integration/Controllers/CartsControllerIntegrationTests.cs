@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Cart;
 using DataLayer.Context;
@@ -8,6 +5,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -28,10 +28,10 @@ public class CartsControllerIntegrationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerData);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -48,7 +48,6 @@ public class CartsControllerIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "CartP-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };
@@ -116,7 +115,7 @@ public class CartsControllerIntegrationTests : ControllerIntegrationTestBase
     {
         Client.DefaultRequestHeaders.Authorization = null;
         Client.DefaultRequestHeaders.Remove("X-Cart-Session");
-        Client.DefaultRequestHeaders.Add("X-Cart-Session", $"session-{Guid.NewGuid():N}");
+        Client.DefaultRequestHeaders.Add("X-Cart-Session", Guid.NewGuid().ToString());
 
         var response = await Client.GetAsync("/api/v1/carts/current");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -129,7 +128,7 @@ public class CartsControllerIntegrationTests : ControllerIntegrationTestBase
 
         Client.DefaultRequestHeaders.Authorization = null;
         Client.DefaultRequestHeaders.Remove("X-Cart-Session");
-        Client.DefaultRequestHeaders.Add("X-Cart-Session", $"session-{Guid.NewGuid():N}");
+        Client.DefaultRequestHeaders.Add("X-Cart-Session", Guid.NewGuid().ToString());
 
         var dto = new AddCartItemDto
         {
@@ -146,7 +145,7 @@ public class CartsControllerIntegrationTests : ControllerIntegrationTestBase
     {
         Client.DefaultRequestHeaders.Authorization = null;
         Client.DefaultRequestHeaders.Remove("X-Cart-Session");
-        Client.DefaultRequestHeaders.Add("X-Cart-Session", $"session-{Guid.NewGuid():N}");
+        Client.DefaultRequestHeaders.Add("X-Cart-Session", Guid.NewGuid().ToString());
 
         var response = await Client.DeleteAsync("/api/v1/carts/current");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);

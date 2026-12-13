@@ -1,9 +1,8 @@
-using System.Reflection;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
-using BusinessLogic.DTOs.Invoice;
 using BusinessLogic.Services.Implementations;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
@@ -17,6 +16,7 @@ public class InvoiceServiceTests
     private readonly Mock<IMapper> _mapperMock;
     private readonly Mock<ICurrentUserService> _currentUserMock;
     private readonly Mock<ILogger<InvoiceService>> _loggerMock;
+    private readonly Mock<IReceiptNumberGenerator> _receiptSeqMock;
     private readonly InvoiceService _service;
 
     private readonly Mock<IGenericRepository<Order>> _orderRepoMock;
@@ -28,6 +28,9 @@ public class InvoiceServiceTests
         _mapperMock = new Mock<IMapper>();
         _currentUserMock = new Mock<ICurrentUserService>();
         _loggerMock = new Mock<ILogger<InvoiceService>>();
+        _receiptSeqMock = new Mock<IReceiptNumberGenerator>();
+        _receiptSeqMock.Setup(g => g.NextAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((42L, "RCP-00000042"));
 
         _orderRepoMock = new Mock<IGenericRepository<Order>>();
         _invoiceRepoMock = new Mock<IGenericRepository<Invoice>>();
@@ -35,7 +38,12 @@ public class InvoiceServiceTests
         _uowMock.Setup(u => u.Repository<Order>()).Returns(_orderRepoMock.Object);
         _uowMock.Setup(u => u.Repository<Invoice>()).Returns(_invoiceRepoMock.Object);
 
-        _service = new InvoiceService(_uowMock.Object, _mapperMock.Object, _currentUserMock.Object, _loggerMock.Object);
+        _service = new InvoiceService(
+            _uowMock.Object,
+            _mapperMock.Object,
+            _currentUserMock.Object,
+            _loggerMock.Object,
+            _receiptSeqMock.Object);
     }
 
     private static Order CreateOrder(int id, OrderStatus status, decimal totalAmount, Invoice? invoice = null)
@@ -57,36 +65,40 @@ public class InvoiceServiceTests
     }
 
     [Fact]
-    public async Task CreateInvoiceAsync_ValidOrder_CreatesInvoice()
+    public async Task CreateInvoiceAsync_ValidOrder_CreatesSequentialInformalReceipt()
     {
         var order = CreateOrder(1, OrderStatus.Processing, 1000);
-        _orderRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(order);
         _invoiceRepoMock.Setup(r => r.AddAsync(It.IsAny<Invoice>(), It.IsAny<CancellationToken>())).Returns(Task.CompletedTask);
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
 
-        var expectedDto = new InvoiceDto { InvoiceId = 10, InvoiceNumber = "INV-test" };
-        _mapperMock.Setup(m => m.Map<InvoiceDto>(It.IsAny<Invoice>())).Returns(expectedDto);
-
         var result = await _service.CreateInvoiceAsync(1, 0, 0);
         result.Should().NotBeNull();
-        result.InvoiceId.Should().Be(10);
+        result.ReceiptNumber.Should().Be("RCP-00000042");
+        result.IsOfficialInvoice.Should().BeFalse();
+        result.VatRate.Should().Be(0m);
+        result.VatAmount.Should().Be(0m);
+        result.TotalAmount.Should().Be(1000m);
     }
 
     [Fact]
     public async Task CreateInvoiceAsync_OrderNotFound_ThrowsBusinessException()
     {
+        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>())).ReturnsAsync((Order?)null);
         _orderRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync((Order?)null);
         Func<Task> act = () => _service.CreateInvoiceAsync(1);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("*سفارش*");
+        await act.Should().ThrowAsync<NotFoundException>().WithMessage("*سفارش*");
     }
 
     [Fact]
-    public async Task CreateInvoiceAsync_OrderNotProcessing_ThrowsBusinessException()
+    public async Task CreateInvoiceAsync_OrderNotProcessing_ThrowsConflictException()
     {
         var order = CreateOrder(1, OrderStatus.Pending, 500);
-        _orderRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>())).ReturnsAsync(order);
         Func<Task> act = () => _service.CreateInvoiceAsync(1);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("*تایید*");
+        // Batch 7: وضعیت نامناسب سفارش تعارض وضعیت است (409 ConflictException)، نه ورودی نامعتبر (400).
+        await act.Should().ThrowAsync<ConflictException>().WithMessage("*تایید*");
     }
 
     [Fact]
@@ -94,8 +106,8 @@ public class InvoiceServiceTests
     {
         var existingInvoice = new Invoice();
         var order = CreateOrder(1, OrderStatus.Processing, 500, existingInvoice);
-        _orderRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync(order);
+        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>())).ReturnsAsync(order);
         Func<Task> act = () => _service.CreateInvoiceAsync(1);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("فاکتور قبلاً ایجاد شده است.");
+        await act.Should().ThrowAsync<ConflictException>().WithMessage("فاکتور قبلاً ایجاد شده است.");
     }
 }

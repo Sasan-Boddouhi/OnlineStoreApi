@@ -1,4 +1,4 @@
-﻿using DataLayer.Context;
+using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 using Microsoft.Extensions.Configuration;

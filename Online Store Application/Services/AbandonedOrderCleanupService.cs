@@ -1,24 +1,21 @@
-using Application.Common.Specifications;
-using Application.Entities;
-using Application.Interfaces;
+using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace Online_Store_Application.Services;
 
 /// <summary>
-/// M7.9 — جاب پس‌زمینه برای لغو خودکار سفارش‌های در انتظار رهاشده و آزادسازی موجودی رزروشده.
-/// اجرای هر ۱۰ دقیقه؛ بررسی سفارش‌های Pending با بیش از ۶۰ دقیقه عمر.
+/// M7.9 / ARC-09 — زمان‌بندِ اجرای دوره‌ای پاک‌سازی سفارش‌های در انتظار رهاشده.
+/// منطق دامنه و جداسازی scope per-order در <see cref="IAbandonedOrderSweeper"/> است.
 /// </summary>
 public sealed class AbandonedOrderCleanupService : BackgroundService
 {
+    /// <summary>سفارش Pending پس از این مدت (از OrderDate) رهاشده تلقی و لغو می‌شود.</summary>
+    public static readonly TimeSpan OrderTimeout = AbandonedOrderSweeper.OrderTimeout;
+
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<AbandonedOrderCleanupService> _logger;
     private readonly TimeSpan _interval = TimeSpan.FromMinutes(10);
-    private readonly TimeSpan _orderTimeout = TimeSpan.FromMinutes(60);
 
     public AbandonedOrderCleanupService(
         IServiceScopeFactory scopeFactory,
@@ -60,72 +57,8 @@ public sealed class AbandonedOrderCleanupService : BackgroundService
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-            var inventoryService = scope.ServiceProvider.GetRequiredService<IInventoryService>();
-
-            var now = _timeProvider.GetUtcNow().UtcDateTime;
-            var cutoff = now.Subtract(_orderTimeout);
-
-            var staleOrders = await unitOfWork.Repository<Order>()
-                .ListAsync(
-                    new Spec<Order>()
-                        .Where(o => o.Status == OrderStatus.Pending && o.OrderDate < cutoff)
-                        .Include(o => o.OrderItems)
-                        .Include(o => o.SellerGroups)
-                        .Include(o => o.Payments)
-                        .AsTracking(),
-                    cancellationToken);
-
-            if (staleOrders.Count == 0)
-                return 0;
-
-            _logger.LogInformation("Found {Count} abandoned pending orders to cancel.", staleOrders.Count);
-
-            foreach (var order in staleOrders)
-            {
-                order.Cancel();
-
-                foreach (var group in order.SellerGroups)
-                {
-                    group.Cancel();
-                }
-
-                foreach (var item in order.OrderItems)
-                {
-                    await inventoryService.ReleaseAsync(item.ListingId, item.Quantity, cancellationToken);
-                }
-
-                foreach (var payment in order.Payments)
-                {
-                    if (payment.State is PaymentState.Pending or PaymentState.Initiated)
-                    {
-                        payment.TransitionTo(PaymentState.Cancelled, "abandoned: order cancelled by timeout");
-                        unitOfWork.Repository<Payment>().Update(payment);
-                    }
-                }
-
-                // M7.13: Restore coupon quota if abandoned order is cancelled
-                if (order.CouponId.HasValue && !order.CouponQuotaRefunded)
-                {
-                    var coupon = await unitOfWork.Repository<Coupon>()
-                        .FirstOrDefaultAsync(new Spec<Coupon>().Where(c => c.CouponId == order.CouponId.Value).AsTracking(), cancellationToken);
-
-                    if (coupon != null && coupon.UsedCount > 0)
-                    {
-                        coupon.UsedCount--;
-                        unitOfWork.Repository<Coupon>().Update(coupon);
-                    }
-
-                    order.CouponQuotaRefunded = true;
-                }
-
-                unitOfWork.Repository<Order>().Update(order);
-            }
-
-            await unitOfWork.SaveChangesAsync(cancellationToken);
-
-            _logger.LogWarning("AbandonedOrderCleanupService cancelled {Count} abandoned orders and released inventory.", staleOrders.Count);
-            return staleOrders.Count;
+            var sweeper = scope.ServiceProvider.GetRequiredService<IAbandonedOrderSweeper>();
+            return await sweeper.SweepAsync(_timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -133,7 +66,7 @@ public sealed class AbandonedOrderCleanupService : BackgroundService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Error occurred during AbandonedOrderCleanupService execution.");
+            _logger.LogError(ex, "AbandonedOrderCleanupService iteration failed.");
             return 0;
         }
     }

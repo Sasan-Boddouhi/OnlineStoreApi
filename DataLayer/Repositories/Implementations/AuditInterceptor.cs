@@ -1,22 +1,24 @@
-using Microsoft.EntityFrameworkCore.Diagnostics;
+using Application.Entities;
+using Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using Application.Interfaces;
-using Application.Entities;
 
 namespace DataLayer.Repositories.Implementations
 {
     public class AuditInterceptor : SaveChangesInterceptor
     {
         private readonly ICurrentUserService _currentUserService;
+        private readonly TimeProvider _timeProvider;
 
-        public AuditInterceptor(ICurrentUserService currentUserService)
+        public AuditInterceptor(ICurrentUserService currentUserService, TimeProvider? timeProvider = null)
         {
             _currentUserService = currentUserService;
+            _timeProvider = timeProvider ?? TimeProvider.System;
         }
 
         public override InterceptionResult<int> SavingChanges(
@@ -45,6 +47,7 @@ namespace DataLayer.Repositories.Implementations
                            (e.State == EntityState.Added || e.State == EntityState.Modified));
 
             var userId = _currentUserService?.TryGetCurrentUserId();
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
 
             foreach (var entry in entries)
             {
@@ -52,14 +55,14 @@ namespace DataLayer.Repositories.Implementations
 
                 if (entry.State == EntityState.Added)
                 {
-                    entity.CreatedOn = DateTime.UtcNow;
-                    entity.ModifiedOn = DateTime.UtcNow;
+                    entity.CreatedOn = now;
+                    entity.ModifiedOn = now;
                     entity.CreatedById = userId;
                     entity.ModifiedById = userId;
                 }
                 else if (entry.State == EntityState.Modified)
                 {
-                    entity.ModifiedOn = DateTime.UtcNow;
+                    entity.ModifiedOn = now;
                     entity.ModifiedById = userId;
                     entry.Property(nameof(AuditableEntity.CreatedOn)).IsModified = false;
                     entry.Property(nameof(AuditableEntity.CreatedById)).IsModified = false;

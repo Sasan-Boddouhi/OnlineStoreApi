@@ -1,6 +1,5 @@
-﻿using System.Linq.Expressions;
-using System.Reflection;
 using Application.Common.Queries;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -11,7 +10,8 @@ using BusinessLogic.Services.Implementations;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
-using Application.Common.Specifications;
+using System.Linq.Expressions;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Unit.Services;
 
@@ -91,7 +91,7 @@ public class ProvinceServiceTests
     {
         var dto = CreateCreateDto("");
         Func<Task> act = () => _service.CreateAsync(dto);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("*خطا در ایجاد استان*");
+        await act.Should().ThrowAsync<BusinessException>().WithMessage("*نام استان الزامی*");
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class ProvinceServiceTests
         var dto = CreateCreateDto("Fars");
         _provinceRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<Province, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
         Func<Task> act = () => _service.CreateAsync(dto);
-        await act.Should().ThrowAsync<BusinessException>().WithMessage("*خطا در ایجاد استان*");
+        await act.Should().ThrowAsync<ConflictException>().WithMessage("*استانی با این نام*");
     }
 
     [Fact]

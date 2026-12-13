@@ -1,10 +1,8 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
-using BusinessLogic.DTOs.OrderItem;
 using BusinessLogic.DTOs.Listing;
+using BusinessLogic.DTOs.OrderItem;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Seller;
 using BusinessLogic.Services.Interfaces;
@@ -13,11 +11,13 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
 /// <summary>
-/// Phase 8 — پرداخت: idempotency، ماشین حالت، webhook، برگشت وجه،
+/// Phase 8 — پرداخت: idempotency، ماشین حالت، برگشت وجه،
 /// R35 (DeliveredAt)، R36 (sellers/me) و R37 (تسویه در داشبورد).
 /// </summary>
 public class Phase8PaymentTests : BaseIntegrationTest
@@ -27,7 +27,6 @@ public class Phase8PaymentTests : BaseIntegrationTest
     private IOrderService OrderService => GetService<IOrderService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
-    private IPaymentSignatureValidator SignatureValidator => GetService<IPaymentSignatureValidator>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
     public Phase8PaymentTests(IntegrationTestFactory<Program> factory) : base(factory) { }
@@ -53,7 +52,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
         // چیدمان مستقیم وضعیت (TransitionTo فقط برای مسیر مجاز است).
         var payment = new Payment { InvoiceId = 1, Amount = 100, State = from };
 
-        var act = () => payment.TransitionTo(to);
+        var act = () => payment.TransitionTo(to, DateTime.UtcNow);
 
         act.Should().Throw<InvalidOperationException>()
             .WithMessage($"*{from}*{to}*");
@@ -64,15 +63,21 @@ public class Phase8PaymentTests : BaseIntegrationTest
     {
         var payment = new Payment { InvoiceId = 1, Amount = 100 };
 
+        var now = DateTime.UtcNow;
         payment.TransactionId = "AUTH-1";
-        payment.TransitionTo(PaymentState.Pending);
+        payment.TransitionTo(PaymentState.Pending, now);
         payment.State.Should().Be(PaymentState.Pending);
 
         payment.GatewayReference = "REF-1";
-        payment.TransitionTo(PaymentState.Succeeded);
+        payment.TransitionTo(PaymentState.Succeeded, now);
         payment.State.Should().Be(PaymentState.Succeeded);
 
-        payment.TransitionTo(PaymentState.Refunded);
+        // Batch 41 (FIN-01): برگشت وجه همیشه از RefundPending می‌گذرد؛ میان‌بر Succeeded → Refunded حذف شد.
+        payment.TransitionTo(PaymentState.RefundPending, now);
+        payment.State.Should().Be(PaymentState.RefundPending);
+
+        payment.TransitionTo(PaymentState.Refunded, now);
+        payment.State.Should().Be(PaymentState.Refunded);
     }
 
     // ==================== Idempotency ====================
@@ -99,7 +104,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task InitiatePayment_SameKeyDifferentOrder_IsRejected()
+    public async Task InitiatePayment_SameKeyOnDifferentOrders_IsScopedToEachOrder()
     {
         var (firstOrder, buyerUser) = await CreatePayableOrderAsync(50m);
         var (secondOrder, _) = await CreatePayableOrderAsync(60m, buyerUser);
@@ -107,12 +112,19 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         var key = $"key-{Guid.NewGuid():N}";
 
-        await PaymentService.InitiateAsync(firstOrder.OrderId, key);
+        // Batch 63: the idempotency key is scoped to the order. The same key on a second order creates a
+        // separate payment; only a replay on the same order returns the earlier payment.
+        var first = await PaymentService.InitiateAsync(firstOrder.OrderId, key);
+        var second = await PaymentService.InitiateAsync(secondOrder.OrderId, key);
 
-        var act = () => PaymentService.InitiateAsync(secondOrder.OrderId, key);
+        first.IsReplay.Should().BeFalse();
+        second.IsReplay.Should().BeFalse();
+        second.PaymentId.Should().NotBe(first.PaymentId);
+        second.OrderId.Should().Be(secondOrder.OrderId);
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
-        ex.And.Code.Should().Be("IDEMPOTENCY_KEY_REUSED");
+        var replay = await PaymentService.InitiateAsync(secondOrder.OrderId, key);
+        replay.IsReplay.Should().BeTrue();
+        replay.PaymentId.Should().Be(second.PaymentId);
     }
 
     [Fact]
@@ -168,7 +180,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         var failAct = () => PaymentService.VerifyAsync(failedAuthority);
 
-        var ex = await failAct.Should().ThrowAsync<BusinessException>();
+        var ex = await failAct.Should().ThrowAsync<ConflictException>(); // Batch 54 (API-06): gateway rejection at verify is 409
         ex.And.Code.Should().Be("GATEWAY_FAILED");
 
         var reloadedPayment = await DbContext.Payment.AsNoTracking()
@@ -196,77 +208,10 @@ public class Phase8PaymentTests : BaseIntegrationTest
         again.PaymentId.Should().Be(initiation.PaymentId);
     }
 
-    // ==================== Webhook ====================
-
-    [Fact]
-    public async Task Webhook_WithValidSignature_CompletesPayment()
-    {
-        var (order, buyerUser) = await CreatePayableOrderAsync(75m);
-        SetCurrentUser(buyerUser, "Customer");
-
-        var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
-
-        var payload = $"{{\"authority\":\"{initiation.Authority}\",\"status\":\"succeeded\"}}";
-        var signature = SignatureValidator.Sign(payload);
-
-        var result = await PaymentService.HandleWebhookAsync(payload, signature);
-
-        result.State.Should().Be(PaymentState.Succeeded);
-    }
-
-    [Fact]
-    public async Task Webhook_WithInvalidSignature_IsRejectedBeforeAnyChange()
-    {
-        var (order, buyerUser) = await CreatePayableOrderAsync(75m);
-        SetCurrentUser(buyerUser, "Customer");
-
-        var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
-
-        var payload = $"{{\"authority\":\"{initiation.Authority}\",\"status\":\"succeeded\"}}";
-
-        var act = () => PaymentService.HandleWebhookAsync(payload, "deadbeef");
-
-        var ex = await act.Should().ThrowAsync<ForbiddenException>();
-        ex.And.Code.Should().Be("INVALID_SIGNATURE");
-
-        // هیچ تغییری نباید رخ داده باشد.
-        var payment = await DbContext.Payment.AsNoTracking()
-            .FirstAsync(p => p.PaymentId == initiation.PaymentId);
-        payment.State.Should().Be(PaymentState.Pending);
-    }
-
-    [Fact]
-    public async Task Webhook_WithoutSignature_IsRejected()
-    {
-        var payload = "{\"authority\":\"x\",\"status\":\"succeeded\"}";
-
-        var act = () => PaymentService.HandleWebhookAsync(payload, null);
-
-        await act.Should().ThrowAsync<ForbiddenException>();
-    }
-
-    [Fact]
-    public async Task Webhook_Duplicate_DoesNotRegressState()
-    {
-        var (order, buyerUser) = await CreatePayableOrderAsync(75m);
-        SetCurrentUser(buyerUser, "Customer");
-
-        var initiation = await PaymentService.InitiateAsync(order.OrderId, null);
-        var payload = $"{{\"authority\":\"{initiation.Authority}\",\"status\":\"succeeded\"}}";
-        var signature = SignatureValidator.Sign(payload);
-
-        await PaymentService.HandleWebhookAsync(payload, signature);
-
-        // همان webhook دوباره
-        var second = await PaymentService.HandleWebhookAsync(payload, signature);
-
-        second.State.Should().Be(PaymentState.Succeeded);
-    }
-
     // ==================== برگشت وجه ====================
 
     [Fact]
-    public async Task OrderCancelled_AfterPayment_PaymentIsRefunded()
+    public async Task OrderCancelled_AfterPayment_PaymentIsRefundPending()
     {
         var (order, buyerUser) = await CreatePayableOrderAsync(140m);
         SetCurrentUser(buyerUser, "Customer");
@@ -280,7 +225,8 @@ public class Phase8PaymentTests : BaseIntegrationTest
         var payment = await DbContext.Payment.AsNoTracking()
             .FirstAsync(p => p.PaymentId == initiation.PaymentId);
 
-        payment.State.Should().Be(PaymentState.Refunded);
+        // Batch 41 (FIN-01): پول هنوز برنگشته است؛ پرداخت در صف برگشت وجه می‌ماند تا ادمین برگشت را تأیید کند.
+        payment.State.Should().Be(PaymentState.RefundPending);
     }
 
     [Fact]
@@ -417,7 +363,8 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         actions.Should().Contain("Payment.Initiated");
         actions.Should().Contain("Payment.Succeeded");
-        actions.Should().Contain("Payment.Refunded");
+        // Batch 41 (FIN-01): لغو سفارش پرداخت‌شده فقط درخواست برگشت وجه ثبت می‌کند؛ «Payment.Refunded» پس از تأیید برگشت واقعی پول.
+        actions.Should().Contain("Payment.RefundRequested");
     }
 
     // ==================== Helpers ====================
@@ -434,7 +381,7 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<TokenResponse>();
+        var result = await response.Content.ReadFromJsonAsync<TokenResponse>(TestJson.Options);
         return result!.AccessToken;
     }
 
@@ -451,7 +398,6 @@ public class Phase8PaymentTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0912{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -503,11 +449,11 @@ public class Phase8PaymentTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(
             buyerCustomerId, "P8 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = 1
-        });
+        } });
 
         // مبلغ از دیتابیس خوانده شود تا با آنچه سرویس محاسبه می‌کند یکی باشد.
         var reloaded = await OrderService.GetOrderDetailsAsync(buyerUserId.Value, order.OrderId);
@@ -524,7 +470,8 @@ public class Phase8PaymentTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P8-{Guid.NewGuid():N}", Price = price, SubcategoryId = 1
+            Name = $"P8-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
@@ -546,7 +493,10 @@ public class Phase8PaymentTests : BaseIntegrationTest
     {
         var (order, buyerUser) = await CreatePayableOrderAsync(100m);
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 
         var group = await DbContext.OrderSellerGroup.AsNoTracking()

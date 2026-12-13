@@ -1,10 +1,10 @@
-﻿using System.Security.Claims;
-using DataLayer.Context;
+using Application.Interfaces.Security;
 using FluentAssertions;
 using Microsoft.AspNetCore.Authorization;
 using Online_Store_Application.Authorization;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Security.Claims;
 
 namespace OnlineStore.Tests.Integration.Authorization;
 
@@ -14,7 +14,7 @@ namespace OnlineStore.Tests.Integration.Authorization;
 /// </summary>
 public class PermissionHandlerTests : BaseIntegrationTest
 {
-    private AppDbContext DbContext => GetService<AppDbContext>();
+    private IRolePermissionCacheService RolePermissionCache => GetService<IRolePermissionCacheService>();
 
     public PermissionHandlerTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
@@ -28,7 +28,7 @@ public class PermissionHandlerTests : BaseIntegrationTest
     {
         var requirement = new PermissionRequirement(permission);
         var context = new AuthorizationHandlerContext(new[] { requirement }, CreateUser(roles), null);
-        var handler = new PermissionHandler(DbContext);
+        var handler = new PermissionHandler(RolePermissionCache);
 
         await handler.HandleAsync(context);
 
@@ -105,7 +105,7 @@ public class PermissionHandlerTests : BaseIntegrationTest
         var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
         var context = new AuthorizationHandlerContext(new[] { requirement }, anonymous, null);
 
-        await new PermissionHandler(DbContext).HandleAsync(context);
+        await new PermissionHandler(RolePermissionCache).HandleAsync(context);
 
         context.HasSucceeded.Should().BeFalse();
     }

@@ -9,19 +9,28 @@ namespace BusinessLogic.Services.Interfaces
         Task<SellerDto> CreateAsync(CreateSellerDto dto, CancellationToken cancellationToken = default);
         Task<SellerDto> GetByIdAsync(int sellerId, CancellationToken cancellationToken = default);
 
-    /// <summary>
-    /// Phase 8 (R36): پروفایل فروشگاهِ کاربر جاری.
-    /// اگر کاربر فروشگاه نداشته باشد null برمی‌گردد (کنترلر 404 می‌دهد).
-    /// </summary>
-    Task<SellerDto?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
-        Task<IReadOnlyList<SellerDto>> GetAllAsync(CancellationToken cancellationToken = default);
+        /// <summary>Batch 50: نمای عمومی فروشندهٔ تأییدشده و فعال (بدون دادهٔ خصوصی)؛ بقیه 404.</summary>
+        Task<SellerPublicDto> GetPublicByIdAsync(int sellerId, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Phase 8 (R36): پروفایل فروشگاهِ کاربر جاری.
+        /// اگر کاربر فروشگاه نداشته باشد null برمی‌گردد (کنترلر 404 می‌دهد).
+        /// </summary>
+        Task<SellerDto?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<SellerDto>> GetAllAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
         Task<SellerDto> UpdateProfileAsync(int sellerId, UpdateSellerProfileDto dto, CancellationToken cancellationToken = default);
         Task<SellerDto> UpdateAsync(int sellerId, UpdateSellerDto dto, CancellationToken cancellationToken = default);
         Task DeleteAsync(int sellerId, CancellationToken cancellationToken = default);
 
+        // Batch 50 (CEO-03): احراز هویت فروشنده و حساب بانکی.
+        Task<SellerDto> SubmitKycAsync(int userId, SubmitSellerKycDto dto, CancellationToken cancellationToken = default);
+        Task<SellerDto> ApproveKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default);
+        Task<SellerDto> RejectKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default);
+        Task<SellerDto> SuspendKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default);
+
         Task<SellerProductDto> CreateListingAsync(CreateSellerProductDto dto, CancellationToken cancellationToken = default);
         Task<SellerProductDto> GetListingAsync(int listingId, CancellationToken cancellationToken = default);
-        Task<IReadOnlyList<SellerProductDto>> GetListingsAsync(int? sellerId = null, CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<SellerProductDto>> GetListingsAsync(int? sellerId = null, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
         Task<IReadOnlyList<VariantListingDto>> GetListingsByVariantIdAsync(int variantId, CancellationToken cancellationToken = default);
         Task<SellerProductDto> UpdateListingAsync(int sellerId, int listingId, UpdateSellerProductDto dto, CancellationToken cancellationToken = default);
 

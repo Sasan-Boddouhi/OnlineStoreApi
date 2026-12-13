@@ -1,11 +1,11 @@
-using Application.Entities;
-using Application.Interfaces;
 using Application.Common.Specifications;
+using Application.Entities;
 using Application.Exceptions;
+using Application.Interfaces;
 using AutoMapper;
+using BusinessLogic.DTOs.Address;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
-using BusinessLogic.DTOs.Address;
 
 namespace BusinessLogic.Services.Implementations;
 
@@ -56,11 +56,16 @@ public sealed class AddressService : IAddressService
 
             return _mapper.Map<AddressDto>(address);
         }
+        catch (AppException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw;
+        }
         catch (Exception ex)
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             _logger.LogError(ex, "Failed to create address for user {UserId}", userId);
-            throw new BusinessException("خطا در ایجاد آدرس", "ADDRESS_CREATE_ERROR");
+            throw;
         }
     }
 

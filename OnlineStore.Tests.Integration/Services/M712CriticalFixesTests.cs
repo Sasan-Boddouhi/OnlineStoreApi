@@ -1,5 +1,3 @@
-using System.Net;
-using System.Text;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -14,11 +12,14 @@ using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
 using FluentAssertions;
+using Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Text;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -26,6 +27,7 @@ namespace OnlineStore.Tests.Integration.Services;
 public class M712CriticalFixesTests : BaseIntegrationTest
 {
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IOrderService OrderService => GetService<IOrderService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ICouponService CouponService => GetService<ICouponService>();
@@ -64,7 +66,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -79,10 +80,20 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         DbContext.Seller.Add(seller);
         await DbContext.SaveChangesAsync();
 
+        // Batch 50: تسویه فقط با حساب بانکی وارسی‌شده ممکن است؛ این تست جریان بدهی/تسویه را می‌سنجد.
+        DbContext.SellerBankAccount.Add(new SellerBankAccount
+        {
+            SellerId = seller.SellerId,
+            Sheba = "IR820540102680020817909002",
+            HolderName = seller.StoreName,
+            IsVerified = true
+        });
+        await DbContext.SaveChangesAsync();
+
         var product = new Product
         {
             Name = $"P-{Guid.NewGuid():N}",
-            Price = price,
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true
@@ -142,12 +153,14 @@ public class M712CriticalFixesTests : BaseIntegrationTest
 
     // 1. Coupon Financial Distribution to SellerGroups
     [Fact]
-    public async Task Coupon_DiscountIsDistributedProportionally_ToSellerGroups_AndDeductedFromSellerPayable()
+    public async Task Coupon_DiscountIsDistributedProportionally_ToSellerGroups_AndFundedByThePlatform()
     {
-        var (sellerA, _, _, listingA) = await SetupListingWithStockAsync(price: 600m, stock: 10m);
-        var (sellerB, _, _, listingB) = await SetupListingWithStockAsync(price: 400m, stock: 10m);
+        // Batch 45: renamed from "...AndDeductedFromSellerPayable". A platform coupon is the platform's cost and is
+        // no longer deducted from the seller (FIN-04, N5). Amounts ×1000 because of the N7 gateway minimum (10,000 IRR).
+        var (sellerA, _, _, listingA) = await SetupListingWithStockAsync(price: 600_000m, stock: 10m);
+        var (sellerB, _, _, listingB) = await SetupListingWithStockAsync(price: 400_000m, stock: 10m);
 
-        // 10% coupon: total 1000 => 100 discount (60 to A, 40 to B)
+        // 10% coupon: total 1,000,000 => 100,000 discount (60,000 to A, 40,000 to B)
         var coupon = await CouponService.CreateAsync(new CreateCouponDto
         {
             Code = $"OFF-{Guid.NewGuid():N}",
@@ -161,7 +174,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerUser);
         await DbContext.SaveChangesAsync();
@@ -172,7 +184,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingA.ListingId, Quantity = 1 });
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingB.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Multi",
             ShippingAddress = "Street 1",
@@ -180,8 +192,8 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             CouponCode = coupon.Code
         });
 
-        order.TotalAmount.Should().Be(900m);
-        order.DiscountAmount.Should().Be(100m);
+        order.TotalAmount.Should().Be(900_000m);
+        order.DiscountAmount.Should().Be(100_000m);
 
         var groups = await DbContext.OrderSellerGroup
             .Where(g => g.OrderId == order.OrderId)
@@ -191,11 +203,14 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         var groupA = groups.First(g => g.SellerId == sellerA.SellerId);
         var groupB = groups.First(g => g.SellerId == sellerB.SellerId);
 
-        groupA.DiscountAmount.Should().Be(60m);
-        groupB.DiscountAmount.Should().Be(40m);
+        groupA.DiscountAmount.Should().Be(60_000m);
+        groupB.DiscountAmount.Should().Be(40_000m);
+        groupA.PlatformDiscountShare.Should().Be(60_000m);
+        groupB.PlatformDiscountShare.Should().Be(40_000m);
 
-        // SellerPayable before commission snapshot reflects discount deduction
-        groupA.SellerPayable.Should().BeLessThan(groupA.SubTotal);
+        // Batch 45: seller payable = items − 10% commission on the price before the coupon; the coupon is not deducted.
+        groupA.SellerPayable.Should().Be(540_000m);
+        groupB.SellerPayable.Should().Be(360_000m);
     }
 
     // 2. Coupon Usage Limits (Global & Per-User)
@@ -219,7 +234,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerA);
         await DbContext.SaveChangesAsync();
@@ -230,7 +244,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyerA.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
         // First checkout succeeds
-        var order1 = await CartService.CheckoutAsync(buyerA.UserId, null, new CheckoutDto
+        var order1 = await CheckoutService.CheckoutAsync(buyerA.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer A",
             ShippingAddress = "Address A",
@@ -246,7 +260,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerB);
         await DbContext.SaveChangesAsync();
@@ -256,7 +269,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         SetCurrentUser(buyerB.UserId, "Customer");
         await CartService.AddItemAsync(buyerB.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var act = () => CartService.CheckoutAsync(buyerB.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyerB.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer B",
             ShippingAddress = "Address B",
@@ -264,13 +277,13 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             CouponCode = coupon.Code
         });
 
-        await act.Should().ThrowAsync<BusinessException>()
+        await act.Should().ThrowAsync<UnprocessableEntityException>() // Batch 54 (API-06): coupon refusal is 422, not 400
             .WithMessage("*ظرفیت استفاده*");
     }
 
     // 3. Order State Machine: MarkShipped requires Processing, Cancel blocks Returned
     [Fact]
-    public async Task Order_InvalidStateTransitions_ThrowInvalidOperationException()
+    public void Order_InvalidStateTransitions_ThrowInvalidOperationException()
     {
         var order = new Order
         {
@@ -294,7 +307,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         order.Status.Should().Be(OrderStatus.Returned);
 
         // 3. Returned order cannot be cancelled
-        var actCancel = () => order.Cancel();
+        var actCancel = () => order.Cancel(DateTime.UtcNow);
         actCancel.Should().Throw<InvalidOperationException>()
             .WithMessage("*cannot cancel*");
     }
@@ -311,7 +324,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Clawback",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyer);
         await DbContext.SaveChangesAsync();
@@ -321,15 +333,19 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Clawback",
             ShippingAddress = "Tehran",
             ShippingPhoneNumber = "09120000000"
         });
 
+        // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+
         SetCurrentUser(buyer.UserId, "Customer");
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
 
         // Deliver order
         SetCurrentUser(1, "Admin");
@@ -337,7 +353,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
 
         // Mark payout as Paid
         var payout = await DbContext.SellerPayout.FirstAsync(p => p.SellerId == seller.SellerId);
-        payout.MarkPaid("BANK-REF-123");
+        payout.MarkPaid("BANK-REF-123", 0m, payout.AvailableAtUtc); // Batch 44: پس از دورهٔ نگه‌داشت
         await DbContext.SaveChangesAsync();
 
         // Now Admin marks order as Returned
@@ -348,7 +364,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             .FirstOrDefaultAsync(d => d.SellerId == seller.SellerId);
 
         debt.Should().NotBeNull();
-        debt!.Amount.Should().Be(payout.Amount);
+        debt!.OriginalAmount.Should().Be(payout.Amount); // Batch 44: ستون Amount به OriginalAmount تغییر نام داد
         debt.IsSettled.Should().BeFalse();
         debt.Reason.Should().Contain("Clawback");
     }
@@ -378,7 +394,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
 
     // 6. User Deletion with Sessions & RefreshTokens
     [Fact]
-    public async Task UserService_DeleteAsync_DeletesUserWithTokens_WithoutFKCrash()
+    public async Task UserService_DeleteAsync_DeactivatesUserAndRevokesTokens_WithoutFKCrash()
     {
         var user = new User
         {
@@ -386,7 +402,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Me",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -408,24 +423,25 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         {
             UserId = user.UserId,
             SessionId = session.Id,
-            TokenHash = "hash",
             TokenIdentifier = "ident",
             CreatedAt = DateTime.UtcNow,
             ExpiryDate = DateTime.UtcNow.AddDays(7),
-            AbsoluteExpiry = DateTime.UtcNow.AddDays(7),
-            FamilyCreatedAt = DateTime.UtcNow,
             IsRevoked = false
         };
         DbContext.RefreshToken.Add(token);
         await DbContext.SaveChangesAsync();
 
-        // Delete user via UserService
+        // Delete user via UserService (act as seeded admin #1)
+        var fake = (FakeCurrentUserService)GetService<Application.Interfaces.ICurrentUserService>();
+        fake.CurrentUserId = 1;
+        fake.CurrentUserRole = "Admin";
         var deleted = await UserService.DeleteAsync(user.UserId);
         deleted.Should().BeTrue();
 
-        (await DbContext.User.AnyAsync(u => u.UserId == user.UserId)).Should().BeFalse();
-        (await DbContext.UserSession.AnyAsync(s => s.UserId == user.UserId)).Should().BeFalse();
-        (await DbContext.RefreshToken.AnyAsync(r => r.UserId == user.UserId)).Should().BeFalse();
+        // Batch 11: حذف کاربر حذف نرم است؛ ردیف‌ها می‌مانند ولی کاربر غیرفعال و نشست و توکن‌هایش باطل می‌شوند.
+        (await DbContext.User.AsNoTracking().SingleAsync(u => u.UserId == user.UserId)).IsActive.Should().BeFalse();
+        (await DbContext.UserSession.AsNoTracking().SingleAsync(s => s.UserId == user.UserId)).Status.Should().Be(UserSession.SessionStatus.Revoked);
+        (await DbContext.RefreshToken.AsNoTracking().SingleAsync(r => r.UserId == user.UserId)).IsRevoked.Should().BeTrue();
     }
 
     // 7. UnitOfWork Rollback clears ChangeTracker
@@ -440,7 +456,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Rollback",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         await UnitOfWork.Repository<User>().AddAsync(user);
 
@@ -466,7 +481,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyer);
         await DbContext.SaveChangesAsync();
@@ -477,7 +491,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
         var key = $"IDEMP-{Guid.NewGuid():N}";
-        var order1 = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order1 = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Idempotent Buyer",
             ShippingAddress = "Street 1",
@@ -486,7 +500,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         });
 
         // Submit duplicate checkout with the same IdempotencyKey
-        var order2 = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order2 = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Idempotent Buyer",
             ShippingAddress = "Street 1",
@@ -502,7 +516,8 @@ public class M712CriticalFixesTests : BaseIntegrationTest
     [Fact]
     public async Task Checkout_RestoresCouponQuota_WhenOrderCancelled()
     {
-        var (_, _, _, listing) = await SetupListingWithStockAsync(price: 100m, stock: 10m);
+        // Batch 45 (N7): price ×1000; a 15% coupon on 100 IRR would now be capped to 0 by the 10,000 IRR gateway minimum.
+        var (_, _, _, listing) = await SetupListingWithStockAsync(price: 100_000m, stock: 10m);
 
         var coupon = await CouponService.CreateAsync(new CreateCouponDto
         {
@@ -519,7 +534,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyer);
         await DbContext.SaveChangesAsync();
@@ -529,7 +543,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Restore Buyer",
             ShippingAddress = "Street 1",
@@ -550,7 +564,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
 
         // Customer can reuse the coupon!
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        var order2 = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order2 = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Restore Buyer",
             ShippingAddress = "Street 1",
@@ -559,7 +573,7 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         });
 
         order2.Should().NotBeNull();
-        order2.DiscountAmount.Should().Be(15m);
+        order2.DiscountAmount.Should().Be(15_000m);
     }
 
     // 10. WebP 8..11 Magic Byte Signature Verification
@@ -596,21 +610,33 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         var debt = new SellerDebt
         {
             SellerId = seller.SellerId,
-            Amount = 300m,
-            Reason = "Clawback test",
-            IsSettled = false
+            OriginalAmount = 300m, // Batch 44: Amount → OriginalAmount؛ IsSettled فقط با ApplySettlement تغییر می‌کند
+            Reason = "Clawback test"
         };
         DbContext.SellerDebt.Add(debt);
         await DbContext.SaveChangesAsync();
 
-        var payout = new SellerPayout(seller.SellerId, null, 800m, DateTime.UtcNow.AddDays(-2), DateTime.UtcNow);
+        // Batch 44 (FIN-02): تسویه از AvailableAtUtc (برای تسویهٔ دستی = PeriodEnd) قابل پرداخت است و سرویس ساعت تست را
+        // می‌خواند؛ پس دوره باید پیش از «اکنون»ِ ساعت تست بسته شده باشد (DateTime.UtcNow از ساعت ثابت تست جلوتر است).
+        var clockNow = Factory.Clock.GetUtcNow().UtcDateTime;
+        var payout = new SellerPayout(seller.SellerId, null, 800m, clockNow.AddDays(-3), clockNow.AddDays(-1));
         DbContext.SellerPayout.Add(payout);
         await DbContext.SaveChangesAsync();
 
         var payoutService = GetService<ISellerPayoutService>();
         await payoutService.MarkAsPaidAsync(payout.SellerPayoutId, "BANK-SETTLE-001");
 
+        DbContext.ChangeTracker.Clear();
         var reloadedDebt = await DbContext.SellerDebt.FirstAsync(d => d.SellerDebtId == debt.SellerDebtId);
         reloadedDebt.IsSettled.Should().BeTrue();
+
+        // Batch 44 (F-09): مبلغ اصلی بدهی حفظ می‌شود و کسر روی خودِ تسویه ثبت می‌شود (پیش‌تر فقط IsSettled سنجیده می‌شد
+        // و ادمین ۸۰۰ را واریز می‌کرد در حالی که ۳۰۰ بدهی «تسویه‌شده» علامت می‌خورد).
+        reloadedDebt.OriginalAmount.Should().Be(300m);
+        reloadedDebt.SettledAmount.Should().Be(300m);
+        reloadedDebt.SettledAtUtc.Should().NotBeNull();
+        var reloadedPayout = await DbContext.SellerPayout.AsNoTracking().FirstAsync(p => p.SellerPayoutId == payout.SellerPayoutId);
+        reloadedPayout.DebtOffsetAmount.Should().Be(300m);
+        reloadedPayout.NetAmount.Should().Be(500m);
     }
 }

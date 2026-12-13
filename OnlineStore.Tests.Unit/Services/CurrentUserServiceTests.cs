@@ -1,10 +1,10 @@
-﻿using System.Security.Claims;
 using Application.Exceptions;
 using Application.Interfaces;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Moq;
 using Online_Store_Application.Services;
+using System.Security.Claims;
 
 namespace OnlineStore.Tests.Unit.Services;
 

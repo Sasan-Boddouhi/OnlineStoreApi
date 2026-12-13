@@ -1,31 +1,25 @@
-using Application.BackgroundJobs;
-using Infrastructure.BackgroundJobs;
-using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Options;
-using Asp.Versioning;
 using Application.Common.Specifications;
 using Application.Entities;
-using Application.Features.Users.CreateUser;
+using Application.Exceptions;
 using Application.Interfaces;
 using Application.Interfaces.Security;
-using Application.Interfaces.Services;
-using Application.Middleware;
 using Application.Options;
+using Asp.Versioning;
 using BusinessLogic.Extensions;
 using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
 using DataLayer.Extensions;
-using DataLayer.Security;
 using HealthChecks.UI.Client;
+using Infrastructure.Extensions;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Mvc;
-using MediatR;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.AspNetCore.Authorization;
 using Online_Store_Application.Authorization;
 using Online_Store_Application.Extensions;
 using Online_Store_Application.Middleware;
@@ -35,10 +29,18 @@ using Serilog;
 using Serilog.Enrichers.Span;
 using System.Security.Claims;
 using System.Text;
-using System.Threading.RateLimiting;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Batch 91 (EM-08): اعتبارسنجی گراف DI در Development (و Testing) هنگام ساخت میزبان.
+builder.Host.UseDefaultServiceProvider((context, options) =>
+{
+    var validate = context.HostingEnvironment.IsDevelopment()
+                   || context.HostingEnvironment.IsEnvironment("Testing");
+    options.ValidateScopes = validate;
+    options.ValidateOnBuild = validate;
+});
 
 Log.Logger = new LoggerConfiguration()
     .Enrich.WithSpan()
@@ -53,12 +55,32 @@ builder.Services.AddControllers(options =>
 
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
 })
-.AddNewtonsoftJson(options =>
+// Batch 40 (SEC-05): فقط JSON؛ formatterهای XML حذف شدند (بدنهٔ XML → 415، Accept: xml → همان JSON).
+// Batch 55 (N13): سریال‌ساز قرارداد System.Text.Json است — camelCase، enum رشته‌ای در هر دو جهت،
+// تاریخ همیشه UTC با Z و مبلغ صحیح ریال (با ویژگی [Rial] روی ویژگی‌های پولی).
+.AddJsonOptions(options =>
 {
-    options.SerializerSettings.ReferenceLoopHandling =
-    Newtonsoft.Json.ReferenceLoopHandling.Ignore;
-})
-.AddXmlDataContractSerializerFormatters();
+    var json = options.JsonSerializerOptions;
+    json.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    json.PropertyNameCaseInsensitive = true;
+    json.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.Never;
+
+    // enumها PascalCase هستند؛ عدد پذیرفته نمی‌شود و مقدار ناشناخته به 422 تبدیل می‌شود.
+    json.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter(allowIntegerValues: false));
+    json.Converters.Add(new Online_Store_Application.Serialization.UtcDateTimeJsonConverter());
+    json.Converters.Add(new Online_Store_Application.Serialization.NullableUtcDateTimeJsonConverter());
+
+    // N14: سقف عمق بدنهٔ JSON صریح؛ تست N14JsonDepthTests آن را قفل می‌کند.
+    json.MaxDepth = Online_Store_Application.Middleware.JsonDepthGuardMiddleware.MaxDepth;
+
+    // Batch 55 (API-03): ویژگی‌های decimal پولی (نه تعداد/درصد) همیشه عدد صحیح ریال‌اند.
+    json.TypeInfoResolver = new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver
+    {
+        Modifiers = { Online_Store_Application.Serialization.RialJsonConvention.Apply }
+    };
+});
+
+builder.Services.AddSingleton<Microsoft.AspNetCore.Mvc.Infrastructure.ProblemDetailsFactory, CodedProblemDetailsFactory>();
 
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
@@ -74,12 +96,13 @@ builder.Services.Configure<ApiBehaviorOptions>(options =>
 
         var problem = new ValidationProblemDetails(errors)
         {
+            Type = ErrorCodes.TypeUri(ErrorCodes.ValidationError.Code),
             Status = StatusCodes.Status422UnprocessableEntity,
             Title = "Validation failed",
-            Detail = "One or more validation errors occurred.",
+            Detail = ErrorCodes.ValidationError.Message,
             Instance = context.HttpContext.Request.Path
         };
-        problem.Extensions["code"] = "VALIDATION_ERROR";
+        problem.Extensions["code"] = ErrorCodes.ValidationError.Code;
         problem.Extensions["traceId"] = context.HttpContext.TraceIdentifier;
 
         return new UnprocessableEntityObjectResult(problem);
@@ -100,6 +123,13 @@ builder.Services.AddApiVersioning(options =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
+
+// Batch 58: یک سبک مسیر — URLهای تولیدشده و مستندشده با حروف کوچک.
+builder.Services.Configure<Microsoft.AspNetCore.Routing.RouteOptions>(options =>
+{
+    options.LowercaseUrls = true;
+    options.LowercaseQueryStrings = false;
+});
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
@@ -168,11 +198,6 @@ builder.Services.AddDataLayerServices(databaseOptions);
 builder.Services.AddApplicationHealthChecks(databaseOptions, redisOptions);
 
 builder.Services.AddBusinessLogicServices();
-builder.Services.AddAutoMapper(cfg => { }, typeof(CreateUserMappingProfile).Assembly);
-builder.Services.AddMediatR(cfg =>
-{
-    cfg.RegisterServicesFromAssemblyContaining<CreateUserCommandHandler>();
-});
 builder.Services.AddFluentValidationServices();
 
 builder.Services.AddHttpContextAccessor();
@@ -180,48 +205,34 @@ builder.Services.AddMemoryCache();
 
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
 builder.Services.AddHostedService<SuperAdminBootstrapper>();
+// Batch 49b: انبار پلتفرم هنگام راه‌اندازی از PlatformWarehouse:* ساخته می‌شود؛ در Production بدون آن راه‌اندازی متوقف می‌شود.
+builder.Services.AddPlatformWarehouseBootstrap(builder.Configuration);
 
 // تصمیم ناظر: پرچم اجرای موجودی — پیش‌فرض سخت‌گیرانه (true).
 builder.Services.Configure<InventorySettings>(
     builder.Configuration.GetSection(InventorySettings.SectionName));
 builder.Services.Configure<CommissionSettings>(
     builder.Configuration.GetSection(CommissionSettings.SectionName));
+// Batch 44 (FIN-02): تسویه تا HoldDays روز پس از تحویل (پنجرهٔ مرجوعی) قابل پرداخت نیست؛ مقدار نامعتبر راه‌اندازی را متوقف می‌کند.
+builder.Services.AddOptions<PayoutSettings>()
+    .Bind(builder.Configuration.GetSection(PayoutSettings.SectionName))
+    .Validate(s => s.IsValid(), $"PayoutSettings:HoldDays must be between {PayoutSettings.MinHoldDays} and {PayoutSettings.MaxHoldDays}.")
+    .ValidateOnStart();
 
 builder.Services.Configure<StorageSettings>(
     builder.Configuration.GetSection(StorageSettings.SectionName));
+builder.Services.AddProductImageUrlOptions(builder.Configuration);
 
-// LocalStorageService از قرارداد نام‌گذاری XService/IXService پیروی نمی‌کند
-// (IStorageService ≠ ILocalStorageService)، پس ثبت دستی لازم است؛
-// وگرنه IProductImageService در زمان اجرا قابل ساخت نیست.
-builder.Services.AddScoped<IStorageService, LocalStorageService>();
 // ---------------- Phase 8: Payment ----------------
-builder.Services.AddOptions<PaymentGatewaySettings>()
-    .Bind(builder.Configuration.GetSection(PaymentGatewaySettings.SectionName))
-    .Validate(settings =>
-    {
-        if (builder.Environment.IsProduction())
-        {
-            return !string.IsNullOrWhiteSpace(settings.WebhookSecret);
-        }
-        return true;
-    }, "PaymentGatewaySettings:WebhookSecret must be configured in production environment.")
-    .ValidateOnStart();
+// F-01/F-14: در Production (و هر محیط غیر Development/Testing) راه‌اندازی شکست می‌خورد
+// مگر اینکه Provider=Zarinpal، EnableRealGateway=true و MerchantId تنظیم شده باشند،
+// و CorsOrigins با دامنهٔ واقعی فرانت‌اند مشخص شده باشد.
+builder.Services.AddProductionSafeConfiguration(builder.Configuration);
 
-builder.Services.AddHttpClient();
+// Batch 46 (N9): OTP و پیامک؛ در Production بدون کلید HMAC و فرستندهٔ واقعی پیامک راه‌اندازی متوقف می‌شود.
+builder.Services.AddPhoneVerification(builder.Configuration);
 
-// انتخاب درگاه در زمان اجرا از روی تنظیمات؛ هیچ درگاه واقعی به‌صورت پیش‌فرض فعال نیست.
-builder.Services.AddScoped<IPaymentGateway>(sp =>
-{
-    var settings = sp.GetRequiredService<IOptions<PaymentGatewaySettings>>().Value;
-
-    if (string.Equals(settings.Provider, "Zarinpal", StringComparison.OrdinalIgnoreCase))
-        return ActivatorUtilities.CreateInstance<ZarinpalPaymentGateway>(sp);
-
-    return ActivatorUtilities.CreateInstance<FakePaymentGateway>(sp);
-});
-
-// بدون ثبت صریح، اعتبارسنجی امضا وجود نداشت و همهٔ webhookها رد می‌شدند.
-builder.Services.AddScoped<IPaymentSignatureValidator, PaymentSignatureValidator>();
+// Batch 58: webhook و IPaymentSignatureValidator حذف شدند؛ تأیید پرداخت با verify/استعلام است.
 
 // ---------------- Phase 9: Hardening ----------------
 builder.Services.Configure<AbandonedPaymentSettings>(
@@ -235,19 +246,31 @@ builder.Services.AddHostedService<CartCleanupService>();
 builder.Services.AddHostedService<ExpiredTokenCleanupService>();
 builder.Services.AddHostedService<AbandonedOrderCleanupService>();
 
-if (!builder.Environment.IsEnvironment("Testing"))
-{
-    builder.Services.AddBackgroundProcessing(builder.Configuration);
-    builder.Services.AddBackgroundJobHandler<MaintenanceHeartbeatJob, MaintenanceHeartbeatJobHandler>();
-}
-builder.Services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
-builder.Services.AddScoped<IQueryMetricsService, QueryMetricsService>();
-builder.Services.AddScoped<ICacheService, RedisCacheService>();
+// Batch 92 (FP 38): صف خروجی اعلان‌ها با قفل انحصاری sp_getapplock و ارسال پیامک از راه ISmsSender.
+builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection(OutboxOptions.SectionName));
+builder.Services.AddHostedService<NotificationOutboxHostedService>();
 
-builder.Services.AddOptions<Application.Options.JwtOptions>()
-    .Bind(builder.Configuration.GetSection(Application.Options.JwtOptions.SectionName))
-    .ValidateDataAnnotations()
+builder.Services.AddInfrastructure();
+
+// Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.
+builder.Services.AddUserSessionOptions(builder.Configuration);
+
+// Batch 47 (SEC-03): کندسازی ورود (LoginThrottle:*)؛ مقدار نامعتبر راه‌اندازی را متوقف می‌کند.
+builder.Services.AddOptions<LoginThrottleOptions>()
+    .Bind(builder.Configuration.GetSection(LoginThrottleOptions.SectionName))
+    .Validate(s => s.Validate().Count == 0, "LoginThrottle settings are invalid.")
+    .ValidateOnStart();
+builder.Services.AddSingleton<IValidateOptions<LoginThrottleOptions>, LoginThrottleOptionsValidator>();
+
+// Batch 56 (SEC-13/16/17): BFF، نسخهٔ کمینهٔ کلاینت و آدرس‌های به‌روزرسانی.
+builder.Services.AddOptions<ClientAppsOptions>()
+    .Bind(builder.Configuration.GetSection(ClientAppsOptions.SectionName))
+    .Validate(o => new[] { o.MinimumWebVersion, o.MinimumAndroidVersion, o.MinimumIosVersion }
+            .Where(v => !string.IsNullOrWhiteSpace(v))
+            .All(v => Version.TryParse(v, out _)),
+        "ClientApps minimum versions must be valid version strings (e.g. 1.2.3).")
+    .Validate(o => string.IsNullOrWhiteSpace(o.Bff.Secret) || !string.IsNullOrWhiteSpace(o.Bff.HeaderName),
+        "ClientApps:Bff:HeaderName is required when a BFF secret is configured.")
     .ValidateOnStart();
 
 builder.Services.AddAuthentication(options =>
@@ -278,39 +301,35 @@ builder.Services.AddAuthentication(options =>
 
     options.Events = new JwtBearerEvents
     {
+        // Batch 53 (API-04): 401 و 403 خط لولهٔ JWT بدنهٔ ProblemDetails با کد پایدار دارند (TOKEN_EXPIRED، TOKEN_INVALID، SESSION_REVOKED، FORBIDDEN).
+        OnChallenge = async context =>
+        {
+            context.HandleResponse();
+            context.Response.Headers.WWWAuthenticate = context.AuthenticateFailure is null
+                ? "Bearer"
+                : "Bearer error=\"invalid_token\"";
+            await ProblemDetailsWriter.WriteAsync(context.HttpContext, ProblemDetailsWriter.ClassifyJwtFailure(context.AuthenticateFailure));
+        },
+        OnForbidden = context => ProblemDetailsWriter.WriteAsync(context.HttpContext, ErrorCodes.Forbidden),
         OnTokenValidated = async context =>
         {
-            var unitOfWork = context.HttpContext.RequestServices.GetRequiredService<IUnitOfWork>();
+            var tokenValidation = context.HttpContext.RequestServices.GetRequiredService<ITokenValidationService>();
 
             var userId = context.Principal!.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var sessionId = context.Principal!.FindFirst("SessionId")?.Value;
+            var stamp = context.Principal!.FindFirst("SecurityStamp")?.Value;
 
             if (!int.TryParse(userId, out var uid) ||
                 !Guid.TryParse(sessionId, out var sid))
             {
-                context.Fail("Invalid token claims");
+                context.Fail(new JwtFailure(ErrorCodes.TokenInvalid));
                 return;
             }
 
-            var isActive = await unitOfWork.Repository<UserSession>()
-                .AnyAsync(x =>
-                    x.UserId == uid &&
-                    x.Id == sid &&
-                    x.Status == UserSession.SessionStatus.Active);
-
-            if (!isActive)
+            if (string.IsNullOrEmpty(stamp) ||
+                !await tokenValidation.IsSessionValidAsync(uid, sid, stamp, context.HttpContext.RequestAborted))
             {
-                context.Fail("Session revoked");
-                return;
-            }
-
-            var stamp = context.Principal!.FindFirst("SecurityStamp")?.Value;
-            var dbUser = await unitOfWork.Repository<User>()
-                .FirstOrDefaultAsync(new Spec<User>().Where(u => u.UserId == uid));
-
-            if (dbUser == null || stamp == null || dbUser.SecurityStamp != stamp)
-            {
-                context.Fail("Security stamp invalid");
+                context.Fail(new JwtFailure(ErrorCodes.SessionRevoked));
                 return;
             }
         }
@@ -323,11 +342,30 @@ builder.Services.AddScoped<IAuthorizationHandler, PermissionHandler>();
 
 builder.Services.AddAuthorization(options =>
 {
+    // Batch 40 (SEC-01): هر endpoint بدون ویژگی مجوز، به‌طور پیش‌فرض احراز هویت می‌خواهد.
+    // endpointهای عمومی صریحاً [AllowAnonymous] / AllowAnonymous() دارند (فهرست در EndpointAuthorizationInventoryTests).
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .AddRequirements(new AuthenticatedByDefaultRequirement())
+        .Build();
+
     options.AddPolicy("AdminOnly", policy =>
         policy.AddRequirements(new PermissionRequirement(Permissions.AdminFull)));
 
     options.AddPolicy("CanManageCatalog", policy =>
         policy.AddRequirements(new PermissionRequirement(Permissions.CatalogProductsWrite)));
+
+    // Batch 57 (F-21): یک مدل مجوز؛ این Policyها نام نقش را نمی‌بینند.
+    options.AddPolicy("OrdersRead", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.OrdersRead)));
+
+    options.AddPolicy("FinanceRead", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.FinanceRead)));
+
+    options.AddPolicy("SellerManage", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.SellerManage)));
+
+    options.AddPolicy("UsersManage", policy =>
+        policy.AddRequirements(new PermissionRequirement(Permissions.UsersManage)));
 });
 
 var corsOrigins = builder.Configuration.GetSection("CorsOrigins").Get<string[]>()
@@ -353,115 +391,34 @@ builder.Services.AddCors(options =>
                 // پس preflight برای آن پاسخ می‌گیرد. اگر روزی این سیاست محدود شد،
                 // این هدر باید صریحاً در WithHeaders باقی بماند.
                 .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials();
+                .AllowAnyMethod();
+            // Batch 40 (SEC-16): AllowCredentials حذف شد؛ API کوکی ندارد و توکن در هدر Authorization می‌آید.
         });
 });
 
-builder.Services.AddRateLimiter(options =>
+// F-20: فقط X-Forwarded-For/Proto پروکسی‌های صریحاً تنظیم‌شده پذیرفته می‌شود (ForwardedHeaders:*).
+builder.Services.AddTrustedForwardedHeaders(builder.Configuration);
+
+// F-03: محدودیت نرخ به‌ازای هر کلاینت (IP یا شناسهٔ کاربر)؛ سقف‌ها از RateLimiting:* خوانده می‌شوند.
+builder.Services.AddPartitionedRateLimiting(builder.Configuration);
+
+// F-04: کش خروجی opt-in است؛ سیاست پایه ندارد و فقط endpointهای دارای سیاست نام‌دار کش می‌شوند
+// (OutputCachePolicies). سبد، موجودی، احراز هویت و health صراحتاً NoStore هستند.
+var outputCacheEnabled = OutputCacheExtensions.IsOutputCacheEnabled(builder.Configuration, builder.Environment);
+
+if (outputCacheEnabled)
 {
-    if (builder.Environment.IsEnvironment("Testing"))
-    {
-        options.AddFixedWindowLimiter(
-            "LoginLimiter",
-            config =>
-        {
-            config.PermitLimit = 10000;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-        });
-
-        options.AddFixedWindowLimiter(
-            "RefreshLimiter",
-            config =>
-        {
-            config.PermitLimit = 10000;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-        });
-
-        options.AddFixedWindowLimiter(
-            "PaymentInitiateLimiter",
-            config =>
-        {
-            config.PermitLimit = 10000;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-        });
-
-        options.AddFixedWindowLimiter(
-            "CheckoutLimiter",
-            config =>
-        {
-            config.PermitLimit = 10000;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-        });
-    }
-    else
-    {
-        options.AddFixedWindowLimiter(
-            "LoginLimiter",
-            config =>
-        {
-            config.PermitLimit = 5;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-            config.QueueProcessingOrder =
-                QueueProcessingOrder.OldestFirst;
-        });
-
-        options.AddFixedWindowLimiter(
-            "RefreshLimiter",
-            config =>
-        {
-            config.PermitLimit = 20;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-            config.QueueProcessingOrder =
-                QueueProcessingOrder.OldestFirst;
-        });
-
-        options.AddFixedWindowLimiter(
-            "PaymentInitiateLimiter",
-            config =>
-        {
-            config.PermitLimit = 10;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-            config.QueueProcessingOrder =
-                QueueProcessingOrder.OldestFirst;
-        });
-
-        options.AddFixedWindowLimiter(
-            "CheckoutLimiter",
-            config =>
-        {
-            config.PermitLimit = 5;
-            config.Window = TimeSpan.FromMinutes(1);
-            config.QueueLimit = 0;
-            config.QueueProcessingOrder =
-                QueueProcessingOrder.OldestFirst;
-        });
-    }
-});
-
-// Register OutputCache only outside Testing
-if (!builder.Environment.IsEnvironment("Testing"))
-{
-    builder.Services.AddOutputCache(options =>
-    {
-        options.AddBasePolicy(builder => builder.Cache());
-    });
-
-    builder.Services.AddStackExchangeRedisOutputCache(options =>
-    {
-        options.Configuration = redisOptions.Configuration;
-        options.InstanceName = redisOptions.InstanceName;
-    });
+    builder.Services.AddApplicationOutputCache(builder.Environment, redisOptions);
 }
 
 var app = builder.Build();
+
+// Batch 40 (SEC-06): AllowedHosts از پیکربندی خوانده می‌شود (HostFiltering)؛ «*» در Production فقط هشدار است.
+foreach (var warning in ProductionConfigurationRules.AllowedHostsWarnings(
+             app.Configuration["AllowedHosts"], app.Environment.EnvironmentName))
+{
+    app.Logger.LogWarning("{AllowedHostsWarning}", warning);
+}
 
 // Staging: مایگریشن قبل از سرو کردن اولین درخواست.
 // اگر شکست بخورد، استثنا بالا می‌رود و کانتینر healthy نمی‌شود —
@@ -470,7 +427,32 @@ await app.Services.ApplyMigrationsAsync(
     app.Configuration,
     app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("AutoMigrate"));
 
+// F-20: اولین middleware، تا محدودیت نرخ، احراز هویت، لاگ‌ها و نشست‌ها IP واقعی کلاینت را ببینند.
+// Batch 56: اگر راز BFF تنظیم شده باشد، پیش از پردازش هدرهای فورواردی اعتبار آن بررسی می‌شود.
+app.UseMiddleware<BffTrustMiddleware>();
+app.UseTrustedForwardedHeaders();
+
 app.UseMiddleware<ExceptionHandlingMiddleware>();
+app.UseMiddleware<JsonDepthGuardMiddleware>();
+
+// Batch 56 (SEC-17): نسخهٔ قدیمی اپ → 426 APP_UPDATE_REQUIRED (پس از middleware خطا تا بدنهٔ استاندارد بگیرد).
+app.UseMiddleware<AppVersionMiddleware>();
+
+// Batch 53 (API-04): پاسخ‌های بدون بدنه (مسیر ناموجود، متد یا نوع محتوای ناپشتیبانی‌شده) بدنهٔ ProblemDetails با code می‌گیرند.
+app.UseStatusCodePages(async statusContext =>
+{
+    var http = statusContext.HttpContext;
+    var info = http.Response.StatusCode switch
+    {
+        StatusCodes.Status404NotFound => http.GetEndpoint() is null ? ErrorCodes.RouteNotFound : ErrorCodes.NotFound,
+        StatusCodes.Status405MethodNotAllowed => ErrorCodes.MethodNotAllowed,
+        StatusCodes.Status415UnsupportedMediaType => ErrorCodes.UnsupportedMediaType,
+        _ => null
+    };
+
+    if (info is not null)
+        await ProblemDetailsWriter.WriteAsync(http, info);
+});
 
 // pipeline
 if (app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Swagger:Enabled"))
@@ -500,6 +482,9 @@ app.Use(async (context, next) =>
     context.Response.Headers.TryAdd("X-Content-Type-Options", "nosniff");
     context.Response.Headers.TryAdd("X-Frame-Options", "DENY");
     context.Response.Headers.TryAdd("Referrer-Policy", "strict-origin-when-cross-origin");
+    // Batch 40 (SEC-06): پاسخ‌های API و فایل‌های آپلودشده هرگز به‌عنوان صفحه اجرا نمی‌شوند.
+    // Swagger UI پیش از این middleware پاسخ می‌دهد و این هدر را نمی‌گیرد.
+    context.Response.Headers.TryAdd("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
     await next();
 });
 
@@ -507,6 +492,7 @@ app.UseStaticFiles();
 
 app.UseRouting();
 
+// Batch 52 (OPS-07): خروجی تفصیلی بیرون از Development فقط برای مدیر؛ live/ready عمومی می‌مانند.
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
     Predicate = check => !check.Tags.Contains("ready"),
@@ -530,42 +516,47 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 
         await context.Response.WriteAsJsonAsync(result);
     }
-});
+}).RequireDetailedHealthAccess(app.Environment).CacheOutput(policy => policy.NoCache());
 
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = _ => false
-});
+}).AllowAnonymous().ExcludeFromDescription().CacheOutput(policy => policy.NoCache());
 
 app.MapHealthChecks("/health/ready", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("ready")
-});
-
-if (!app.Environment.IsEnvironment("Testing"))
-{
-    app.UseOutputCache();
-}
+}).AllowAnonymous().ExcludeFromDescription().CacheOutput(policy => policy.NoCache());
 
 app.UseCors("ReactFrontend");
-
-app.UseRateLimiter();
 
 app.UseMiddleware<QueryMetricsMiddleware>();
 
 app.UseAuthentication();
 
+// Batch 47 (SEC-03): کلید سقف ورود (IP، شماره) است؛ شماره پیش از limiter از بدنهٔ بافرشده خوانده می‌شود.
+app.UseMiddleware<LoginPhonePartitionMiddleware>();
+
+// F-03: پس از احراز هویت، تا سیاست‌های checkout و پرداخت بر اساس شناسهٔ کاربر کلید بخورند.
+app.UseRateLimiter();
+
 app.UseAuthorization();
+
+// F-04: پس از CORS و احراز هویت، تا پاسخ کش‌شده از کنار این دو عبور نکند.
+if (outputCacheEnabled)
+{
+    app.UseOutputCache();
+}
 
 app.MapControllers();
 
 // T2 code-trigger verification
-app.MapGet("/version", () => new
+app.MapGet("/version", (TimeProvider timeProvider) => new
 {
     version = "v2",
     commit = Environment.GetEnvironmentVariable("GIT_COMMIT") ?? "unknown",
-    deployedAt = DateTime.UtcNow
-}).CacheOutput(policy => policy.NoCache());
+    deployedAt = timeProvider.GetUtcNow().UtcDateTime
+}).AllowAnonymous().ExcludeFromDescription().CacheOutput(policy => policy.NoCache());
 
 
 Log.Information("Online Store API started successfully");

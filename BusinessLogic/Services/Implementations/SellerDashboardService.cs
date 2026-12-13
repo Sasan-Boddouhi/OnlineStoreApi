@@ -3,11 +3,13 @@ using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Options;
 using BusinessLogic.DTOs.Dashboard;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace BusinessLogic.Services.Implementations;
 
@@ -16,7 +18,7 @@ namespace BusinessLogic.Services.Implementations;
 ///
 /// اصول طراحی:
 /// 1) هیچ عددی cache نمی‌شود؛ همه از دادهٔ واقعی سفارش‌ها محاسبه می‌شود تا کهنه نشود.
-/// 2) فقط سفارش‌های لغوشده/مرجوعی از فروش کنار گذاشته می‌شوند.
+/// 2) فقط سفارش‌های پرداخت‌شده در فروش و درآمد حساب می‌شوند (Batch 4، F-33).
 /// 3) دسترسی در سطح سرویس بررسی می‌شود، نه فقط در کنترلر — همان درس فاز ۴ (IDOR).
 /// </summary>
 public sealed class SellerDashboardService : ISellerDashboardService
@@ -27,15 +29,27 @@ public sealed class SellerDashboardService : ISellerDashboardService
     private readonly IUnitOfWork _unitOfWork;
     private readonly ICurrentUserService _currentUser;
     private readonly ILogger<SellerDashboardService> _logger;
+    private readonly PayoutSettings _payoutSettings;
+    private readonly ILedgerService? _ledgerService;
+    private readonly TimeProvider _timeProvider;
+    private readonly INotificationOutboxService? _outbox;
 
     public SellerDashboardService(
         IUnitOfWork unitOfWork,
         ICurrentUserService currentUser,
-        ILogger<SellerDashboardService> logger)
+        ILogger<SellerDashboardService> logger,
+        IOptions<PayoutSettings>? payoutSettings = null,
+        ILedgerService? ledgerService = null,
+        TimeProvider? timeProvider = null,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
         _logger = logger;
+        _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
+        _ledgerService = ledgerService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _outbox = outbox;
     }
 
     public async Task<SellerSalesSummaryDto> GetSalesSummaryAsync(
@@ -56,12 +70,16 @@ public sealed class SellerDashboardService : ISellerDashboardService
         var start = from ?? DateTime.MinValue;
         var end = to ?? DateTime.MaxValue;
 
-        // فقط سفارش‌های زنده در فروش حساب می‌شوند.
+        // Batch 4 (F-33): فقط سفارش‌های پرداخت‌شده در فروش و درآمد حساب می‌شوند؛
+        // همان تعریف OrderFulfilmentGuard: وضعیت Processing/Shipped/Delivered و یک پرداخت موفق.
+        // سفارش Pending، تأییدشدهٔ بی‌پرداخت، لغوشده، مرجوعی یا برگشت‌وجه‌شده پولی برای فروشنده ندارد.
         var groupQuery = _unitOfWork.Repository<OrderSellerGroup>()
             .Query()
             .Where(g => g.SellerId == sellerId
-                     && g.Order.Status != OrderStatus.Cancelled
-                     && g.Order.Status != OrderStatus.Returned);
+                     && (g.Order.Status == OrderStatus.Processing
+                         || g.Order.Status == OrderStatus.Shipped
+                         || g.Order.Status == OrderStatus.Delivered)
+                     && g.Order.Payments.Any(p => p.State == PaymentState.Succeeded));
 
         if (from.HasValue)
             groupQuery = groupQuery.Where(g => g.DeliveredAt.HasValue && g.DeliveredAt.Value >= from.Value);
@@ -88,6 +106,15 @@ public sealed class SellerDashboardService : ISellerDashboardService
             .Select(p => new { p.Status, p.Amount })
             .ToListAsync(cancellationToken);
 
+        // Batch 44 (F-09): بدهی باز از تسویه‌های بعدی کسر می‌شود؛ داشبورد خالص قابل واریز را هم نشان می‌دهد.
+        var openDebts = await _unitOfWork.Repository<SellerDebt>()
+            .Query()
+            .Where(d => d.SellerId == sellerId && !d.IsSettled)
+            .Select(d => d.RemainingAmount)
+            .ToListAsync(cancellationToken);
+        var outstandingDebt = openDebts.Sum();
+        var pendingGross = payoutStats.Where(p => p.Status == PayoutStatus.Pending).Sum(p => p.Amount);
+
         var summary = new SellerSalesSummaryDto
         {
             SellerId = sellerId,
@@ -98,7 +125,9 @@ public sealed class SellerDashboardService : ISellerDashboardService
             CommissionPaid = groupStats.Sum(g => g.CommissionAmount),
             NetEarnings = groupStats.Sum(g => g.SellerPayable),
             PaidEarnings = payoutStats.Where(p => p.Status == PayoutStatus.Paid).Sum(p => p.Amount),
-            PendingPayouts = payoutStats.Where(p => p.Status == PayoutStatus.Pending).Sum(p => p.Amount)
+            PendingPayouts = pendingGross,
+            PendingPayoutsNet = Math.Max(0m, pendingGross - outstandingDebt),
+            OutstandingDebt = outstandingDebt
         };
 
         _logger.LogInformation(
@@ -202,7 +231,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
                 i.OrderId,
                 i.OrderItemId,
                 OrderDate = i.Order.OrderDate,
-                OrderStatus = i.Order.Status.ToString(),
+                OrderStatus = i.Order.Status,
                 ProductName = i.Variant != null && i.Variant.Product != null ? i.Variant.Product.Name : (i.Product != null ? i.Product.Name : string.Empty),
                 VariantName = i.Variant != null ? i.Variant.Name : null,
                 i.Quantity,
@@ -245,10 +274,8 @@ public sealed class SellerDashboardService : ISellerDashboardService
     /// </summary>
     private async Task EnsureCanAccessAsync(int sellerId, CancellationToken cancellationToken)
     {
-        var role = _currentUser.GetCurrentUserRole();
-
-        if (string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase))
+        // Batch 57 (F-21): دسترسی به داشبورد/عملیات هر فروشنده با مجوز seller.manage، نه نام نقش.
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
             return;
 
         var userId = _currentUser.TryGetCurrentUserId();
@@ -268,13 +295,11 @@ public sealed class SellerDashboardService : ISellerDashboardService
         int orderId,
         CancellationToken cancellationToken = default)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
         var userId = _currentUser.TryGetCurrentUserId();
         if (userId is null)
-            throw new ForbiddenException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
+            throw new UnauthorizedException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
 
         Seller? seller = null;
         if (!isAdmin)
@@ -298,36 +323,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         if (group is null)
             throw new NotFoundException("سفارشی برای این فروشنده یافت نشد.", "ORDER_NOT_FOUND");
 
-        return new SellerOrderDetailsDto
-        {
-            OrderId = group.OrderId,
-            OrderSellerGroupId = group.OrderSellerGroupId,
-            OrderDate = group.Order.OrderDate,
-            OrderStatus = group.Order.Status.ToString(),
-            GroupStatus = group.Status.ToString(),
-            ShippingFullName = group.Order.ShippingFullName,
-            ShippingAddress = group.Order.ShippingAddress,
-            ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
-            SubTotal = group.SubTotal,
-            CommissionAmount = group.CommissionAmount,
-            SellerPayable = group.SellerPayable,
-            TrackingNumber = group.TrackingNumber,
-            CarrierName = group.CarrierName,
-            ShippedAtUtc = group.ShippedAtUtc,
-            Items = group.Items.Select(i => new SellerOrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName ?? string.Empty,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
-            }).ToList()
-        };
+        return MapSellerOrderDetails(group);
     }
 
     public async Task<SellerOrderDetailsDto> ShipSellerGroupAsync(
@@ -336,13 +332,11 @@ public sealed class SellerDashboardService : ISellerDashboardService
         ShipSellerGroupRequest request,
         CancellationToken cancellationToken = default)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
         var userId = _currentUser.TryGetCurrentUserId();
         if (userId is null)
-            throw new ForbiddenException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
+            throw new UnauthorizedException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
 
         Seller? seller = null;
         if (!isAdmin)
@@ -367,7 +361,11 @@ public sealed class SellerDashboardService : ISellerDashboardService
         if (group is null)
             throw new NotFoundException("گروه سفارش یافت نشد.", "GROUP_NOT_FOUND");
 
-        group.MarkShipped(request.CarrierName, request.TrackingNumber, DateTime.UtcNow);
+        // Batch 4 (F-02): فقط بستهٔ سفارش پرداخت‌شده و در حال پردازش ارسال می‌شود.
+        await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, group.Order, cancellationToken);
+        OrderFulfilmentGuard.EnsureGroupCanBeShipped(group);
+
+        group.MarkShipped(request.CarrierName, request.TrackingNumber, _timeProvider.GetUtcNow().UtcDateTime);
         _unitOfWork.Repository<OrderSellerGroup>().Update(group);
 
         var orderSpec = new Spec<Order>()
@@ -382,38 +380,12 @@ public sealed class SellerDashboardService : ISellerDashboardService
             _unitOfWork.Repository<Order>().Update(order);
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        if (_outbox is not null)
+            await _outbox.EnqueueOrderShippedAsync(group.Order, group, cancellationToken);
 
-        return new SellerOrderDetailsDto
-        {
-            OrderId = group.OrderId,
-            OrderSellerGroupId = group.OrderSellerGroupId,
-            OrderDate = group.Order.OrderDate,
-            OrderStatus = group.Order.Status.ToString(),
-            GroupStatus = group.Status.ToString(),
-            ShippingFullName = group.Order.ShippingFullName,
-            ShippingAddress = group.Order.ShippingAddress,
-            ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
-            SubTotal = group.SubTotal,
-            CommissionAmount = group.CommissionAmount,
-            SellerPayable = group.SellerPayable,
-            TrackingNumber = group.TrackingNumber,
-            CarrierName = group.CarrierName,
-            ShippedAtUtc = group.ShippedAtUtc,
-            Items = group.Items.Select(i => new SellerOrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName ?? string.Empty,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
-            }).ToList()
-        };
+        await OrderFulfilmentGuard.SaveAsync(_unitOfWork, Array.Empty<int>(), cancellationToken);
+
+        return MapSellerOrderDetails(group);
     }
 
     public async Task<SellerOrderDetailsDto> DeliverSellerGroupAsync(
@@ -421,13 +393,11 @@ public sealed class SellerDashboardService : ISellerDashboardService
         int groupId,
         CancellationToken cancellationToken = default)
     {
-        var role = _currentUser.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
         var userId = _currentUser.TryGetCurrentUserId();
         if (userId is null)
-            throw new ForbiddenException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
+            throw new UnauthorizedException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
 
         Seller? seller = null;
         if (!isAdmin)
@@ -452,31 +422,28 @@ public sealed class SellerDashboardService : ISellerDashboardService
         if (group is null)
             throw new NotFoundException("گروه سفارش یافت نشد.", "GROUP_NOT_FOUND");
 
+        // Batch 4 (F-02): تحویل و ساخت تسویه فقط برای سفارش پرداخت‌شده‌ای که لغو/مرجوع/برگشت وجه نشده است.
+        await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, group.Order, cancellationToken);
+
         if (group.Status == SellerGroupStatus.Delivered)
-            throw new BusinessException("این بسته قبلاً تحویل شده است.", "GROUP_ALREADY_DELIVERED");
+            throw new ConflictException("این بسته قبلاً تحویل شده است.", "GROUP_ALREADY_DELIVERED");
 
         if (group.Status == SellerGroupStatus.Cancelled)
-            throw new BusinessException("بسته لغوشده قابل تحویل نیست.", "GROUP_CANCELLED");
+            throw new ConflictException("بسته لغوشده قابل تحویل نیست.", "GROUP_CANCELLED");
 
-        var now = DateTime.UtcNow;
+        // تحویل فقط پس از ارسال.
+        OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
         group.MarkDelivered(now);
         _unitOfWork.Repository<OrderSellerGroup>().Update(group);
 
-        // Check if SellerPayout already exists for this group
-        var existingPayout = await _unitOfWork.Repository<SellerPayout>()
-            .FirstOrDefaultAsync(new Spec<SellerPayout>().Where(p => p.OrderSellerGroupId == group.OrderSellerGroupId), cancellationToken);
+        // Batch 51 (FIN-07): انتقال سهم فروشنده به «آمادهٔ تسویه» در همان تراکنش تحویل.
+        if (_ledgerService is not null)
+            await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
 
-        if (existingPayout == null)
-        {
-            var payout = new SellerPayout(
-                group.SellerId,
-                group.OrderSellerGroupId,
-                group.SellerPayable,
-                group.Order.OrderDate,
-                now);
-
-            await _unitOfWork.Repository<SellerPayout>().AddAsync(payout, cancellationToken);
-        }
+        var payoutAdded = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+            _unitOfWork, group, group.Order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);
 
         var orderSpec = new Spec<Order>()
             .Where(o => o.OrderId == orderId)
@@ -490,37 +457,42 @@ public sealed class SellerDashboardService : ISellerDashboardService
             _unitOfWork.Repository<Order>().Update(order);
         }
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await OrderFulfilmentGuard.SaveAsync(
+            _unitOfWork,
+            payoutAdded ? new[] { group.OrderSellerGroupId } : Array.Empty<int>(),
+            cancellationToken);
 
-        return new SellerOrderDetailsDto
-        {
-            OrderId = group.OrderId,
-            OrderSellerGroupId = group.OrderSellerGroupId,
-            OrderDate = group.Order.OrderDate,
-            OrderStatus = group.Order.Status.ToString(),
-            GroupStatus = group.Status.ToString(),
-            ShippingFullName = group.Order.ShippingFullName,
-            ShippingAddress = group.Order.ShippingAddress,
-            ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
-            SubTotal = group.SubTotal,
-            CommissionAmount = group.CommissionAmount,
-            SellerPayable = group.SellerPayable,
-            TrackingNumber = group.TrackingNumber,
-            CarrierName = group.CarrierName,
-            ShippedAtUtc = group.ShippedAtUtc,
-            Items = group.Items.Select(i => new SellerOrderItemDto
-            {
-                OrderItemId = i.OrderItemId,
-                ProductId = i.ProductId,
-                VariantId = i.VariantId,
-                ListingId = i.ListingId,
-                ProductName = i.ProductName ?? string.Empty,
-                VariantName = i.VariantName,
-                ProductImageUrl = i.ProductImageUrl,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice,
-                TotalPrice = i.TotalPrice
-            }).ToList()
-        };
+        return MapSellerOrderDetails(group);
     }
+
+    private static SellerOrderDetailsDto MapSellerOrderDetails(OrderSellerGroup group) => new()
+    {
+        OrderId = group.OrderId,
+        OrderSellerGroupId = group.OrderSellerGroupId,
+        OrderDate = group.Order.OrderDate,
+        OrderStatus = group.Order.Status,
+        GroupStatus = group.Status,
+        ShippingFullName = group.Order.ShippingFullName,
+        ShippingAddress = group.Order.ShippingAddress,
+        ShippingPhoneNumber = group.Order.ShippingPhoneNumber,
+        SubTotal = group.SubTotal,
+        CommissionAmount = group.CommissionAmount,
+        SellerPayable = group.SellerPayable,
+        TrackingNumber = group.TrackingNumber,
+        CarrierName = group.CarrierName,
+        ShippedAtUtc = group.ShippedAtUtc,
+        Items = group.Items.Select(i => new SellerOrderItemDto
+        {
+            OrderItemId = i.OrderItemId,
+            ProductId = i.ProductId,
+            VariantId = i.VariantId,
+            ListingId = i.ListingId,
+            ProductName = i.ProductName ?? string.Empty,
+            VariantName = i.VariantName,
+            ProductImageUrl = i.ProductImageUrl,
+            Quantity = i.Quantity,
+            UnitPrice = i.UnitPrice,
+            TotalPrice = i.TotalPrice
+        }).ToList()
+    };
 }

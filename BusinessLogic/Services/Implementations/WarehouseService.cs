@@ -4,6 +4,7 @@ using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.Warehouse;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
@@ -36,6 +37,11 @@ public sealed class WarehouseService : IWarehouseService
         if (address == null)
             throw new NotFoundException("آدرس یافت نشد.", "ADDRESS_NOT_FOUND");
 
+        // Batch 49 (F-29): فروشنده فقط آدرس خودش را به انبار وصل می‌کند؛
+        // وگرنه آدرس کاربر دیگر به انبار او قفل می‌شد (FK از نوع Restrict) و قابل حذف نبود.
+        if (!await IsAdminAsync(cancellationToken))
+            EnsureAddressOwnedBy(address, currentUserId);
+
         var entity = _mapper.Map<Warehouse>(dto);
         entity.SellerId = null;
 
@@ -54,6 +60,9 @@ public sealed class WarehouseService : IWarehouseService
                 entity.SellerId = seller.SellerId;
         }
 
+        if (entity.SellerId is null)
+            await EnsureNoOtherPlatformWarehouseAsync(null, cancellationToken);
+
         await _unitOfWork.Repository<Warehouse>().AddAsync(entity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -71,23 +80,28 @@ public sealed class WarehouseService : IWarehouseService
         var dto = _mapper.Map<WarehouseDto>(entity);
         dto.AddressName = entity.Address != null ? entity.Address.Plaque + " " + entity.Address.Unit : "";
         dto.SellerName = entity.Seller != null ? entity.Seller.StoreName : "";
-        
+
         return dto;
     }
 
-    public async Task<IReadOnlyList<WarehouseDto>> GetAllAsync(int? sellerId = null, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<WarehouseDto>> GetAllAsync(int? sellerId = null, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
+        (pageNumber, pageSize) = (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
+
         var spec = new Spec<Warehouse>()
             .Include(w => w.Address)
-            .Include(w => w.Seller);
+            .Include(w => w.Seller)
+            .OrderBy(w => w.Name);
 
         if (sellerId.HasValue)
         {
             spec.Where(w => w.SellerId == sellerId.Value);
         }
 
-        var entities = await _unitOfWork.Repository<Warehouse>().ListAsync(spec, cancellationToken);
-        
+        var repository = _unitOfWork.Repository<Warehouse>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var entities = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
+
         var dtos = entities.Select(e =>
         {
             var dto = _mapper.Map<WarehouseDto>(e);
@@ -96,7 +110,13 @@ public sealed class WarehouseService : IWarehouseService
             return dto;
         }).ToList();
 
-        return dtos;
+        return new PagedResult<WarehouseDto>
+        {
+            Items = dtos,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
     public async Task<WarehouseDto?> UpdateAsync(int userId, int warehouseId, UpdateWarehouseDto dto, CancellationToken cancellationToken = default)
@@ -107,8 +127,7 @@ public sealed class WarehouseService : IWarehouseService
         if (entity == null)
             return null;
 
-        var role = _currentUserService.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+        var isAdmin = await IsAdminAsync(cancellationToken);
 
         if (!isAdmin)
         {
@@ -128,6 +147,7 @@ public sealed class WarehouseService : IWarehouseService
             }
             else
             {
+                await EnsureNoOtherPlatformWarehouseAsync(entity.WarehouseId, cancellationToken);
                 entity.SellerId = null;
             }
         }
@@ -135,6 +155,11 @@ public sealed class WarehouseService : IWarehouseService
         var address = await _unitOfWork.Repository<Address>().GetByIdAsync(dto.AddressId, cancellationToken);
         if (address == null)
             throw new NotFoundException("آدرس یافت نشد.", "ADDRESS_NOT_FOUND");
+
+        // Batch 49 (F-29): فقط ارجاع «تازه» بررسی می‌شود؛ آدرسی که مدیر قبلاً برای این انبار
+        // گذاشته، ویرایش نام توسط فروشنده را قفل نمی‌کند.
+        if (!isAdmin && dto.AddressId != entity.AddressId)
+            EnsureAddressOwnedBy(address, userId);
 
         _mapper.Map(dto, entity);
         _unitOfWork.Repository<Warehouse>().Update(entity);
@@ -153,10 +178,7 @@ public sealed class WarehouseService : IWarehouseService
         if (entity == null)
             return false;
 
-        var role = _currentUserService.GetCurrentUserRole();
-        var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) || string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
-
-        if (!isAdmin)
+        if (!await IsAdminAsync(cancellationToken))
         {
             var seller = await _unitOfWork.Repository<Seller>()
                 .FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == currentUserId), cancellationToken);
@@ -168,7 +190,7 @@ public sealed class WarehouseService : IWarehouseService
             .AnyAsync(i => i.WarehouseId == warehouseId, cancellationToken);
 
         if (hasInventories)
-            throw new BusinessException("این انبار موجودی دارد و قابل حذف نیست.", "WAREHOUSE_HAS_INVENTORIES");
+            throw new ConflictException("این انبار موجودی دارد و قابل حذف نیست.", "WAREHOUSE_HAS_INVENTORIES");
 
         _unitOfWork.Repository<Warehouse>().Delete(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -176,5 +198,32 @@ public sealed class WarehouseService : IWarehouseService
         _logger.LogInformation("Warehouse {WarehouseId} deleted", warehouseId);
 
         return true;
+    }
+
+    /// <summary>
+    /// Batch 44: حداکثر یک انبار پلتفرم (SellerId = null) مجاز است (ایندکس یکتای UX_Warehouse_SinglePlatform).
+    /// پیش از ذخیره بررسی می‌شود تا پاسخ 409 با کد روشن باشد؛ ایندکس سد نهایی درخواست‌های هم‌زمان است.
+    /// </summary>
+    private async Task EnsureNoOtherPlatformWarehouseAsync(int? exceptWarehouseId, CancellationToken cancellationToken)
+    {
+        var exists = await _unitOfWork.Repository<Warehouse>().AnyAsync(
+            w => w.SellerId == null && (exceptWarehouseId == null || w.WarehouseId != exceptWarehouseId.Value),
+            cancellationToken);
+
+        if (exists)
+            throw new ConflictException(
+                "انبار پلتفرم از قبل وجود دارد؛ فقط یک انبار پلتفرم مجاز است. انبار تازه را به یک فروشنده اختصاص دهید.",
+                ErrorCodes.PlatformWarehouseExists.Code);
+    }
+
+    /// <summary>Batch 57 (F-21): دسترسی مدیریتی با مجوز seller.manage، نه نام نقش.</summary>
+    private Task<bool> IsAdminAsync(CancellationToken cancellationToken)
+        => _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
+
+    /// <summary>Batch 49 (F-29): آدرس انبار باید متعلق به کاربر فراخواننده باشد.</summary>
+    private static void EnsureAddressOwnedBy(Address address, int userId)
+    {
+        if (address.UserId != userId)
+            throw new ForbiddenException("این آدرس متعلق به شما نیست و نمی‌توان آن را به انبار وصل کرد.", "ADDRESS_FORBIDDEN");
     }
 }

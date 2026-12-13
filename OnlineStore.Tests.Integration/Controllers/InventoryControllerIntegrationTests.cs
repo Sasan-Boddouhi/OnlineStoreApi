@@ -1,12 +1,11 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Listing;
 using DataLayer.Context;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -14,7 +13,7 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
 {
     public InventoryControllerIntegrationTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
-    private async Task<(SellerProduct Listing, Warehouse Warehouse)> SeedListingAndWarehouseAsync()
+    private async Task<(SellerProduct Listing, Warehouse Warehouse)> SeedListingAndWarehouseAsync(decimal initialStock = 0m)
     {
         var db = GetService<AppDbContext>();
 
@@ -24,7 +23,6 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
             LastName = "Seller",
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);
@@ -43,7 +41,6 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "InvP-" + Guid.NewGuid().ToString("N")[..8],
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };
@@ -99,66 +96,30 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
         db.Warehouse.Add(warehouse);
         await db.SaveChangesAsync();
 
+        if (initialStock > 0)
+        {
+            db.Inventory.Add(new Inventory(listing.ListingId, warehouse.WarehouseId, initialStock));
+            await db.SaveChangesAsync();
+        }
+
         return (listing, warehouse);
     }
 
     [Fact]
     public async Task GetAvailable_AllowAnonymous_ReturnsOk()
     {
-        var (listing, _) = await SeedListingAndWarehouseAsync();
+        var (listing, _) = await SeedListingAndWarehouseAsync(initialStock: 7m);
         Client.DefaultRequestHeaders.Authorization = null;
 
         var response = await Client.GetAsync($"/api/v1/inventory/available/{listing.ListingId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<ListingAvailabilityDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.ListingId.Should().Be(listing.ListingId);
+        body.AvailableQuantity.Should().Be(7m);
     }
 
-    [Fact]
-    public async Task CreateInventory_Admin_ReturnsCreated()
-    {
-        var (listing, warehouse) = await SeedListingAndWarehouseAsync();
-        var token = await GetAdminTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var dto = new CreateInventoryDto
-        {
-            ListingId = listing.ListingId,
-            WarehouseId = warehouse.WarehouseId,
-            InitialQuantity = 50
-        };
-
-        var response = await Client.PostAsJsonAsync("/api/v1/inventory", dto);
-        response.StatusCode.Should().Be(HttpStatusCode.Created);
-    }
-
-    [Fact]
-    public async Task CreateInventory_Unauthorized_Returns401()
-    {
-        Client.DefaultRequestHeaders.Authorization = null;
-        var dto = new CreateInventoryDto
-        {
-            ListingId = 1,
-            WarehouseId = 1,
-            InitialQuantity = 10
-        };
-
-        var response = await Client.PostAsJsonAsync("/api/v1/inventory", dto);
-        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-    }
-
-    [Fact]
-    public async Task AddStock_Admin_ReturnsOk()
-    {
-        var (listing, warehouse) = await SeedListingAndWarehouseAsync();
-        var token = await GetAdminTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var dto = new AddStockDto
-        {
-            WarehouseId = warehouse.WarehouseId,
-            Quantity = 25
-        };
-
-        var response = await Client.PostAsJsonAsync($"/api/v1/inventory/add-stock/{listing.ListingId}", dto);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
+    // Batch 58 (PM-09): tests for POST /inventory and POST /inventory/add-stock were removed
+    // with the endpoints (N10); stock is added through POST /listings/{id}/inventory.
 }

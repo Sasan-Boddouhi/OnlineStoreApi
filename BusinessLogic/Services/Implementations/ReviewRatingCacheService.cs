@@ -1,7 +1,6 @@
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -11,7 +10,7 @@ namespace BusinessLogic.Services.Implementations;
 /// <summary>
 /// Phase 9 (R33) — محاسبهٔ مجدد کش امتیاز.
 ///
-/// فقط نظرات <c>IsApproved == true</c> شمرده می‌شوند. نظرات تأییدشده با <see cref="IGenericRepository{T}.ListAsync"/>
+/// فقط نظرات <c>Status == Approved</c> شمرده می‌شوند. نظرات تأییدشده با <see cref="IGenericRepository{T}.ListAsync"/>
 /// بارگذاری شده و میانگین در حافظه با <c>reviews.Average(...)</c> محاسبه می‌شود.
 /// </summary>
 public sealed class ReviewRatingCacheService : IReviewRatingCacheService
@@ -34,7 +33,7 @@ public sealed class ReviewRatingCacheService : IReviewRatingCacheService
     {
         var query = _unitOfWork.Repository<ProductReview>()
             .Query()
-            .Where(r => r.ProductId == productId && r.IsApproved);
+            .Where(r => r.ProductId == productId && r.Status == ReviewStatus.Approved);
 
         var count = await query.CountAsync(cancellationToken);
         var average = count == 0
@@ -66,7 +65,7 @@ public sealed class ReviewRatingCacheService : IReviewRatingCacheService
     {
         var query = _unitOfWork.Repository<SellerReview>()
             .Query()
-            .Where(r => r.SellerId == sellerId && r.IsApproved);
+            .Where(r => r.SellerId == sellerId && r.Status == ReviewStatus.Approved);
 
         var count = await query.CountAsync(cancellationToken);
         var average = count == 0

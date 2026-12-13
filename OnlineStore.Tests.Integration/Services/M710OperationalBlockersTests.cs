@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
@@ -18,6 +15,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -26,6 +26,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
 {
     private IOrderService OrderService => GetService<IOrderService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IPaymentService PaymentService => GetService<IPaymentService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
     private IShippingMethodService ShippingMethodService => GetService<IShippingMethodService>();
@@ -63,7 +64,6 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -87,7 +87,6 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -104,9 +103,9 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"Test Phone-{Guid.NewGuid():N}",
-            Price = price,
+
             SubcategoryId = 1,
-            ImageUrl = "https://example.com/phone.jpg"
+
         };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
@@ -170,7 +169,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Customer Real Name",
             ShippingAddress = "Tehran, Street 5",
@@ -190,7 +189,6 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Employee
         };
         DbContext.User.Add(adminUser);
         await DbContext.SaveChangesAsync();
@@ -214,7 +212,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 2m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Recipient For Seller",
             ShippingAddress = "Tehran, Valiasr St, No 12",
@@ -241,7 +239,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer IDOR",
             ShippingAddress = "Address",
@@ -272,7 +270,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId, "Customer");
 
         await CartService.AddItemAsync(buyer.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1m });
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Shipping",
             ShippingAddress = "Address",
@@ -293,7 +291,7 @@ public class M710OperationalBlockersTests : BaseIntegrationTest
             TrackingNumber = "TPX-987654321"
         });
 
-        shippedDto.GroupStatus.Should().Be(SellerGroupStatus.Shipped.ToString());
+        shippedDto.GroupStatus.Should().Be(SellerGroupStatus.Shipped);
         shippedDto.CarrierName.Should().Be("Tipax");
         shippedDto.TrackingNumber.Should().Be("TPX-987654321");
         shippedDto.ShippedAtUtc.Should().NotBeNull();

@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Payout;
 using DataLayer.Context;
@@ -8,6 +5,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -28,10 +28,10 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerData);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -49,7 +49,6 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
                 PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
                 FirstName = "Seller",
                 LastName = "PayoutOwner",
-                UserType = UserType.Customer,
                 PasswordHash = "hash",
                 SecurityStamp = Guid.NewGuid().ToString()
             };
@@ -64,6 +63,19 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
                 IsActive = true
             };
             db.Seller.Add(seller);
+            await db.SaveChangesAsync();
+        }
+
+        // Batch 50: تسویه فقط با حساب بانکی وارسی‌شده ممکن است.
+        if (!await db.SellerBankAccount.AnyAsync(b => b.SellerId == seller.SellerId))
+        {
+            db.SellerBankAccount.Add(new SellerBankAccount
+            {
+                SellerId = seller.SellerId,
+                Sheba = "IR820540102680020817909002",
+                HolderName = seller.StoreName,
+                IsVerified = true
+            });
             await db.SaveChangesAsync();
         }
 
@@ -92,9 +104,9 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
         var response = await Client.PostAsJsonAsync($"/api/v1/seller-payouts/{payout.SellerPayoutId}/pay", request);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<SellerPayoutDto>();
+        var result = await response.Content.ReadFromJsonAsync<SellerPayoutDto>(TestJson.Options);
         result.Should().NotBeNull();
-        result!.Status.Should().Be("Paid");
+        result!.Status.Should().Be(PayoutStatus.Paid);
         result.Reference.Should().Be("BANK-REF-9988");
         result.PaidAt.Should().NotBeNull();
     }
@@ -124,9 +136,9 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
         var response = await Client.PostAsync($"/api/v1/seller-payouts/{payout.SellerPayoutId}/cancel", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<SellerPayoutDto>();
+        var result = await response.Content.ReadFromJsonAsync<SellerPayoutDto>(TestJson.Options);
         result.Should().NotBeNull();
-        result!.Status.Should().Be("Cancelled");
+        result!.Status.Should().Be(PayoutStatus.Cancelled);
     }
 
     [Fact]
@@ -164,9 +176,9 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
         var response = await Client.GetAsync("/api/v1/seller-payouts");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<SellerPayoutDto>>();
-        list.Should().NotBeNull();
-        list!.Count.Should().BeGreaterThan(0);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<SellerPayoutDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().NotBeEmpty();
     }
 
     [Fact]
@@ -205,8 +217,8 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
         var response = await Client.GetAsync("/api/v1/seller-payouts/my");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<SellerPayoutDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(p => p.SellerPayoutId == payout.SellerPayoutId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<SellerPayoutDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(p => p.SellerPayoutId == payout.SellerPayoutId);
     }
 }

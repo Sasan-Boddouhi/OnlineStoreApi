@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.Media
+namespace BusinessLogic.DTOs.Media
 {
     public class ProductImageDto
     {

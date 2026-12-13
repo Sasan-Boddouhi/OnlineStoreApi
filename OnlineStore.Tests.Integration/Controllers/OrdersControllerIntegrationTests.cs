@@ -1,13 +1,13 @@
 using Application.Entities;
+using BusinessLogic.DTOs.Order;
 using DataLayer.Context;
+using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using OnlineStore.Tests.Integration.Fixtures;
+using OnlineStore.Tests.Integration.Infrastructure;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using BusinessLogic.DTOs.Order;
-using FluentAssertions;
-using OnlineStore.Tests.Integration.Fixtures;
-using OnlineStore.Tests.Integration.Infrastructure;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -24,8 +24,12 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync("/api/v1/orders");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var orders = await response.Content.ReadFromJsonAsync<List<OrderDto>>();
+        var orders = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<OrderDto>>(TestJson.Options);
         orders.Should().NotBeNull();
+        // Batch 59: default paging contract.
+        orders!.PageNumber.Should().Be(1);
+        orders.PageSize.Should().Be(20);
+        orders.TotalCount.Should().BeGreaterThanOrEqualTo(orders.Items.Count);
     }
 
     [Fact]
@@ -66,7 +70,7 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/orders/{order.OrderId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var details = await response.Content.ReadFromJsonAsync<OrderDetailsDto>();
+        var details = await response.Content.ReadFromJsonAsync<OrderDetailsDto>(TestJson.Options);
         details.Should().NotBeNull();
         details!.OrderId.Should().Be(order.OrderId);
     }
@@ -123,9 +127,9 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/orders/{order.OrderId}/cancel", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<OrderDto>();
+        var result = await response.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options);
         result.Should().NotBeNull();
-        result!.Status.Should().Be(OrderStatus.Cancelled.ToString());
+        result!.Status.Should().Be(OrderStatus.Cancelled);
     }
 
     [Fact]
@@ -171,8 +175,8 @@ public class OrdersControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsync($"/api/v1/orders/{order.OrderId}/return", null);
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var result = await response.Content.ReadFromJsonAsync<OrderDto>();
+        var result = await response.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options);
         result.Should().NotBeNull();
-        result!.Status.Should().Be(OrderStatus.Returned.ToString());
+        result!.Status.Should().Be(OrderStatus.Returned);
     }
 }

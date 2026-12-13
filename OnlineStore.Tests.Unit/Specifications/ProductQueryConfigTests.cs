@@ -1,9 +1,9 @@
-using System;
-using System.Linq;
 using Application.Entities;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.Specifications.Products;
 using FluentAssertions;
+using System;
+using System.Linq;
 using Xunit;
 
 namespace OnlineStore.Tests.Unit.Specifications;
@@ -17,11 +17,10 @@ public class ProductQueryConfigTests
         var expected = new[]
         {
             "name",
-            "price",
+            "slug",
             "description",
             "subcategory.subcategoryname",
             "isactive",
-            "ExpirationDate",
             "brandid",
             "brand.name",
             "brand.slug"
@@ -51,12 +50,10 @@ public class ProductQueryConfigTests
         {
             ProductId = 1,
             Name = "Test Product",
-            Price = 99.99m,
             Description = "Test description",
             SubcategoryId = 10,
             Subcategory = subcategory,
             IsActive = true,
-            Barcode = "12345"
         };
 
         // Act
@@ -64,7 +61,6 @@ public class ProductQueryConfigTests
 
         // Assert
         dto.Should().NotBeNull();
-        dto.Barcode.Should().Be("12345");
         dto.CategoryName.Should().Be("Gadgets");
         dto.SubcategoryName.Should().Be("Electronics");
     }
@@ -77,12 +73,10 @@ public class ProductQueryConfigTests
         {
             ProductId = 2,
             Name = "Test Product",
-            Price = 100,
             Description = "Test description",
             SubcategoryId = 99,
             Subcategory = null!,
             IsActive = true,
-            Barcode = "12345"
         };
 
         // Act
@@ -93,6 +87,5 @@ public class ProductQueryConfigTests
         dto.SubcategoryName.Should().Be(string.Empty);
         dto.CategoryName.Should().Be(string.Empty);
         dto.CategoryId.Should().Be(0);
-        dto.Barcode.Should().Be("12345");
     }
 }

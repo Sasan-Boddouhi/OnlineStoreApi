@@ -8,6 +8,7 @@ using BusinessLogic.Specifications.Products;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -19,6 +20,7 @@ using Asp.Versioning;
 public class ProductsController : ControllerBase
 {
     private readonly IProductService _productService;
+    private readonly IAuthorizationService _authorizationService;
 
     private static readonly QueryParseContext<Product> QueryContext = new()
     {
@@ -27,41 +29,50 @@ public class ProductsController : ControllerBase
         CaseInsensitive = true
     };
 
-    public ProductsController(IProductService productService)
+    public ProductsController(IProductService productService, IAuthorizationService authorizationService)
     {
         _productService = productService;
+        _authorizationService = authorizationService;
     }
 
     // ================= GET ALL =================
     /// <summary>جستجو و دریافت فهرست محصولات با فیلتر، مرتب‌سازی و صفحه‌بندی.</summary>
+    /// <remarks>
+    /// F-04/F-23: کش خروجی ندارد؛ query آزاد است و هر ترکیب تصادفی یک ورودی جدید می‌ساخت.
+    /// کش داده در ProductService با کلید هش‌شده و نسخه‌دار انجام می‌شود.
+    ///
+    /// Batch 6 (F-15): محصولات غیرفعال (حذف‌شده) به‌طور پیش‌فرض برنمی‌گردند.
+    /// <c>includeInactive=true</c> فقط برای دارندهٔ مجوز catalog.products.write اثر دارد
+    /// و برای بقیه بی‌صدا نادیده گرفته می‌شود.
+    ///
+    /// Batch 60 (F-24، API-10): پارامترهای نوع‌دار <c>q</c>، <c>categoryId</c>، <c>subcategoryId</c>، <c>brandId</c>،
+    /// <c>inStock</c> و <c>sort=newest|rating|name</c>. همهٔ شرط‌ها (نوع‌دار، <c>filter</c>، فقط‌فعال) با AND ترکیب می‌شوند.
+    /// <c>filter</c> با توکن اضافه یا ناقص کامل رد می‌شود (400 INVALID_QUERY) و هرگز نیمه‌کاره اعمال نمی‌شود.
+    /// مقدار نامعتبر پارامتر نوع‌دار یا <c>sort</c> ناشناخته ← 422 VALIDATION_ERROR. دستور زبان: <c>docs/api-query-syntax.md</c>.
+    /// </remarks>
     [HttpGet]
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<ProductDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetProducts(
-        [FromQuery] string? filter,
-        [FromQuery] string? sort,
-        [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 20)
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<PagedResult<ProductDto>>> GetProducts(
+        [FromQuery] ProductListQueryDto query,
+        CancellationToken cancellationToken = default)
     {
+        // مرتب‌سازی آماده (newest|rating|name) از مسیر نوع‌دار می‌رود؛ هر مقدار دیگر زبان کوچک است
+        // که اعتبارسنج پیش‌تر درستی‌اش را بررسی کرده است.
+        var sortPreset = ProductListCriteria.ParseSortPreset(query.Sort);
+
         var parseResult = StringQueryParser.TryParse<Product>(
-            filter,
-            sort,
+            query.Filter,
+            sortPreset is null ? query.Sort : null,
             QueryContext,
-            page: pageNumber,
-            size: pageSize);
+            page: query.PageNumber,
+            size: query.PageSize);
 
         if (!parseResult.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query syntax",
-                Detail = string.Join("; ", parseResult.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = parseResult.Errors;
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query syntax", parseResult.Errors);
         }
 
         var normalized = QueryPolicy.Normalize(
@@ -74,31 +85,53 @@ public class ProductsController : ControllerBase
 
         if (!validation.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query values",
-                Detail = string.Join("; ", validation.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = validation.Errors;
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query values", validation.Errors);
         }
 
-        var result = await _productService.GetByQueryAsync(validation.Value!);
+        var canSeeInactive = query.IncludeInactive
+            && (await _authorizationService.AuthorizeAsync(User, "CanManageCatalog")).Succeeded;
+
+        var criteria = new ProductListCriteria
+        {
+            Q = query.Q,
+            CategoryId = query.CategoryId,
+            SubcategoryId = query.SubcategoryId,
+            BrandId = query.BrandId,
+            InStock = query.InStock,
+            Sort = sortPreset
+        };
+
+        var result = await _productService.GetByQueryAsync(validation.Value!, criteria, canSeeInactive, cancellationToken);
         return Ok(result);
+    }
+
+    // ================= GET BY SLUG =================
+    /// <summary>Batch 61: دریافت محصول فعال بر اساس شناسهٔ یکتای سئو.</summary>
+    [HttpGet("by-slug/{slug}")]
+    [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ProductDetail)]
+    [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductDto>> GetProductBySlug(string slug, CancellationToken cancellationToken)
+    {
+        var product = await _productService.GetBySlugAsync(slug, cancellationToken);
+
+        if (product is null)
+            return NotFound();
+
+        return Ok(product);
     }
 
     // ================= GET BY ID =================
     /// <summary>دریافت مشخصات کامل یک محصول بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
-    [OutputCache(Duration = 30, VaryByRouteValueNames = new[] { "id" })]
+    [OutputCache(PolicyName = OutputCachePolicies.ProductDetail)]
     [ProducesResponseType(typeof(ProductDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<ProductDto>> GetProduct(int id)
+    public async Task<ActionResult<ProductDto>> GetProduct(int id, CancellationToken cancellationToken)
     {
-        var product = await _productService.GetByIdAsync(id);
+        var product = await _productService.GetByIdAsync(id, cancellationToken);
 
         if (product is null)
             return NotFound();
@@ -115,29 +148,17 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<ProductDto>> CreateProduct(CreateProductDto dto)
+    public async Task<ActionResult<ProductDto>> CreateProduct(
+        CreateProductDto dto,
+        CancellationToken cancellationToken)
     {
-        try
-        {
-            var created = await _productService.CreateAsync(dto);
+        // Batch 68: خطاهای دامنه در ExceptionHandlingMiddleware به ProblemDetails با code نگاشت می‌شوند.
+        var created = await _productService.CreateAsync(dto, cancellationToken);
 
-            return CreatedAtAction(
-                nameof(GetProduct),
-                new { id = created.ProductId },
-                created);
-        }
-        catch (BusinessException ex)
-        {
-            var problem = new ProblemDetails
-            {
-                Status = ex.StatusCode,
-                Title = "Bad Request",
-                Detail = ex.Message,
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["code"] = ex.Code;
-            return BadRequest(problem);
-        }
+        return CreatedAtAction(
+            nameof(GetProduct),
+            new { id = created.ProductId },
+            created);
     }
 
     // ================= UPDATE =================
@@ -150,7 +171,10 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<ActionResult<ProductDto>> UpdateProduct(int id, UpdateProductDto dto)
+    public async Task<ActionResult<ProductDto>> UpdateProduct(
+        int id,
+        UpdateProductDto dto,
+        CancellationToken cancellationToken)
     {
         if (id != dto.ProductId)
             return BadRequest(new ProblemDetails
@@ -161,27 +185,13 @@ public class ProductsController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        try
-        {
-            var updated = await _productService.UpdateAsync(dto);
+        // Batch 68: خطاهای دامنه در ExceptionHandlingMiddleware به ProblemDetails با code نگاشت می‌شوند.
+        var updated = await _productService.UpdateAsync(dto, cancellationToken);
 
-            if (updated is null)
-                return NotFound();
+        if (updated is null)
+            return NotFound();
 
-            return Ok(updated);
-        }
-        catch (BusinessException ex)
-        {
-            var problem = new ProblemDetails
-            {
-                Status = ex.StatusCode,
-                Title = "Bad Request",
-                Detail = ex.Message,
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["code"] = ex.Code;
-            return BadRequest(problem);
-        }
+        return Ok(updated);
     }
 
     // ================= DELETE =================
@@ -192,9 +202,9 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteProduct(int id)
+    public async Task<ActionResult> DeleteProduct(int id, CancellationToken cancellationToken)
     {
-        var success = await _productService.DeleteAsync(id);
+        var success = await _productService.DeleteAsync(id, cancellationToken);
 
         if (!success)
             return NotFound();
@@ -208,8 +218,8 @@ public class ProductsController : ControllerBase
     [HttpGet("{id:int}/variants")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<ProductVariantDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<ProductVariantDto>>> GetVariants(int id)
-        => Ok(await _productService.GetVariantsAsync(id));
+    public async Task<ActionResult<IEnumerable<ProductVariantDto>>> GetVariants(int id, CancellationToken cancellationToken)
+        => Ok(await _productService.GetVariantsAsync(id, cancellationToken));
 
     /// <summary>
     /// ساخت واریانت جدید. برای هر محصول باید حداقل یک واریانت وجود داشته باشد،
@@ -224,10 +234,11 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ProductVariantDto>> CreateVariant(
         int id,
-        [FromBody] CreateProductVariantDto dto)
+        [FromBody] CreateProductVariantDto dto,
+        CancellationToken cancellationToken)
     {
         dto.ProductId = id;
-        var created = await _productService.CreateVariantAsync(dto);
+        var created = await _productService.CreateVariantAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetVariants), new { id }, created);
     }
 
@@ -249,10 +260,11 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<VariantAttributeDto>> CreateAttribute(
         int id,
-        [FromBody] CreateProductAttributeDto dto)
+        [FromBody] CreateProductAttributeDto dto,
+        CancellationToken cancellationToken)
     {
         dto.ProductId = id;
-        var created = await _productService.CreateAttributeAsync(dto);
+        var created = await _productService.CreateAttributeAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetAttributes), new { id }, created);
     }
 
@@ -263,7 +275,7 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateVariant(
+    public async Task<ActionResult> UpdateVariant(
         int id,
         int variantId,
         [FromBody] UpdateProductVariantDto dto,
@@ -283,7 +295,7 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteVariant(
+    public async Task<ActionResult> DeleteVariant(
         int id,
         int variantId,
         CancellationToken cancellationToken)

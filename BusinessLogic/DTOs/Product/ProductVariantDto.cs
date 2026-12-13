@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Product
 {
     public class ProductVariantDto
@@ -25,7 +27,7 @@ namespace BusinessLogic.DTOs.Product
     {
         public int AttributeId { get; set; }
         public string Name { get; set; } = null!;
-        public string Type { get; set; } = null!;
+        public AttributeType Type { get; set; }
         public string Value { get; set; } = null!;
     }
 }

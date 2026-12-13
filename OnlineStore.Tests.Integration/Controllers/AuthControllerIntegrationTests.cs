@@ -1,10 +1,10 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using BusinessLogic.DTOs.Auth;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Controllers;
@@ -30,7 +30,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.PostAsJsonAsync("/api/v1/auth/login", loginDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.AccessToken.Should().NotBeNullOrEmpty();
         result.RefreshToken.Should().NotBeNullOrEmpty();
@@ -83,16 +83,16 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerDto);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.AccessToken.Should().NotBeNullOrEmpty();
     }
 
     [Fact]
-    public async Task Register_DuplicatePhone_ReturnsBadRequest()
+    public async Task Register_DuplicatePhone_ReturnsConflict()
     {
         var registerDto = new
         {
@@ -105,12 +105,12 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         };
 
         // ثبت اول
-        await Client.PostAsJsonAsync("/api/v1/auth/register", registerDto);
+        await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerDto);
 
         // تلاش دوباره با همان شماره
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerDto);
-        // BusinessException -> 400 BadRequest
-        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerDto);
+        // Batch 11b: duplicate phone is a conflict (409), same as duplicate email; it was 400.
+        response.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
             DeviceId = "test-device"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerDto);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerDto);
         // FluentValidation -> 422 UnprocessableEntity
         response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
     }
@@ -145,10 +145,13 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var content = await response.Content.ReadAsStringAsync();
+        // Batch 57: auth/me shape is userId (number), fullName, phoneNumber, roles[] and permissions[].
         content.Should().Contain("\"userId\"");
         content.Should().Contain("\"fullName\"");
-        content.Should().Contain("\"role\"");
+        content.Should().Contain("\"roles\"");
+        content.Should().Contain("\"permissions\"");
         content.Should().Contain("\"phoneNumber\"");
+        content.Should().Contain("admin.full");
     }
 
     [Fact]
@@ -172,14 +175,14 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
             DeviceId = "test-device"
         };
         var loginResponse = await Client.PostAsJsonAsync("/api/v1/auth/login", loginDto);
-        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>();
+        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         // حالا refresh
         var refreshDto = new { RefreshToken = authResult!.RefreshToken };
         var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", refreshDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var newAuth = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var newAuth = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
         newAuth!.AccessToken.Should().NotBeNullOrEmpty();
         newAuth.RefreshToken.Should().NotBeNullOrEmpty();
         // توکن‌ها باید با قبلی متفاوت باشند (اختیاری)
@@ -204,7 +207,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
             DeviceId = "test-device"
         };
         var loginResponse = await Client.PostAsJsonAsync("/api/v1/auth/login", loginDto);
-        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>();
+        var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         // با همان توکن دوباره refresh کن (باید یک‌بار مصرف باشد)
         var refreshDto = new { RefreshToken = authResult!.RefreshToken };

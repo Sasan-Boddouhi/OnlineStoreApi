@@ -1,4 +1,4 @@
-﻿namespace Application.Common.Queries;
+namespace Application.Common.Queries;
 
 public sealed class QueryParseContext<TEntity>
     where TEntity : class

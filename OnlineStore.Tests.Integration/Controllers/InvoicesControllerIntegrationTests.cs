@@ -1,14 +1,13 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Invoice;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Online_Store_Application.Controllers;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -56,46 +55,56 @@ public class InvoicesControllerIntegrationTests : ControllerIntegrationTestBase
     [Fact]
     public async Task GetById_Admin_ReturnsOk()
     {
-        var (_, invoice) = await SeedOrderAndInvoiceAsync();
+        var (order, invoice) = await SeedOrderAndInvoiceAsync();
         var token = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var response = await Client.GetAsync($"/api/v1/invoices/{invoice.InvoiceId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<OrderReceiptDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.InvoiceId.Should().Be(invoice.InvoiceId);
+        body.OrderId.Should().Be(order.OrderId);
+        body.ReceiptNumber.Should().Be(invoice.InvoiceNumber);
+        body.TotalAmount.Should().Be(500m);
+        body.IsOfficialInvoice.Should().BeFalse();
     }
 
     [Fact]
     public async Task GetByOrder_Admin_ReturnsOk()
     {
-        var (order, _) = await SeedOrderAndInvoiceAsync();
+        var (order, invoice) = await SeedOrderAndInvoiceAsync();
         var token = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var response = await Client.GetAsync($"/api/v1/invoices/by-order/{order.OrderId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<OrderReceiptDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.InvoiceId.Should().Be(invoice.InvoiceId);
+        body.OrderId.Should().Be(order.OrderId);
+        body.ReceiptNumber.Should().Be(invoice.InvoiceNumber);
     }
 
     [Fact]
     public async Task GetMy_Admin_ReturnsOk()
     {
-        await SeedOrderAndInvoiceAsync();
+        var (_, invoice) = await SeedOrderAndInvoiceAsync();
         var token = await GetAdminTokenAsync();
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var response = await Client.GetAsync("/api/v1/invoices/my");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var items = await response.Content.ReadFromJsonAsync<List<OrderReceiptDto>>(TestJson.Options);
+        items.Should().NotBeNull();
+        items!.Should().Contain(r => r.InvoiceId == invoice.InvoiceId && r.ReceiptNumber == invoice.InvoiceNumber);
     }
 
-    [Fact]
-    public async Task MarkAsPaid_Admin_ReturnsOk()
-    {
-        var (_, invoice) = await SeedOrderAndInvoiceAsync();
-        var token = await GetAdminTokenAsync();
-        Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-        var response = await Client.PostAsync($"/api/v1/invoices/{invoice.InvoiceId}/pay", null);
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-    }
+    // Batch 58 (PM-09): tests for POST /invoices and POST /invoices/{id}/pay were removed with
+    // the endpoints (N10); invoices are created and paid automatically by the order payment flow.
 
     [Fact]
     public async Task GetById_Unauthorized_Returns401()
@@ -104,5 +113,8 @@ public class InvoicesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/invoices/1");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("UNAUTHENTICATED");
     }
 }

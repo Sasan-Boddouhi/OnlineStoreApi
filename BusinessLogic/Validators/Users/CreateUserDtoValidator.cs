@@ -1,8 +1,8 @@
-﻿// BusinessLogic/Validators/Users/CreateUserDtoValidator.cs
-using FluentValidation;
+// BusinessLogic/Validators/Users/CreateUserDtoValidator.cs
 using BusinessLogic.DTOs.User;
+using BusinessLogic.Validators.Common;
+using FluentValidation;
 using System.Globalization;
-using BusinessLogic.Common.Validation;
 
 namespace BusinessLogic.Validators.Users;
 
@@ -20,11 +20,11 @@ public class CreateUserDtoValidator : AbstractValidator<CreateUserDto>
 
         RuleFor(x => x.PhoneNumber)
             .NotEmpty().WithMessage("شماره تماس الزامی است")
-            .Matches(@"^09\d{9}$").WithMessage("شماره موبایل معتبر نیست (مثال: 09123456789)");
+            .MustBeIranianMobile(); // Batch 48b: همان قاعدهٔ مشترک؛ +98… هم پذیرفته و در سرویس نرمال می‌شود
 
+        // Batch 47 (SEC-03): همان سیاست ثبت‌نام (≥ ۸، حرف و رقم).
         RuleFor(x => x.Password)
-            .NotEmpty().WithMessage("رمز عبور الزامی است")
-            .MinimumLength(6).WithMessage("رمز عبور باید حداقل 6 کاراکتر باشد");
+            .MustBeStrongPassword();
 
         RuleFor(x => x.Email)
             .EmailAddress().When(x => !string.IsNullOrEmpty(x.Email))

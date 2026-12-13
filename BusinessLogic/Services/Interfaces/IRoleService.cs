@@ -1,5 +1,5 @@
-using BusinessLogic.DTOs.Role;
 using BusinessLogic.DTOs.Permission;
+using BusinessLogic.DTOs.Role;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 

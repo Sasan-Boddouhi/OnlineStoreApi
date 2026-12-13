@@ -1,8 +1,8 @@
-﻿using System.Reflection;
 using BusinessLogic.DTOs.User;
 using BusinessLogic.Validators.Users;
 using FluentAssertions;
 using FluentValidation.TestHelper;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Unit.Validators;
 
@@ -39,6 +39,17 @@ public class CreateUserDtoValidatorTests
     {
         var dto = CreateDto(password: "123");
         var result = _validator.TestValidate(dto);
+        result.ShouldHaveValidationErrorFor("Password");
+    }
+
+    /// <summary>Batch 47 (SEC-03): کاربری که ادمین می‌سازد همان سیاست رمز ثبت‌نام را دارد (≥ ۸، حرف و رقم).</summary>
+    [Theory]
+    [InlineData("abc123")]
+    [InlineData("abcdefgh")]
+    [InlineData("12345678")]
+    public void Batch47_Should_Have_Error_When_Password_Breaks_The_Policy(string password)
+    {
+        var result = _validator.TestValidate(CreateDto(password: password));
         result.ShouldHaveValidationErrorFor("Password");
     }
 

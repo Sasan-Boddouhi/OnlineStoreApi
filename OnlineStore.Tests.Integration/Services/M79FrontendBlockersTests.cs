@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
@@ -17,6 +15,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Online_Store_Application.Services;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -26,6 +26,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
     private IProductService ProductService => GetService<IProductService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IInventoryService InventoryService => GetService<IInventoryService>();
     private IAddressService AddressService => GetService<IAddressService>();
     private IProductCategoryService CategoryService => GetService<IProductCategoryService>();
@@ -57,7 +58,6 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -81,7 +81,6 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -98,11 +97,21 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"Test Phone-{Guid.NewGuid():N}",
-            Price = price,
+
             SubcategoryId = 1,
-            ImageUrl = "https://example.com/phone.jpg"
+
         };
         DbContext.Product.Add(product);
+        await DbContext.SaveChangesAsync();
+
+        // Batch 61: تصویر شاخص از گالری می‌آید.
+        DbContext.ProductImage.Add(new ProductImage
+        {
+            ProductId = product.ProductId,
+            Url = "https://example.com/phone.jpg",
+            SortOrder = 0,
+            IsPrimary = true
+        });
         await DbContext.SaveChangesAsync();
 
         var variant = new ProductVariant
@@ -166,7 +175,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
 
         // Add to cart and checkout 4 items -> available becomes 6
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 4m });
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer One",
             ShippingAddress = "Tehran, Valiasr St",
@@ -235,7 +244,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         var endpointResponse = await Client.GetAsync($"/api/v1/listings/variant/{variant.VariantId}");
         endpointResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var listings = await endpointResponse.Content.ReadFromJsonAsync<List<VariantListingDto>>();
+        var listings = await endpointResponse.Content.ReadFromJsonAsync<List<VariantListingDto>>(TestJson.Options);
         listings.Should().NotBeNull();
         listings.Should().ContainSingle(l => l.ListingId == listing.ListingId && l.Price == 320m && l.AvailableQuantity == 15m);
 
@@ -269,7 +278,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         cartItem.VariantName.Should().Be("256GB Black");
 
         // Order checkout snapshots
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Snapshots",
             ShippingAddress = "Tehran, Street 1",
@@ -291,7 +300,7 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
         var response = await Client.GetAsync("/api/v1/categories/tree");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var tree = await response.Content.ReadFromJsonAsync<List<CategoryTreeDto>>();
+        var tree = await response.Content.ReadFromJsonAsync<List<CategoryTreeDto>>(TestJson.Options);
         tree.Should().NotBeNull();
         tree.Should().NotBeEmpty();
 

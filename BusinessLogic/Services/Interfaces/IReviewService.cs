@@ -15,7 +15,7 @@ namespace BusinessLogic.Services.Interfaces
             CancellationToken cancellationToken = default);
 
         /// <summary>فقط نظرات تأییدشده.</summary>
-        Task<IEnumerable<ProductReviewDto>> GetProductReviewsAsync(int productId, CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<ProductReviewDto>> GetProductReviewsAsync(int productId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
         Task<SellerReviewDto> AddSellerReviewAsync(
             int userId,
@@ -23,7 +23,7 @@ namespace BusinessLogic.Services.Interfaces
             CreateSellerReviewDto dto,
             CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<SellerReviewDto>> GetSellerReviewsAsync(int sellerId, CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<SellerReviewDto>> GetSellerReviewsAsync(int sellerId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
         Task ApproveProductReviewAsync(int reviewId, CancellationToken cancellationToken = default);
 
@@ -37,8 +37,8 @@ namespace BusinessLogic.Services.Interfaces
 
         Task DeleteSellerReviewAsync(int reviewId, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<ProductReviewDto>> GetPendingProductReviewsAsync(CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<ProductReviewDto>> GetPendingProductReviewsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
 
-        Task<IEnumerable<SellerReviewDto>> GetPendingSellerReviewsAsync(CancellationToken cancellationToken = default);
+        Task<BusinessLogic.DTOs.Shared.PagedResult<SellerReviewDto>> GetPendingSellerReviewsAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
     }
 }

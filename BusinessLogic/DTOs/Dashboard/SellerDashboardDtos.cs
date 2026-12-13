@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Dashboard
 {
     /// <summary>Phase 7 — خلاصه فروش یک فروشنده در یک بازهٔ زمانی.</summary>
@@ -24,6 +26,14 @@ namespace BusinessLogic.DTOs.Dashboard
 
         /// <summary>Phase 8 (R37): مبلغی که تسویه‌اش ثبت شده ولی هنوز پرداخت نشده.</summary>
         public decimal PendingPayouts { get; set; }
+
+        /// <summary>
+        /// Batch 44 (F-09): خالص قابل واریزِ تسویه‌های در انتظار = PendingPayouts − بدهی باز (نه کمتر از صفر).
+        /// </summary>
+        public decimal PendingPayoutsNet { get; set; }
+
+        /// <summary>Batch 44 (F-09): بدهی بازِ فروشنده (بازپس‌گیری مرجوعی‌ها) که از تسویه‌های بعدی کسر می‌شود.</summary>
+        public decimal OutstandingDebt { get; set; }
     }
 
     /// <summary>Phase 7 — پرفروش‌ترین واریانت‌های یک فروشنده.</summary>
@@ -43,7 +53,7 @@ namespace BusinessLogic.DTOs.Dashboard
         public int OrderId { get; set; }
         public int OrderItemId { get; set; }
         public DateTime OrderDate { get; set; }
-        public string OrderStatus { get; set; } = null!;
+        public OrderStatus OrderStatus { get; set; }
         public string ProductName { get; set; } = null!;
         public string? VariantName { get; set; }
         public decimal Quantity { get; set; }
@@ -57,8 +67,8 @@ namespace BusinessLogic.DTOs.Dashboard
         public int OrderId { get; set; }
         public int OrderSellerGroupId { get; set; }
         public DateTime OrderDate { get; set; }
-        public string OrderStatus { get; set; } = null!;
-        public string GroupStatus { get; set; } = null!;
+        public OrderStatus OrderStatus { get; set; }
+        public SellerGroupStatus GroupStatus { get; set; }
         public string ShippingFullName { get; set; } = null!;
         public string ShippingAddress { get; set; } = null!;
         public string ShippingPhoneNumber { get; set; } = null!;

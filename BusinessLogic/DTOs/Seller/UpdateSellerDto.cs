@@ -1,5 +1,5 @@
-using System.ComponentModel.DataAnnotations;
 using Application.Entities;
+using System.ComponentModel.DataAnnotations;
 
 namespace BusinessLogic.DTOs.Seller
 {

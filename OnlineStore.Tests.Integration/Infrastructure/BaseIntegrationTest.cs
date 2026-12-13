@@ -1,6 +1,6 @@
-﻿using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Fixtures;
 

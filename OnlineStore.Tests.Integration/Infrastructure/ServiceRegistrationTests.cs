@@ -1,4 +1,4 @@
-﻿using Application.Interfaces;
+using Application.Interfaces;
 using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
@@ -21,7 +21,14 @@ public class ServiceRegistrationTests : BaseIntegrationTest
     [InlineData(typeof(IProductImageService))]
     [InlineData(typeof(IReviewService))]
     [InlineData(typeof(ICartService))]
+    [InlineData(typeof(ICheckoutService))]
     [InlineData(typeof(IOrderService))]
+    [InlineData(typeof(IOrderQueryService))]
+    [InlineData(typeof(IOrderLifecycleService))]
+    [InlineData(typeof(IPaymentService))]
+    [InlineData(typeof(IPaymentInitiationService))]
+    [InlineData(typeof(IPaymentVerificationService))]
+    [InlineData(typeof(IRefundService))]
     [InlineData(typeof(IInventoryService))]
     public void Service_IsResolvableFromContainer(Type serviceType)
     {

@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using Application.Interfaces;
 using Application.Interfaces.Security;
 using Application.Options;

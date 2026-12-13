@@ -1,6 +1,7 @@
-using Asp.Versioning;
 using Application.Entities;
 using Application.Interfaces;
+using Asp.Versioning;
+using BusinessLogic.DTOs.Invoice;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
@@ -15,26 +16,34 @@ namespace Online_Store_Application.Controllers;
 [Route("api/v{version:apiVersion}/orders")]
 public class OrdersController : ControllerBase
 {
-    private readonly IOrderService _orderService;
+    private readonly IOrderQueryService _orderQueryService;
+    private readonly IOrderLifecycleService _orderLifecycleService;
+    private readonly IInvoiceService _invoiceService;
     private readonly ICurrentUserService _currentUser;
 
     public OrdersController(
-        IOrderService orderService,
+        IOrderQueryService orderQueryService,
+        IOrderLifecycleService orderLifecycleService,
+        IInvoiceService invoiceService,
         ICurrentUserService currentUser)
     {
-        _orderService = orderService;
+        _orderQueryService = orderQueryService;
+        _orderLifecycleService = orderLifecycleService;
+        _invoiceService = invoiceService;
         _currentUser = currentUser;
     }
 
     /// <summary>دریافت فهرست سفارش‌های کاربر جاری.</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<OrderDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<OrderDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<IEnumerable<OrderDto>>> GetOrders(
-        CancellationToken cancellationToken)
+    public async Task<ActionResult<PagedResult<OrderDto>>> GetOrders(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
         var userId = _currentUser.GetCurrentUserId();
-        var orders = await _orderService.GetOrdersAsync(userId, cancellationToken);
+        var orders = await _orderQueryService.GetOrdersAsync(userId, pageNumber, pageSize, cancellationToken);
         return Ok(orders);
     }
 
@@ -46,11 +55,16 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<PagedResult<OrderDto>>> GetAdminOrders(
         [FromQuery] OrderStatus? status,
+        [FromQuery] DateTime? fromUtc,
+        [FromQuery] DateTime? toUtc,
+        [FromQuery] string? phoneNumber,
+        [FromQuery] string? orderNumber,
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
-        var result = await _orderService.GetAdminOrdersAsync(status, pageNumber, pageSize, cancellationToken);
+        var result = await _orderQueryService.GetAdminOrdersAsync(
+            status, pageNumber, pageSize, fromUtc, toUtc, phoneNumber, orderNumber, cancellationToken);
         return Ok(result);
     }
 
@@ -64,7 +78,7 @@ public class OrdersController : ControllerBase
         CancellationToken cancellationToken)
     {
         var userId = _currentUser.GetCurrentUserId();
-        var order = await _orderService.GetOrderDetailsAsync(
+        var order = await _orderQueryService.GetOrderDetailsAsync(
             userId,
             id,
             cancellationToken);
@@ -76,47 +90,60 @@ public class OrdersController : ControllerBase
     }
 
     /// <summary>
+    /// Batch 74 (N11): دریافت رسید غیررسمی سفارش با شمارهٔ ترتیبی، تفکیک فروشندگان، تخفیف/ارسال و VAT صفر.
+    /// </summary>
+    [HttpGet("{id:int}/receipt")]
+    [ProducesResponseType(typeof(OrderReceiptDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<OrderReceiptDto>> GetReceipt(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var receipt = await _invoiceService.GetOrderReceiptAsync(id, cancellationToken);
+        if (receipt is null)
+            return NotFound();
+
+        return Ok(receipt);
+    }
+
+    /// <summary>
     /// Phase 3: تحویل سفارش و ایجاد تسویهٔ فروشندگان.
     /// عملیات مدیریتی است، پس Policy ادمین لازم دارد.
     /// </summary>
     [HttpPost("{id:int}/deliver")]
     [Authorize(Policy = "AdminOnly")]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> Deliver(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.MarkDeliveredAsync(id, cancellationToken));
+        => Ok(await _orderLifecycleService.MarkDeliveredAsync(id, cancellationToken));
 
-    /// <summary>تأیید سفارش توسط ادمین.</summary>
-    [HttpPost("{id:int}/confirm")]
-    [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<OrderDto>> Confirm(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.ConfirmOrderAsync(id, cancellationToken));
+    // Batch 7 (F-17): endpoint «POST {id}/confirm» حذف شد. تأیید سفارش فقط با پرداخت موفق انجام می‌شود
+    // (verify/webhook/ثبت دستی پرداخت)؛ تأیید ادمین بی‌پرداخت هیچ‌گاه برای ادمین کار نمی‌کرد (فقط مالک سفارش).
 
-    /// <summary>لغو سفارش.</summary>
+    /// <summary>
+    /// لغو سفارش. مشتری فقط سفارش خودش را لغو می‌کند؛ ادمین هر سفارشی را.
+    /// سفارش ارسال‌شده، تحویل‌شده یا مرجوعی لغو نمی‌شود (409).
+    /// </summary>
     [HttpPost("{id:int}/cancel")]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<OrderDto>> Cancel(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.CancelOrderAsync(id, cancellationToken));
+        => Ok(await _orderLifecycleService.CancelOrderAsync(id, cancellationToken));
 
     /// <summary>مرجوع کردن سفارش توسط ادمین.</summary>
     [HttpPost("{id:int}/return")]
     [Authorize(Policy = "AdminOnly")]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> ReturnOrder(int id, CancellationToken cancellationToken)
-        => Ok(await _orderService.MarkReturnedAsync(id, cancellationToken));
+        => Ok(await _orderLifecycleService.MarkReturnedAsync(id, cancellationToken));
 }

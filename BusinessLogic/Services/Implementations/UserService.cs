@@ -1,3 +1,4 @@
+using Application.Common.Helpers;
 using Application.Common.Queries;
 using Application.Common.Specifications;
 using Application.Entities;
@@ -5,7 +6,6 @@ using Application.Exceptions;
 using Application.Helper;
 using Application.Interfaces;
 using Application.Interfaces.Security;
-using Application.Interfaces.Services;
 using AutoMapper;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.User;
@@ -25,6 +25,8 @@ public sealed class UserService : IUserService
     private readonly ICacheService _cacheService;
     private readonly IMapper _mapper;
     private readonly IAuditService _auditService;
+    private readonly TimeProvider _timeProvider;
+    private readonly ITokenValidationService? _tokenValidationService;
 
     private const string USER_FULL_CACHE_KEY_PREFIX = "UserFull_";
     private const string ALL_USERS_FULL_CACHE_KEY = "AllUsersFull";
@@ -37,7 +39,9 @@ public sealed class UserService : IUserService
         ILogger<UserService> logger,
         ICacheService cacheService,
         IMapper mapper,
-        IAuditService auditService)
+        IAuditService auditService,
+        TimeProvider? timeProvider = null,
+        ITokenValidationService? tokenValidationService = null)
     {
         _unitOfWork = unitOfWork;
         _passwordHasher = passwordHasher;
@@ -46,6 +50,8 @@ public sealed class UserService : IUserService
         _cacheService = cacheService;
         _mapper = mapper;
         _auditService = auditService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _tokenValidationService = tokenValidationService;
     }
 
     #region GetByQueryAsync (متد اصلی جستجو)
@@ -161,10 +167,15 @@ public sealed class UserService : IUserService
 
     public async Task<UserDto?> GetByPhoneNumberAsync(string phoneNumber, CancellationToken cancellationToken = default)
     {
-        _logger.LogDebug("Retrieving user by phone: {PhoneNumber}", phoneNumber);
+        _logger.LogDebug("Retrieving user by phone: {PhoneNumber}", IranianPhoneNumber.Mask(phoneNumber));
+
+        // Batch 48b: فقط شکل استاندارد 09… ذخیره شده است؛ ورودی غیرقابل نرمال‌سازی کاربری ندارد.
+        var phone = IranianPhoneNumber.NormalizeOrNull(phoneNumber);
+        if (phone is null)
+            return null;
 
         var spec = new Spec<User>()
-            .Where(u => u.PhoneNumber == phoneNumber)
+            .Where(u => u.PhoneNumber == phone)
             .Where(u => u.IsActive);
 
         return await _unitOfWork.Repository<User>()
@@ -203,16 +214,41 @@ public sealed class UserService : IUserService
             return null;
         }
 
-        if (user.PhoneNumber != dto.PhoneNumber)
+        EnsureNotSystemAccount(user);
+
+        // Batch 48b: مقایسه، بررسی تکرار و ذخیره فقط با شکل استاندارد 09….
+        var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
+
+        // Batch 11b: ادمین معمولی با عوض کردن موبایل یا ایمیل یک مدیر ارشد (و سپس بازیابی رمز)
+        // حساب او را تصاحب می‌کرد. حساب مدیر ارشد را فقط مدیر ارشد ویرایش می‌کند → 403 ADMIN_CANNOT_MODIFY_SUPERADMIN.
+        await EnsureSuperAdminTargetAllowedAsync(
+            user,
+            _currentUserService.GetCurrentUserId(),
+            losesSuperAdmin: false,
+            cancellationToken);
+
+        var phoneChanged = user.PhoneNumber != phone;
+        if (phoneChanged)
         {
             var exists = await _unitOfWork.Repository<User>()
-                .AnyAsync(x => x.PhoneNumber == dto.PhoneNumber && x.UserId != dto.UserId, cancellationToken);
+                .AnyAsync(x => x.PhoneNumber == phone && x.UserId != dto.UserId, cancellationToken);
             if (exists)
-                throw new BusinessException("شماره موبایل قبلاً ثبت شده است.", "USER_PHONE_EXISTS");
+                throw new ConflictException("شماره موبایل قبلاً ثبت شده است.", "USER_PHONE_EXISTS");
             user.SecurityStamp = Guid.NewGuid().ToString();
+            // Batch 46: شمارهٔ تازه را مالکش با OTP تأیید نکرده است.
+            user.PhoneNumberConfirmed = false;
+        }
+
+        // Batch 11 (F-41): ایمیل در دیتابیس یکتاست؛ تکرار آن پیش‌تر به خطای ذخیره‌سازی می‌رسید.
+        if (!string.IsNullOrWhiteSpace(dto.Email)
+            && await _unitOfWork.Repository<User>()
+                .AnyAsync(x => x.Email == dto.Email && x.UserId != dto.UserId, cancellationToken))
+        {
+            throw new ConflictException("این ایمیل قبلاً ثبت شده است.", "USER_EMAIL_EXISTS");
         }
 
         _mapper.Map(dto, user);
+        user.PhoneNumber = phone;
 
         if (!string.IsNullOrWhiteSpace(dto.DateOfBirth))
         {
@@ -224,6 +260,8 @@ public sealed class UserService : IUserService
 
         _logger.LogInformation("User updated successfully: {UserId}", dto.UserId);
         await InvalidateUserCache(user.UserId, cancellationToken);
+        if (phoneChanged && _tokenValidationService is not null)
+            await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
 
         return await GetByIdAsync(user.UserId, includeRoles: true, cancellationToken);
     }
@@ -257,9 +295,13 @@ public sealed class UserService : IUserService
 
     #region DeleteAsync
 
+    /// <summary>
+    /// Batch 11 (F-22): «حذف» کاربر حذف نرم است: غیرفعال‌سازی + باطل کردن همهٔ نشست‌ها.
+    /// حذف واقعی با سفارش‌ها و سوابق مالی کاربر (کلید خارجی Restrict) به 500 می‌رسید و تاریخچه را از بین می‌برد.
+    /// </summary>
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Deleting user with ID: {UserId}", id);
+        _logger.LogInformation("Soft-deleting (deactivating) user with ID: {UserId}", id);
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(id, cancellationToken);
         if (user is null)
         {
@@ -267,41 +309,12 @@ public sealed class UserService : IUserService
             return false;
         }
 
-        // M7.12: Explicitly delete user's RefreshTokens and Sessions first to avoid FK Restrict violation
-        var tokenRepo = _unitOfWork.Repository<RefreshTokenEntity>();
-        if (tokenRepo != null)
-        {
-            var refreshTokens = await tokenRepo
-                .ListAsync(new Spec<RefreshTokenEntity>().Where(r => r.UserId == id).AsTracking(), cancellationToken);
-            if (refreshTokens != null)
-            {
-                foreach (var token in refreshTokens)
-                {
-                    tokenRepo.Delete(token);
-                }
-            }
-        }
+        EnsureNotSystemAccount(user);
 
-        var sessionRepo = _unitOfWork.Repository<UserSession>();
-        if (sessionRepo != null)
-        {
-            var sessions = await sessionRepo
-                .ListAsync(new Spec<UserSession>().Where(s => s.UserId == id).AsTracking(), cancellationToken);
-            if (sessions != null)
-            {
-                foreach (var session in sessions)
-                {
-                    sessionRepo.Delete(session);
-                }
-            }
-        }
+        await EnsureCanChangeAccountAsync(user, removesAccess: true, cancellationToken);
+        await DeactivateAndRevokeSessionsAsync(user, cancellationToken);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _unitOfWork.Repository<User>().Delete(user);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        _logger.LogInformation("User deleted successfully: {UserId}", id);
+        _logger.LogInformation("User {UserId} deactivated by delete request", id);
         await InvalidateUserCache(id, cancellationToken);
         return true;
     }
@@ -320,38 +333,160 @@ public sealed class UserService : IUserService
             return false;
         }
 
-        user.IsActive = isActive;
-        user.SecurityStamp = Guid.NewGuid().ToString();
-        _unitOfWork.Repository<User>().Update(user);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        EnsureNotSystemAccount(user);
+
+        await EnsureCanChangeAccountAsync(user, removesAccess: !isActive, cancellationToken);
+
+        if (isActive)
+        {
+            user.IsActive = true;
+            user.SecurityStamp = Guid.NewGuid().ToString();
+            _unitOfWork.Repository<User>().Update(user);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
+        }
+        else
+        {
+            await DeactivateAndRevokeSessionsAsync(user, cancellationToken);
+        }
 
         _logger.LogInformation("User {UserId} active status updated to: {IsActive}", id, isActive);
         await InvalidateUserCache(id, cancellationToken);
         return true;
     }
 
-    #endregion
-
-    #region GetRolesAsync
-
-    public async Task<IEnumerable<string>> GetRolesAsync(string? userType = null, CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Batch 11 (F-22): غیرفعال‌سازی، SecurityStamp را عوض می‌کند (access tokenهای موجود در درخواست بعدی رد می‌شوند)
+    /// و همهٔ نشست‌ها و refresh tokenهای کاربر را در همان SaveChanges باطل می‌کند.
+    /// </summary>
+    private async Task DeactivateAndRevokeSessionsAsync(User user, CancellationToken cancellationToken)
     {
-        _logger.LogInformation("Retrieving roles by user type: {UserType}", userType ?? "All");
-        var spec = new Spec<User>();
-        if (!string.IsNullOrWhiteSpace(userType) && Enum.TryParse<UserType>(userType, out var userTypeEnum))
-            spec.Where(u => u.UserType == userTypeEnum);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
-        spec.Include(u => u.Employee!.EmployeeType);
+        user.IsActive = false;
+        user.SecurityStamp = Guid.NewGuid().ToString();
+        _unitOfWork.Repository<User>().Update(user);
 
-        var users = await _unitOfWork.Repository<User>().ListAsync(spec, cancellationToken);
-        var roles = users
-            .Select(u => u.Employee?.EmployeeType?.TypeName ?? (u.UserType == UserType.Customer ? "Customer" : "NoRole"))
-            .Distinct()
-            .ToList();
-        return roles;
+        var sessions = await _unitOfWork.Repository<UserSession>().ListAsync(
+            new Spec<UserSession>()
+                .Where(s => s.UserId == user.UserId && s.Status == UserSession.SessionStatus.Active)
+                .AsTracking(),
+            cancellationToken);
+        foreach (var session in sessions)
+        {
+            session.Status = UserSession.SessionStatus.Revoked;
+            session.RevokedAtUtc = now;
+        }
+
+        var tokens = await _unitOfWork.Repository<RefreshTokenEntity>().ListAsync(
+            new Spec<RefreshTokenEntity>()
+                .Where(t => t.UserId == user.UserId && !t.IsRevoked)
+                .AsTracking(),
+            cancellationToken);
+        foreach (var token in tokens)
+        {
+            token.IsRevoked = true;
+            token.RevokedAtUtc = now;
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (_tokenValidationService is not null)
+            await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
+
+        _logger.LogWarning(
+            "User {UserId} deactivated; {SessionCount} sessions and {TokenCount} refresh tokens revoked",
+            user.UserId, sessions.Count, tokens.Count);
+    }
+
+    /// <summary>
+    /// Batch 11 (F-22): گاردهای تغییر حساب کاربری توسط ادمین. ترتیب بررسی:
+    ///  ۱. غیرفعال‌سازی یا حذف حساب خود → 409 CANNOT_DEACTIVATE_SELF
+    ///  ۲. از دست رفتن آخرین مدیر ارشد فعال → 409 LAST_SUPERADMIN
+    ///  ۳. تغییر حساب مدیر ارشد توسط کسی که خودش مدیر ارشد نیست → 403 ADMIN_CANNOT_MODIFY_SUPERADMIN
+    /// </summary>
+    private async Task EnsureCanChangeAccountAsync(User target, bool removesAccess, CancellationToken cancellationToken)
+    {
+        var currentUserId = _currentUserService.GetCurrentUserId();
+
+        if (removesAccess && currentUserId == target.UserId)
+        {
+            _logger.LogWarning("User {UserId} attempted to deactivate or delete their own account", currentUserId);
+            throw new ConflictException(
+                "نمی‌توانید حساب کاربری خودتان را غیرفعال یا حذف کنید.",
+                "CANNOT_DEACTIVATE_SELF");
+        }
+
+        await EnsureSuperAdminTargetAllowedAsync(target, currentUserId, losesSuperAdmin: removesAccess, cancellationToken);
+    }
+
+    private async Task EnsureSuperAdminTargetAllowedAsync(
+        User target,
+        int currentUserId,
+        bool losesSuperAdmin,
+        CancellationToken cancellationToken)
+    {
+        var superAdminRole = await _unitOfWork.Repository<Role>().FirstOrDefaultAsync(
+            new Spec<Role>().Where(r => r.Code == SuperAdminRoleCode), cancellationToken);
+        if (superAdminRole is null)
+            return;
+
+        var superAdminRoleId = superAdminRole.RoleId;
+        var userRoles = _unitOfWork.Repository<UserRole>();
+
+        var targetIsSuperAdmin = await userRoles.AnyAsync(
+            ur => ur.UserId == target.UserId && ur.RoleId == superAdminRoleId, cancellationToken);
+        if (!targetIsSuperAdmin)
+            return;
+
+        if (losesSuperAdmin && target.IsActive)
+        {
+            var anotherActiveSuperAdmin = await userRoles.AnyAsync(
+                ur => ur.RoleId == superAdminRoleId && ur.UserId != target.UserId && ur.User.IsActive,
+                cancellationToken);
+            if (!anotherActiveSuperAdmin)
+            {
+                _logger.LogWarning(
+                    "User {CurrentUserId} attempted to remove the last active SuperAdmin {TargetUserId}",
+                    currentUserId, target.UserId);
+                throw new ConflictException(
+                    "آخرین مدیر ارشد فعال را نمی‌توان غیرفعال، حذف یا از نقش مدیر ارشد خارج کرد.",
+                    "LAST_SUPERADMIN");
+            }
+        }
+
+        var currentUserIsSuperAdmin = await userRoles.AnyAsync(
+            ur => ur.UserId == currentUserId && ur.RoleId == superAdminRoleId, cancellationToken);
+        if (!currentUserIsSuperAdmin)
+        {
+            _logger.LogWarning(
+                "User {CurrentUserId} (non-SuperAdmin) attempted to modify SuperAdmin {TargetUserId}",
+                currentUserId, target.UserId);
+            throw new ForbiddenException(
+                "فقط مدیر ارشد می‌تواند حساب یا نقش یک مدیر ارشد را تغییر دهد.",
+                "ADMIN_CANNOT_MODIFY_SUPERADMIN");
+        }
     }
 
     #endregion
+
+    /// <summary>
+    /// Batch 44 (پاسخ مالک به Batch 49b): حساب سیستمی (مثلاً مالک نشانی انبار پلتفرم) از هیچ API فعال، ویرایش، حذف یا
+    /// نقش‌دار نمی‌شود → 409 USER_IS_SYSTEM. فقط سرویس‌های راه‌اندازی آن را می‌سازند و نگه می‌دارند.
+    /// </summary>
+    private void EnsureNotSystemAccount(User user)
+    {
+        if (!user.IsSystem)
+            return;
+
+        _logger.LogWarning(
+            "User {CurrentUserId} attempted to change system account {TargetUserId}",
+            _currentUserService.GetCurrentUserId(), user.UserId);
+        throw new ConflictException(
+            "این حساب سیستمی است و قابل فعال‌سازی، ویرایش، حذف یا نقش‌دهی نیست.",
+            ErrorCodes.UserIsSystem.Code);
+    }
 
     #region AssignRolesAsync (R45)
 
@@ -364,7 +499,7 @@ public sealed class UserService : IUserService
         {
             _logger.LogWarning("User {UserId} attempted to assign empty role list to user {TargetUserId}",
                 _currentUserService.GetCurrentUserId(), userId);
-            throw new BusinessException(
+            throw new ConflictException(
                 "USER_MUST_HAVE_AT_LEAST_ONE_ROLE",
                 "USER_MUST_HAVE_AT_LEAST_ONE_ROLE");
         }
@@ -373,6 +508,8 @@ public sealed class UserService : IUserService
         if (user is null)
             throw new NotFoundException("USER_NOT_FOUND", "USER_NOT_FOUND");
 
+        EnsureNotSystemAccount(user);
+
         // --- Privilege escalation guard (Q1 fix) ---
         // Resolve the SuperAdmin role record once so we can check its RoleId.
         var superAdminRole = await _unitOfWork.Repository<Role>().FirstOrDefaultAsync(
@@ -380,7 +517,7 @@ public sealed class UserService : IUserService
         if (superAdminRole is null)
         {
             _logger.LogError("SuperAdmin role not found in the database; cannot evaluate privilege escalation guard");
-            throw new BusinessException("SUPERADMIN_ROLE_NOT_FOUND", "SUPERADMIN_ROLE_NOT_FOUND");
+            throw new NotFoundException("SUPERADMIN_ROLE_NOT_FOUND", "SUPERADMIN_ROLE_NOT_FOUND");
         }
 
         var currentUserId = _currentUserService.GetCurrentUserId();
@@ -407,8 +544,15 @@ public sealed class UserService : IUserService
         if (currentUserId == userId && isCurrentUserSuperAdmin && !roleIds.Contains(superAdminRole.RoleId))
         {
             _logger.LogWarning("User {UserId} attempted to remove their own SuperAdmin role", userId);
-            throw new BusinessException("CANNOT_REVOKE_OWN_SUPERADMIN", "CANNOT_REVOKE_OWN_SUPERADMIN");
+            throw new ConflictException("CANNOT_REVOKE_OWN_SUPERADMIN", "CANNOT_REVOKE_OWN_SUPERADMIN");
         }
+
+        // Batch 11 (F-22): نقش‌های یک مدیر ارشد را فقط مدیر ارشد تغییر می‌دهد و آخرین مدیر ارشد فعال تنزل نمی‌یابد.
+        await EnsureSuperAdminTargetAllowedAsync(
+            user,
+            currentUserId,
+            losesSuperAdmin: !roleIds.Contains(superAdminRole.RoleId),
+            cancellationToken);
 
         // --- Transaction wrapper (Q2 fix) ---
         // Q5 trade-off: User has no RowVersion column, so we rely on explicit transaction
@@ -439,7 +583,7 @@ public sealed class UserService : IUserService
                 : (IReadOnlyList<Role>)Array.Empty<Role>();
 
             if (newRoleEntities.Count != distinctRoleIds.Count)
-                throw new BusinessException("ROLE_NOT_FOUND", "ROLE_NOT_FOUND");
+                throw new NotFoundException("ROLE_NOT_FOUND", "ROLE_NOT_FOUND");
 
             var newRoleCodes = new List<string>();
             foreach (var role in newRoleEntities)
@@ -467,11 +611,111 @@ public sealed class UserService : IUserService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             await InvalidateUserCache(userId, cancellationToken);
+            if (_tokenValidationService is not null)
+                await _tokenValidationService.InvalidateUserSessionsAsync(userId, cancellationToken);
             _logger.LogInformation("Roles assigned successfully to user {UserId}", userId);
         }
         catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    #endregion
+
+    #region CreateAsync
+
+    /// <summary>
+    /// Batch 77 (ARC-08): ایجاد کاربر توسط ادمین (منتقل‌شده از CreateUserCommandHandler پیشین با همان اعتبارسنجی و تراکنش).
+    /// </summary>
+    public async Task<UserDto> CreateAsync(CreateUserDto dto, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        _logger.LogInformation("Creating new user with phone: {PhoneNumber}", IranianPhoneNumber.Mask(dto.PhoneNumber));
+
+        // Batch 48b: بررسی تکرار و ذخیره فقط با شکل استاندارد 09…؛ +98… و ارقام فارسی همان شماره‌اند.
+        var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
+
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var exists = await _unitOfWork.Repository<User>()
+                .AnyAsync(x => x.PhoneNumber == phone, cancellationToken);
+
+            if (exists)
+            {
+                // Batch 11b: موبایل تکراری مانند ایمیل تکراری 409 است.
+                throw new ConflictException(
+                    "شماره موبایل قبلاً ثبت شده است.",
+                    "USER_PHONE_EXISTS");
+            }
+
+            // Batch 11 (F-41): ایمیل در دیتابیس یکتاست؛ تکرار آن پیش‌تر به خطای ذخیره‌سازی می‌رسید.
+            if (!string.IsNullOrWhiteSpace(dto.Email)
+                && await _unitOfWork.Repository<User>().AnyAsync(x => x.Email == dto.Email, cancellationToken))
+            {
+                throw new ConflictException(
+                    "این ایمیل قبلاً ثبت شده است.",
+                    "USER_EMAIL_EXISTS");
+            }
+
+            var user = _mapper.Map<User>(dto);
+            user.PhoneNumber = phone;
+            user.PasswordHash = _passwordHasher.Hash(dto.Password);
+            user.SecurityStamp = Guid.NewGuid().ToString();
+            user.IsActive = true;
+
+            if (!string.IsNullOrWhiteSpace(dto.DateOfBirth))
+            {
+                user.DateOfBirth = PersianDateHelper.ToGregorian(dto.DateOfBirth);
+            }
+
+            await _unitOfWork.Repository<User>().AddAsync(user, cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            // M7.11 / Batch 73: هر کاربر ساخته‌شده پروفایل Customer می‌گیرد (UserType حذف شد).
+            var customerRepo = _unitOfWork.Repository<Customer>();
+            if (customerRepo != null)
+            {
+                var customer = new Customer { UserId = user.UserId };
+                await customerRepo.AddAsync(customer, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            if (dto.Addresses?.Any() == true)
+            {
+                var addresses = dto.Addresses
+                    .Where(a => !string.IsNullOrWhiteSpace(a.Plaque))
+                    .Select(a =>
+                    {
+                        var address = _mapper.Map<Address>(a);
+                        address.UserId = user.UserId;
+                        return address;
+                    })
+                    .ToList();
+
+                await _unitOfWork.Repository<Address>().AddRangeAsync(addresses, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+            }
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            _logger.LogInformation("User created successfully with ID: {UserId}", user.UserId);
+
+            await _cacheService.RemoveAsync(ALL_USERS_FULL_CACHE_KEY, cancellationToken);
+
+            return await GetByIdAsync(user.UserId, includeRoles: true, cancellationToken)
+                ?? _mapper.Map<UserDto>(user);
+        }
+        catch (Exception ex) when (ex is not AppException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+
+            _logger.LogError(ex, "Failed to create user with phone: {PhoneNumber}", IranianPhoneNumber.Mask(dto.PhoneNumber));
+
             throw;
         }
     }

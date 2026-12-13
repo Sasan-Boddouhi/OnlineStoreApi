@@ -46,7 +46,6 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
             LastName = "Omer",
             PhoneNumber = $"0912{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -138,7 +137,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
     }
 
     private static Product NewProduct(string name, decimal price = 50)
-        => new() { Name = name, Price = price, SubcategoryId = 1 };
+        => new() { Name = name, SubcategoryId = 1 };
 
     [Fact]
     public async Task CreateEmptyOrderAsync_ValidCustomer_CreatesOrder()
@@ -172,8 +171,8 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         // Product.Price = 50 است ولی قیمت Listing عمداً 70 گذاشته می‌شود تا D2 سنجیده شود.
         var listing = await CreateListingAsync(product.ProductId, user.UserId, 10, price: 70);
 
-        var itemDto = new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 2, Description = "Item" };
-        var updated = await OrderService.AddItemToOrderAsync(orderDto.OrderId, itemDto);
+        var itemDto = new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 2 };
+        var updated = await OrderService.AddItemsToOrderAsync(orderDto.OrderId, new[] { itemDto });
 
         // D2: قیمت مرجع سفارش، Listing.Price است نه Product.Price.
         updated.TotalAmount.Should().Be(140);
@@ -208,9 +207,8 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         var chosen = await CreateListingAsync(product.ProductId, user.UserId, 10);
         var untouched = await CreateListingAsync(product.ProductId, otherUser.UserId, 10);
 
-        await OrderService.AddItemToOrderAsync(
-            orderDto.OrderId,
-            new AddOrderItemDto { ListingId = chosen.ListingId, Quantity = 3 });
+        await OrderService.AddItemsToOrderAsync(
+            orderDto.OrderId, new[] { new AddOrderItemDto { ListingId = chosen.ListingId, Quantity = 3 } });
 
         var chosenInventory = await DbContext.Inventory.FirstAsync(i => i.ListingId == chosen.ListingId);
         var untouchedInventory = await DbContext.Inventory.FirstAsync(i => i.ListingId == untouched.ListingId);
@@ -220,7 +218,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task AddItemToOrderAsync_InsufficientStock_ThrowsBusinessException()
+    public async Task AddItemToOrderAsync_InsufficientStock_ThrowsConflictException()
     {
         var (customer, user) = await CreateCustomerAsync();
         SetCurrentUser(user.UserId);
@@ -240,8 +238,8 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         var itemDto = new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 5 };
 
         await FluentActions
-            .Awaiting(() => OrderService.AddItemToOrderAsync(orderDto.OrderId, itemDto))
-            .Should().ThrowAsync<Application.Exceptions.BusinessException>();
+            .Awaiting(() => OrderService.AddItemsToOrderAsync(orderDto.OrderId, new[] { itemDto }))
+            .Should().ThrowAsync<Application.Exceptions.ConflictException>(); // Batch 7b: کمبود موجودی اکنون 409 است، نه 400.
     }
 
     [Fact]
@@ -257,10 +255,9 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
             DbContext.Entry(orderEntity).State = EntityState.Detached;
 
         var ex = await FluentActions
-            .Awaiting(() => OrderService.AddItemToOrderAsync(
-                orderDto.OrderId,
-                new AddOrderItemDto { ListingId = 999_999, Quantity = 1 }))
-            .Should().ThrowAsync<Application.Exceptions.BusinessException>();
+            .Awaiting(() => OrderService.AddItemsToOrderAsync(
+                orderDto.OrderId, new[] { new AddOrderItemDto { ListingId = 999_999, Quantity = 1 } }))
+            .Should().ThrowAsync<Application.Exceptions.NotFoundException>(); // Batch 54 (API-06): unknown listing is 404
 
         ex.And.Code.Should().Be("LISTING_NOT_FOUND");
     }
@@ -285,10 +282,9 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
             product.ProductId, user.UserId, 10, status: SellerProductStatus.Inactive);
 
         var ex = await FluentActions
-            .Awaiting(() => OrderService.AddItemToOrderAsync(
-                orderDto.OrderId,
-                new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 }))
-            .Should().ThrowAsync<Application.Exceptions.BusinessException>();
+            .Awaiting(() => OrderService.AddItemsToOrderAsync(
+                orderDto.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } }))
+            .Should().ThrowAsync<Application.Exceptions.ConflictException>(); // Batch 6: قابل‌خرید نبودن تعارض وضعیت است ⇒ 409.
 
         ex.And.Code.Should().Be("LISTING_NOT_AVAILABLE");
     }
@@ -312,24 +308,11 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         var itemDto = new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 };
 
         await FluentActions
-            .Awaiting(() => OrderService.AddItemToOrderAsync(orderDto.OrderId, itemDto))
+            .Awaiting(() => OrderService.AddItemsToOrderAsync(orderDto.OrderId, new[] { itemDto }))
             .Should().ThrowAsync<Application.Exceptions.NotFoundException>();
     }
 
-    [Fact]
-    public async Task ConfirmOrderAsync_ChangesStatus()
-    {
-        var (customer, user) = await CreateCustomerAsync();
-        SetCurrentUser(user.UserId);
-
-        var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Test", "Addr", "09120000000");
-
-        var confirmed = await OrderService.ConfirmOrderAsync(order.OrderId);
-        confirmed.Status.Should().NotBe("Pending");
-
-        var fromDb = await DbContext.Order.FindAsync(order.OrderId);
-        fromDb!.Status.Should().NotBe(OrderStatus.Pending);
-    }
+    // Batch 77: ConfirmOrderAsync_ChangesStatus removed because IOrderService.ConfirmOrderAsync was deleted as dead code.
 
     [Fact]
     public async Task CancelOrderAsync_ChangesStatus()
@@ -340,7 +323,7 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Test", "Addr", "09120000000");
 
         var cancelled = await OrderService.CancelOrderAsync(order.OrderId);
-        cancelled.Status.Should().Be("Cancelled");
+        cancelled.Status.Should().Be(OrderStatus.Cancelled);
 
         var fromDb = await DbContext.Order.FindAsync(order.OrderId);
         fromDb!.Status.Should().Be(OrderStatus.Cancelled);

@@ -1,7 +1,7 @@
-﻿using Application.Entities;
+using Application.Entities;
 using Application.Interfaces.Security;
 using DataLayer.Context;
-using DataLayer.Security;
+using Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
@@ -49,24 +49,10 @@ public static class TestDataSeed
     {
         passwordHasher ??= new BcryptPasswordHasher();
 
-        // ۰. RBAC (Phase 1) — قبل از هر چیز، تا نقش قابل انتساب باشد.
+        // ۱. RBAC (Phase 1) — قبل از هر چیز، تا نقش قابل انتساب باشد.
         var roles = await SeedRbacAsync(db);
 
-        // ۱. نوع کارمند Admin
-        var adminType = await db.EmployeeType
-            .FirstOrDefaultAsync(et => et.TypeName == "Admin");
-        if (adminType == null)
-        {
-            adminType = new EmployeeType
-            {
-                TypeName = "Admin",
-                DisplayName = "مدیر سیستم"
-            };
-            db.EmployeeType.Add(adminType);
-            await db.SaveChangesAsync();
-        }
-
-        // ۲. کاربر ادمین
+        // ۲. کاربر ادمین (ماژول Employee و UserType در Batch 73 حذف شدند؛ دسترسی فقط با Role است).
         if (!await db.User.AnyAsync(u => u.PhoneNumber == "09123456789"))
         {
             var user = new User
@@ -76,18 +62,9 @@ public static class TestDataSeed
                 FirstName = "ادمین",
                 LastName = "تست",
                 IsActive = true,
-                SecurityStamp = Guid.NewGuid().ToString(),
-                UserType = UserType.Employee
+                SecurityStamp = Guid.NewGuid().ToString()
             };
             db.User.Add(user);
-            await db.SaveChangesAsync();
-
-            db.Employee.Add(new Employee
-            {
-                UserId = user.UserId,
-                EmployeeTypeId = adminType.EmployeeTypeId,
-                EmployeeNumber = "E-001"
-            });
             await db.SaveChangesAsync();
         }
 
@@ -128,7 +105,45 @@ public static class TestDataSeed
             });
             await db.SaveChangesAsync();
         }
+
+        // ۵. انبار پلتفرم (Batch 49، F-29): InventoryService دیگر استان/شهر/آدرس «Platform»
+        // را خودکار نمی‌سازد؛ در محیط واقعی مدیر پس از استقرار انبار پلتفرم را می‌سازد
+        // (docs/deployment.md §8). تست‌ها همان وضعیت «پیکربندی‌شده» را از اینجا می‌گیرند.
+        if (adminUser != null && !await db.Warehouse.AnyAsync(w => w.SellerId == null && w.Name == PlatformWarehouseName))
+        {
+            var province = new Province { ProvinceName = "استان انبار پلتفرم (تست)" };
+            db.Province.Add(province);
+            await db.SaveChangesAsync();
+
+            var city = new City { CityName = "شهر انبار پلتفرم (تست)", ProvinceId = province.ProvinceId };
+            db.City.Add(city);
+            await db.SaveChangesAsync();
+
+            var address = new Address
+            {
+                CityId = city.CityId,
+                Plaque = "1",
+                Unit = "1",
+                PostalCode = "1111111111",
+                RecipientFirstName = "انبار",
+                RecipientLastName = "پلتفرم",
+                UserId = adminUser.UserId
+            };
+            db.Address.Add(address);
+            await db.SaveChangesAsync();
+
+            db.Warehouse.Add(new Warehouse
+            {
+                Name = PlatformWarehouseName,
+                AddressId = address.AddressId,
+                SellerId = null
+            });
+            await db.SaveChangesAsync();
+        }
     }
+
+    /// <summary>نام انبار پلتفرمی که Seed تست می‌سازد (Batch 49).</summary>
+    public const string PlatformWarehouseName = "Platform Warehouse (test seed)";
 
     private static async Task<Dictionary<string, Role>> SeedRbacAsync(AppDbContext db)
     {

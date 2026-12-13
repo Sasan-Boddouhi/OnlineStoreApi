@@ -7,6 +7,8 @@ using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Cities;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -34,7 +36,7 @@ public class CitiesController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<CityDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Get(
+    public async Task<ActionResult<PagedResult<CityDto>>> Get(
         [FromQuery] string? filter,
         [FromQuery] string? sort,
         [FromQuery] int pageNumber = 1,
@@ -46,15 +48,7 @@ public class CitiesController : ControllerBase
 
         if (!parseResult.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query syntax",
-                Detail = string.Join("; ", parseResult.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = parseResult.Errors.Select(e => new { e.Code, e.Message, e.Target });
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query syntax", parseResult.Errors);
         }
 
         var normalized = QueryPolicy.Normalize(parseResult.Value!, QueryContext);
@@ -62,15 +56,7 @@ public class CitiesController : ControllerBase
 
         if (!validation.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query values",
-                Detail = string.Join("; ", validation.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = validation.Errors.Select(e => new { e.Code, e.Message, e.Target });
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query values", validation.Errors);
         }
 
         var result = await _cityService.GetByQueryAsync(validation.Value!, cancellationToken);
@@ -80,9 +66,10 @@ public class CitiesController : ControllerBase
     /// <summary>دریافت مشخصات شهر بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(CityDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<CityDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var result = await _cityService.GetByIdAsync(id, cancellationToken);
         return result == null ? NotFound() : Ok(result);
@@ -91,6 +78,7 @@ public class CitiesController : ControllerBase
     /// <summary>دریافت فهرست شهرهای یک استان بر اساس شناسه استان (جهت لیست‌های آبشاری فرانت‌اند).</summary>
     [HttpGet("by-province/{provinceId:int}")]
     [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(IEnumerable<CityDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<CityDto>>> GetByProvince(int provinceId, CancellationToken cancellationToken)
     {
@@ -106,12 +94,10 @@ public class CitiesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create(
+    public async Task<ActionResult<CityDto>> Create(
         [FromBody] CreateCityDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var created = await _cityService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.CityId }, created);
@@ -126,7 +112,7 @@ public class CitiesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateCityDto dto,
         CancellationToken cancellationToken)
@@ -140,8 +126,6 @@ public class CitiesController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var updated = await _cityService.UpdateAsync(dto, cancellationToken);
         if (updated == null)
@@ -158,7 +142,7 @@ public class CitiesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _cityService.DeleteAsync(id, cancellationToken);
         if (!deleted)

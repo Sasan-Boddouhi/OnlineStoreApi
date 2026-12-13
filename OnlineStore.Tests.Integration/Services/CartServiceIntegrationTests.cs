@@ -1,6 +1,8 @@
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Options;
+using AutoMapper;
 using BusinessLogic.DTOs.Cart;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.Services.Implementations;
@@ -9,6 +11,7 @@ using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
 
@@ -20,6 +23,7 @@ namespace OnlineStore.Tests.Integration.Services;
 public class CartServiceIntegrationTests : BaseIntegrationTest
 {
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IOrderService OrderService => GetService<IOrderService>();
     private AppDbContext DbContext => GetService<AppDbContext>();
 
@@ -53,7 +57,6 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"0913{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -68,7 +71,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync(string name, decimal price)
     {
-        var product = new Product { Name = name, Price = price, SubcategoryId = 1 };
+        var product = new Product { Name = name, SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -192,8 +195,9 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         var act = () => CartService.AddItemAsync(
             null, sessionId, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
-        ex.And.Code.Should().Be("LISTING_NOT_ACTIVE");
+        // Batch 6: گارد قابل‌خرید بودن تعارض وضعیت است ⇒ ConflictException (409) به‌جای BusinessException (400).
+        var ex = await act.Should().ThrowAsync<ConflictException>();
+        ex.And.Code.Should().Be("LISTING_NOT_AVAILABLE");
     }
 
     [Fact]
@@ -207,7 +211,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         var act = () => CartService.AddItemAsync(
             null, sessionId, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 3 });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 7b: کمبود موجودی اکنون 409 است، نه 400.
         ex.And.Code.Should().Be("INSUFFICIENT_STOCK");
     }
 
@@ -315,7 +319,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             buyer.UserId, null, new AddCartItemDto { ListingId = listingB.ListingId, Quantity = 1 });
         cart.TotalAmount.Should().Be(400m);
 
-        var order = await CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Cart Buyer",
             ShippingAddress = "Tehran",
@@ -345,7 +349,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         SetCurrentUser(buyer.UserId);
         await CartService.GetCartAsync(buyer.UserId, null);
 
-        var act = () => CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "X",
             ShippingAddress = "Y",
@@ -366,14 +370,14 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
         await CartService.AddItemAsync(null, sessionId, new AddCartItemDto { ListingId = listing.ListingId, Quantity = 1 });
 
-        var act = () => CartService.CheckoutAsync(null, sessionId, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(null, sessionId, new CheckoutDto
         {
             ShippingFullName = "X",
             ShippingAddress = "Y",
             ShippingPhoneNumber = "09120000000"
         });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<UnauthorizedException>(); // Batch 54 (API-06): checkout without login is 401
         ex.And.Code.Should().Be("CHECKOUT_REQUIRES_LOGIN");
     }
 
@@ -394,14 +398,14 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
         var ordersBefore = await DbContext.Order.CountAsync();
 
-        var act = () => CartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => CheckoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "X",
             ShippingAddress = "Y",
             ShippingPhoneNumber = "09120000000"
         });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 7b: کمبود موجودی اکنون 409 است، نه 400.
         ex.And.Code.Should().Be("INSUFFICIENT_STOCK");
 
         // هیچ سفارش نیمه‌کاری ساخته نشده است.
@@ -425,12 +429,12 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(
             buyer.CustomerId, "Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 });
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 });
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingA.ListingId, Quantity = 1 } });
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new BusinessLogic.DTOs.OrderItem.AddOrderItemDto { ListingId = listingB.ListingId, Quantity = 1 } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         var beforeCancel = await DbContext.OrderSellerGroup
             .Where(g => g.OrderId == order.OrderId).ToListAsync();
@@ -448,8 +452,10 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         payouts.Should().BeEmpty();
 
         // تحویل سفارش لغوشده ممکن نیست.
+        // Batch 4 (F-02): سفارش لغوشده اکنون با 409 و کد ORDER_CANCELLED رد می‌شود (پیش‌تر 400 ORDER_NOT_DELIVERABLE).
         var act = () => OrderService.MarkDeliveredAsync(order.OrderId);
-        await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<ConflictException>();
+        ex.And.Code.Should().Be("ORDER_CANCELLED");
     }
 
     // ==================== R9 — تراکنش Checkout ====================
@@ -470,13 +476,18 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         // سرویس سفارش واقعاً یک ردیف Order در دیتابیس می‌نویسد و بعد شکست می‌خورد.
         var failingService = new OrderWritingThenFailingService(DbContext);
 
-        var cartService = new CartService(
+        var checkoutService = new CheckoutService(
             GetService<IUnitOfWork>(),
-            NullLogger<CartService>.Instance,
+            NullLogger<CheckoutService>.Instance,
             GetService<IInventoryService>(),
-            failingService);
+            failingService,
+            GetService<IMapper>(),
+            GetService<IPricingService>(),
+            GetService<IOptions<PaymentGatewaySettings>>(),
+            GetService<IOptions<CommissionSettings>>(),
+            Factory.Clock);
 
-        var act = () => cartService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
+        var act = () => checkoutService.CheckoutAsync(buyer.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Rollback Buyer",
             ShippingAddress = "Tehran",
@@ -498,7 +509,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
     /// سرویس سفارش جعلی: یک Order واقعی در DbContext می‌نویسد و سپس استثنا می‌دهد.
     /// اگر checkout تراکنشی نبود، این ردیف برای همیشه باقی می‌ماند.
     /// </summary>
-    private sealed class OrderWritingThenFailingService : IOrderService
+    private sealed class OrderWritingThenFailingService : IOrderLifecycleService
     {
         private readonly AppDbContext _db;
 
@@ -510,6 +521,10 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             string shippingAddress,
             string shippingPhone,
             string? idempotencyKey = null,
+            string? shippingProvince = null,
+            string? shippingCity = null,
+            string? shippingPostalCode = null,
+            string? customerNote = null,
             CancellationToken cancellationToken = default)
         {
             var order = new Order
@@ -527,19 +542,7 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
             throw new BusinessException("شکست شبیه‌سازی‌شده پس از نوشتن سفارش.", "TEST_CHECKOUT_FAILURE");
         }
 
-        public Task<OrderDto> AddItemToOrderAsync(int orderId, BusinessLogic.DTOs.OrderItem.AddOrderItemDto itemDto, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<OrderDto> RemoveItemFromOrderAsync(int orderId, int orderItemId, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<OrderDto> ConfirmOrderAsync(int orderId, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<IEnumerable<OrderDto>> GetOrdersAsync(int userId, CancellationToken cancellationToken = default)
-            => throw new NotSupportedException();
-
-        public Task<OrderDetailsDto?> GetOrderDetailsAsync(int userId, int orderId, CancellationToken cancellationToken = default)
+        public Task<OrderDto> AddItemsToOrderAsync(int orderId, IEnumerable<BusinessLogic.DTOs.OrderItem.AddOrderItemDto> itemsDto, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
         public Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default)

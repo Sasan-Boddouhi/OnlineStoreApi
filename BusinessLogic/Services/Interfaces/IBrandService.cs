@@ -1,7 +1,7 @@
+using BusinessLogic.DTOs.Brand;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using BusinessLogic.DTOs.Brand;
 
 namespace BusinessLogic.Services.Interfaces;
 

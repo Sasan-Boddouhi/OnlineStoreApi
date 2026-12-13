@@ -7,6 +7,8 @@ using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Provinces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -34,7 +36,7 @@ public class ProvincesController : ControllerBase
     [AllowAnonymous]
     [ProducesResponseType(typeof(PagedResult<ProvinceDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Get(
+    public async Task<ActionResult<PagedResult<ProvinceDto>>> Get(
         [FromQuery] string? filter,
         [FromQuery] string? sort,
         [FromQuery] int pageNumber = 1,
@@ -46,15 +48,7 @@ public class ProvincesController : ControllerBase
 
         if (!parseResult.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query syntax",
-                Detail = string.Join("; ", parseResult.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = parseResult.Errors.Select(e => new { e.Code, e.Message, e.Target });
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query syntax", parseResult.Errors);
         }
 
         var normalized = QueryPolicy.Normalize(parseResult.Value!, QueryContext);
@@ -62,15 +56,7 @@ public class ProvincesController : ControllerBase
 
         if (!validation.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query values",
-                Detail = string.Join("; ", validation.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = validation.Errors.Select(e => new { e.Code, e.Message, e.Target });
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query values", validation.Errors);
         }
 
         var result = await _provinceService.GetByQueryAsync(validation.Value!, cancellationToken);
@@ -80,9 +66,10 @@ public class ProvincesController : ControllerBase
     /// <summary>دریافت مشخصات استان بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]
     [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
     [ProducesResponseType(typeof(ProvinceDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult<ProvinceDto>> GetById(int id, CancellationToken cancellationToken)
     {
         var result = await _provinceService.GetByIdAsync(id, cancellationToken);
         return result == null ? NotFound() : Ok(result);
@@ -96,12 +83,10 @@ public class ProvincesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create(
+    public async Task<ActionResult<ProvinceDto>> Create(
         [FromBody] CreateProvinceDto dto,
         CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var created = await _provinceService.CreateAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ProvinceId }, created);
@@ -116,7 +101,7 @@ public class ProvincesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateProvinceDto dto,
         CancellationToken cancellationToken)
@@ -132,8 +117,6 @@ public class ProvincesController : ControllerBase
 
         dto.ProvinceId = id;
 
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
         var updated = await _provinceService.UpdateAsync(dto, cancellationToken);
         if (updated == null)
@@ -150,7 +133,7 @@ public class ProvincesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _provinceService.DeleteAsync(id, cancellationToken);
         if (!deleted)

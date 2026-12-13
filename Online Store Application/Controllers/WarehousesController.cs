@@ -1,11 +1,12 @@
-using System.Security.Claims;
 using Application.Common.Constants;
 using Application.Exceptions;
+using Application.Interfaces;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.Warehouse;
 using BusinessLogic.Services.Interfaces;
-using Application.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Online_Store_Application.Controllers;
 
@@ -42,40 +43,32 @@ public class WarehousesController : ControllerBase
         return _currentUserService.GetCurrentUserId();
     }
 
-    private bool IsAdmin()
-    {
-        if (User.Identity?.IsAuthenticated == true)
-        {
-            return User.IsInRole(RoleConstants.Admin) || User.IsInRole(RoleConstants.SuperAdmin) ||
-                   User.Claims.Any(c => (c.Type == ClaimTypes.Role || c.Type == "role") &&
-                                        (string.Equals(c.Value, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) ||
-                                         string.Equals(c.Value, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase)));
-        }
-
-        var role = _currentUserService.GetCurrentUserRole();
-        return string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
-    }
+    private Task<bool> IsAdminAsync(CancellationToken cancellationToken)
+        => _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
     /// <summary>دریافت فهرست انبارها.</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<WarehouseDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<WarehouseDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetAll([FromQuery] int? sellerId, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<PagedResult<WarehouseDto>>> GetAll(
+        [FromQuery] int? sellerId,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var userId = GetCurrentUserId();
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
             if (seller == null)
             {
-                return Ok(Array.Empty<WarehouseDto>());
+                return Ok(new PagedResult<WarehouseDto> { PageNumber = pageNumber, PageSize = pageSize });
             }
 
             sellerId = seller.SellerId;
         }
 
-        var warehouses = await _warehouseService.GetAllAsync(sellerId, cancellationToken);
+        var warehouses = await _warehouseService.GetAllAsync(sellerId, pageNumber, pageSize, cancellationToken);
         return Ok(warehouses);
     }
 
@@ -85,12 +78,12 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<WarehouseDto>> GetById(int id, CancellationToken cancellationToken = default)
     {
         var warehouse = await _warehouseService.GetByIdAsync(id, cancellationToken);
         if (warehouse == null) return NotFound();
 
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var userId = GetCurrentUserId();
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
@@ -107,13 +100,12 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Create([FromBody] CreateWarehouseDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<WarehouseDto>> Create([FromBody] CreateWarehouseDto dto, CancellationToken cancellationToken = default)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userId = GetCurrentUserId();
 
-        if (!IsAdmin())
+        if (!await IsAdminAsync(cancellationToken))
         {
             var seller = await _sellerService.GetByUserIdAsync(userId, cancellationToken);
             if (seller == null)
@@ -136,9 +128,8 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> Update(int id, [FromBody] UpdateWarehouseDto dto, CancellationToken cancellationToken = default)
+    public async Task<ActionResult> Update(int id, [FromBody] UpdateWarehouseDto dto, CancellationToken cancellationToken = default)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
         if (id != dto.WarehouseId)
             return BadRequest(new ProblemDetails
             {
@@ -160,7 +151,7 @@ public class WarehousesController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken = default)
     {
         var userId = GetCurrentUserId();
         var deleted = await _warehouseService.DeleteAsync(id, userId, cancellationToken);

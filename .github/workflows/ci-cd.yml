@@ -2,18 +2,15 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [ main, develop ]
     paths-ignore:
       - '**.md'
       - 'docs/**'
       - 'LICENSE'
       - '.gitignore'
-      - '.editorconfig'
       - '.vscode/**'
       - '.vs/**'
 
   pull_request:
-    branches: [ main ]
 
   workflow_dispatch:
     inputs:
@@ -33,20 +30,62 @@ env:
 jobs:
 
   # ═══════════════════════════════════════════════════════════
-  # Job 0: Migration Tests (R46)
-  #
-  # تست‌های مایگریشن به SQL Server واقعی نیاز دارند. با Testcontainers
-  # یک کانتینر SQL Server روی همان runner بالا می‌آید، پس روی ubuntu-latest
-  # هم اجرا می‌شوند — پیش‌تر LocalDB می‌خواستند و فقط ویندوز جواب می‌داد،
-  # یعنی هیچ CI‌ای هرگز یک مایگریشن واقعی را اجرا نمی‌کرد.
-  #
-  # ubuntu-latest داکر دارد؛ نیازی به docker/setup-docker-action نیست.
-  # فقط روی PR به main اجرا می‌شود تا دقیقهٔ CI هدر نرود.
+  # Job 0: Migration Tests (R46, Batch 90)
+  # روی هر PR به main یا هر PR که موجودیت‌ها/مایگریشن‌ها را لمس کند اجرا می‌شود.
   # ═══════════════════════════════════════════════════════════
   migration-tests:
     name: Migration Tests (Testcontainers)
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && github.base_ref == 'main'
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect entity or migration changes
+        id: filter
+        shell: bash
+        run: |
+          if [ "${{ github.base_ref }}" = "main" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch origin "${{ github.base_ref }}" --depth=1
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$CHANGED" | grep -Eq '^(Application/Entities/|DataLayer/|OnlineStore\.Tests\.Migrations/)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup .NET
+        if: steps.filter.outputs.run == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        if: steps.filter.outputs.run == 'true'
+        run: dotnet restore "OnlineStore.Tests.Migrations/OnlineStore.Tests.Migrations.csproj"
+
+      # بدون --filter: تمام تست‌های مایگریشن باید اجرا شوند.
+      - name: Run migration tests
+        if: steps.filter.outputs.run == 'true'
+        run: >
+          dotnet test "OnlineStore.Tests.Migrations/OnlineStore.Tests.Migrations.csproj"
+          --configuration Release
+          --logger "console;verbosity=normal"
+
+  # ═══════════════════════════════════════════════════════════
+  # Job 0b: SQL Server Concurrency Tests (Batch 88, FP 25)
+  # تست‌های هم‌زمانی واقعی روی SQL Server (Testcontainers) روی هر PR.
+  # ═══════════════════════════════════════════════════════════
+  sqlserver-concurrency-tests:
+    name: SQL Server Concurrency Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
 
     steps:
       - name: Checkout repository
@@ -58,17 +97,16 @@ jobs:
           dotnet-version: '8.0.x'
 
       - name: Restore dependencies
-        run: dotnet restore "OnlineStore.Tests.Migrations/OnlineStore.Tests.Migrations.csproj"
+        run: dotnet restore "OnlineStore.Tests.Integration.SqlServer/OnlineStore.Tests.Integration.SqlServer.csproj"
 
-      # بدون --filter: تمام تست‌های مایگریشن باید اجرا شوند.
-      - name: Run migration tests
+      - name: Run SQL Server concurrency tests
         run: >
-          dotnet test "OnlineStore.Tests.Migrations/OnlineStore.Tests.Migrations.csproj"
+          dotnet test "OnlineStore.Tests.Integration.SqlServer/OnlineStore.Tests.Integration.SqlServer.csproj"
           --configuration Release
           --logger "console;verbosity=normal"
 
   # ═══════════════════════════════════════════════════════════
-  # Job 1: Build, Test & Coverage
+  # Job 1: Build, Format, Vulnerability Gate, Test, Coverage & Migration Bundle
   # Runner: GitHub-hosted
   # ═══════════════════════════════════════════════════════════
   build-and-test:
@@ -88,25 +126,60 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.nuget/packages
-          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj', '**/*.sln') }}
+          key: ${{ runner.os }}-nuget-${{ hashFiles('Directory.Packages.props', 'Directory.Build.props', '**/*.csproj', '**/*.sln') }}
           restore-keys: |
             ${{ runner.os }}-nuget-
 
       - name: Restore dependencies
         run: dotnet restore "Online Store Application.sln"
 
+      - name: Verify formatting (dotnet format)
+        run: >
+          dotnet format "Online Store Application.sln"
+          --verify-no-changes
+          --no-restore
+          --exclude DataLayer/Migrations
+
+      # Batch 90: دروازهٔ بسته‌های آسیب‌پذیر روی پروژهٔ تولیدی API.
+      # سه هشدار AutoMapper 14.0.0 طبق تصمیم N14 صریحاً مجاز شده‌اند (همان فهرست Directory.Packages.props).
+      - name: Check vulnerable packages
+        shell: pwsh
+        run: |
+          $allowed = @(
+            'https://github.com/advisories/GHSA-rvv3-g6hj-g44x',
+            'https://github.com/advisories/GHSA-gpwp-5797-mjff',
+            'https://github.com/advisories/GHSA-6vhm-j9h7-f9gh'
+          )
+          $json = dotnet list "Online Store Application/Online Store Application(API).csproj" package --vulnerable --include-transitive --format json | Out-String
+          $report = $json | ConvertFrom-Json
+          $violations = @()
+          foreach ($project in $report.projects) {
+            foreach ($fw in $project.frameworks) {
+              foreach ($pkg in @($fw.topLevelPackages) + @($fw.transitivePackages)) {
+                if (-not $pkg) { continue }
+                foreach ($v in @($pkg.vulnerabilities)) {
+                  if ($v -and ($allowed -notcontains $v.advisoryurl)) {
+                    $violations += "$($project.path): $($pkg.id) $($pkg.resolvedVersion) [$($v.severity)] $($v.advisoryurl)"
+                  }
+                }
+              }
+            }
+          }
+          if ($violations.Count -gt 0) {
+            Write-Error ("Unapproved vulnerable packages found:`n" + ($violations -join "`n"))
+            exit 1
+          }
+          Write-Host "Vulnerability gate passed (no unapproved advisories in production dependency graph)."
+
       - name: Build
         run: dotnet build "Online Store Application.sln" --configuration Release --no-restore
 
-      # Phase 9 (R25): تست‌های مایگریشن به SQL Server واقعی (LocalDB) نیاز دارند
-      # و روی ubuntu-latest در دسترس نیست. اجرای آن‌ها اینجا فقط یک شکست قرمز
-      # بی‌معنی می‌سازد. جدا نگه داشته می‌شوند و در job ویندوزی اجرا می‌شوند.
       - name: Run tests with coverage
         run: >
           dotnet test "Online Store Application.sln"
           --configuration Release
           --no-build
-          --filter "Category!=Migration"
+          --filter "Category!=Migration&Category!=SqlServer"
           --collect:"XPlat Code Coverage"
           --settings coverlet.runsettings
 
@@ -117,6 +190,67 @@ jobs:
           path: '**/TestResults/**/*.cobertura.xml'
           retention-days: 1
 
+      # Batch 90: تولید migration bundle به‌عنوان build artifact مستقل.
+      - name: Build EF Core migration bundle
+        shell: bash
+        run: |
+          dotnet tool restore
+          cat > DataLayer/appsettings.json <<'EOF'
+          {
+            "ConnectionStrings": {
+              "DefaultConnection": "Server=(localdb)\\mssqllocaldb;Database=OnlineStoreBundleBuild;Trusted_Connection=True;"
+            }
+          }
+          EOF
+          trap 'rm -f DataLayer/appsettings.json' EXIT
+          mkdir -p artifacts
+          dotnet ef migrations bundle \
+            --project DataLayer/DataLayer.csproj \
+            --startup-project DataLayer/DataLayer.csproj \
+            --context AppDbContext \
+            --configuration Release \
+            --no-build \
+            --self-contained \
+            --target-runtime linux-x64 \
+            --output ./artifacts/efbundle
+
+      - name: Upload migration bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-bundle
+          path: artifacts/efbundle
+          retention-days: 7
+
+  # ═══════════════════════════════════════════════════════════
+  # Job: OpenAPI contract (Batch 67, API-05)
+  # openapi/v1.json بخشی از مخزن است؛ اگر با خروجی تازهٔ برنامه فرق داشته باشد job شکست می‌خورد.
+  # ═══════════════════════════════════════════════════════════
+  openapi-contract:
+    name: OpenAPI contract is up to date
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - name: Check openapi/v1.json
+        shell: pwsh
+        run: ./scripts/generate-openapi.ps1 -Check
+
+      - name: Upload generated document
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: openapi-v1
+          path: openapi/v1.json
+          retention-days: 7
 
   # ═══════════════════════════════════════════════════════════
   # Job 2: HTML Coverage Report
@@ -153,24 +287,55 @@ jobs:
           name: coverage-report
           path: coveragereport
 
-
   # ═══════════════════════════════════════════════════════════
-  # Job 3: Docker Build & Push to GHCR
-  # Gated by successful tests
+  # Job 3: Docker Build & Push to GHCR (Batch 90)
+  # برچسب تصویر بر اساس commit SHA و نام شاخه؛ برچسب latest فقط از شاخهٔ main.
   # ═══════════════════════════════════════════════════════════
   docker:
     name: Docker Build & Push
-    needs: build-and-test
+    needs: [build-and-test, openapi-contract]
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Compute image tags
+        id: tags
+        shell: bash
+        run: |
+          IMAGE="ghcr.io/sasan-boddouhi/onlinestoreapi"
+          SHA_TAG="${GITHUB_SHA}"
+          RAW_BRANCH="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          BRANCH_TAG=$(echo "$RAW_BRANCH" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9._-]+/-/g; s/^-+//; s/-+$//')
+
+          API_TAGS="${IMAGE}:${SHA_TAG}"
+          MIG_TAGS="${IMAGE}:${SHA_TAG}-migrator"
+
+          if [ -n "$BRANCH_TAG" ]; then
+            API_TAGS="${API_TAGS}"$'\n'"${IMAGE}:${BRANCH_TAG}"
+            MIG_TAGS="${MIG_TAGS}"$'\n'"${IMAGE}:${BRANCH_TAG}-migrator"
+          fi
+
+          if [ "${GITHUB_REF}" = "refs/heads/main" ]; then
+            API_TAGS="${API_TAGS}"$'\n'"${IMAGE}:latest"
+            MIG_TAGS="${MIG_TAGS}"$'\n'"${IMAGE}:latest-migrator"
+          fi
+
+          {
+            echo "api_tags<<EOF"
+            echo "$API_TAGS"
+            echo "EOF"
+            echo "migrator_tags<<EOF"
+            echo "$MIG_TAGS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -182,15 +347,19 @@ jobs:
         with:
           context: .
           file: ./Dockerfile
-
-          # PR: build only
-          # main/develop push: build + push
-          # workflow_dispatch: build + push
           push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.tags.outputs.api_tags }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
-          tags: |
-            ghcr.io/sasan-boddouhi/onlinestoreapi:latest
-            ghcr.io/sasan-boddouhi/onlinestoreapi:${{ github.sha }}
-
+      # Batch 52 (OPS-02): تصویر یک‌بارهٔ مایگریشن (EF Core migration bundle) از همان commit.
+      - name: Build and push migrator image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          target: migrator
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.tags.outputs.migrator_tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max

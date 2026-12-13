@@ -1,12 +1,12 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.ProductCategory;
 using DataLayer.Context;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -20,6 +20,10 @@ public class CategoriesControllerIntegrationTests : ControllerIntegrationTestBas
         Client.DefaultRequestHeaders.Authorization = null;
         var response = await Client.GetAsync("/api/v1/categories");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var items = await response.Content.ReadFromJsonAsync<List<ProductCategoryDto>>(TestJson.Options);
+        items.Should().NotBeNull();
+        items!.Should().OnlyContain(c => c.ProductCategoryId > 0 && !string.IsNullOrWhiteSpace(c.Name));
     }
 
     [Fact]
@@ -33,6 +37,12 @@ public class CategoriesControllerIntegrationTests : ControllerIntegrationTestBas
         Client.DefaultRequestHeaders.Authorization = null;
         var response = await Client.GetAsync($"/api/v1/categories/{cat.CategoryId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<ProductCategoryDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.ProductCategoryId.Should().Be(cat.CategoryId);
+        body.Name.Should().Be(cat.CategoryName);
+        body.IsActive.Should().BeTrue();
     }
 
     [Fact]
@@ -48,6 +58,12 @@ public class CategoriesControllerIntegrationTests : ControllerIntegrationTestBas
 
         var response = await Client.PostAsJsonAsync("/api/v1/categories", dto);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var created = await response.Content.ReadFromJsonAsync<ProductCategoryDto>(TestJson.Options);
+        created.Should().NotBeNull();
+        created!.ProductCategoryId.Should().BeGreaterThan(0);
+        created.Name.Should().Be(dto.Name);
+        created.IsActive.Should().BeTrue();
     }
 
     [Fact]
@@ -61,6 +77,9 @@ public class CategoriesControllerIntegrationTests : ControllerIntegrationTestBas
 
         var response = await Client.PostAsJsonAsync("/api/v1/categories", dto);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("UNAUTHENTICATED");
     }
 
     [Fact]
@@ -82,6 +101,10 @@ public class CategoriesControllerIntegrationTests : ControllerIntegrationTestBas
 
         var response = await Client.PutAsJsonAsync($"/api/v1/categories/{cat.CategoryId}", dto);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var reloaded = await Client.GetFromJsonAsync<ProductCategoryDto>($"/api/v1/categories/{cat.CategoryId}", TestJson.Options);
+        reloaded.Should().NotBeNull();
+        reloaded!.Name.Should().Be(dto.Name);
     }
 
     [Fact]
@@ -97,5 +120,8 @@ public class CategoriesControllerIntegrationTests : ControllerIntegrationTestBas
 
         var response = await Client.DeleteAsync($"/api/v1/categories/{cat.CategoryId}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var afterDelete = await Client.GetAsync($"/api/v1/categories/{cat.CategoryId}");
+        afterDelete.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

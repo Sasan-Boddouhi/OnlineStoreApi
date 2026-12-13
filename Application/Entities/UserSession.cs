@@ -1,5 +1,6 @@
-﻿using Application.Entities;
 using System.ComponentModel.DataAnnotations;
+
+namespace Application.Entities;
 
 public sealed class UserSession
 {
@@ -31,14 +32,14 @@ public sealed class UserSession
         = new List<RefreshTokenEntity>();
 
 
-    public bool IsIdleExpired(TimeSpan idleTimeout)
+    public bool IsIdleExpired(TimeSpan idleTimeout, DateTime nowUtc)
     {
-        return LastActivityUtc.Add(idleTimeout) <= DateTime.UtcNow;
+        return LastActivityUtc.Add(idleTimeout) <= nowUtc;
     }
 
-    public bool IsAbsoluteExpired()
+    public bool IsAbsoluteExpired(DateTime nowUtc)
     {
-        return AbsoluteExpiryUtc <= DateTime.UtcNow;
+        return AbsoluteExpiryUtc <= nowUtc;
     }
 
 
@@ -46,7 +47,6 @@ public sealed class UserSession
     {
         Active = 1,
         Revoked = 2,
-        Expired = 3,
-        Suspicious = 4
+        Expired = 3
     }
 }

@@ -7,6 +7,12 @@ namespace DataLayer.Context
 {
     public class AppDbContext : DbContext
     {
+        /// <summary>Batch 44: ستون محاسبه‌شده (سایه) که برای انبار پلتفرم (SellerId = NULL) برابر ۱ است.</summary>
+        public const string PlatformWarehouseFlagColumn = "IsPlatform";
+
+        /// <summary>Batch 44: ایندکس یکتای «حداکثر یک انبار پلتفرم».</summary>
+        public const string SinglePlatformWarehouseIndex = "UX_Warehouse_SinglePlatform";
+
         private readonly IEnumerable<ISaveChangesInterceptor> _interceptors;
 
         public AppDbContext(DbContextOptions<AppDbContext> options, IEnumerable<ISaveChangesInterceptor> interceptors)
@@ -18,8 +24,6 @@ namespace DataLayer.Context
         // ------------------- DbSets -------------------
         public DbSet<User> User { get; set; }
         public DbSet<Customer> Customer { get; set; }
-        public DbSet<Employee> Employee { get; set; }
-        public DbSet<EmployeeType> EmployeeType { get; set; }
         public DbSet<Address> Address { get; set; }
         public DbSet<City> City { get; set; }
         public DbSet<Province> Province { get; set; }
@@ -32,7 +36,6 @@ namespace DataLayer.Context
         public DbSet<OrderItem> OrderItem { get; set; }
         public DbSet<Invoice> Invoice { get; set; }
         public DbSet<Payment> Payment { get; set; }
-        public DbSet<Logs> Logs { get; set; }
         public DbSet<RefreshTokenEntity> RefreshToken { get; set; }
         public DbSet<UserSession> UserSession { get; set; }
 
@@ -45,6 +48,7 @@ namespace DataLayer.Context
 
         // Marketplace (Phase 2)
         public DbSet<Seller> Seller { get; set; }
+        public DbSet<SellerBankAccount> SellerBankAccount { get; set; }
         public DbSet<SellerProduct> SellerProduct { get; set; }
 
         // Financials & Order Splitting (Phase 3)
@@ -73,12 +77,36 @@ namespace DataLayer.Context
         // M7.12 — بدهی و مطالبات فروشنده
         public DbSet<SellerDebt> SellerDebt { get; set; }
 
+        // Batch 51 — دفتر مالی الحاقی
+        public DbSet<LedgerTransaction> LedgerTransaction { get; set; }
+        public DbSet<LedgerLine> LedgerLine { get; set; }
+
+        // Batch 46 — کدهای یک‌بار مصرف پیامکی
+        public DbSet<OtpCode> OtpCode { get; set; }
+
+        // Batch 64 — درخواست‌های مرجوعی (بسته‌به‌بسته)
+        public DbSet<ReturnRequest> ReturnRequest { get; set; }
+        public DbSet<ReturnRequestItem> ReturnRequestItem { get; set; }
+
+        // Batch 92 — صف خروجی اعلان‌ها (Transactional Outbox)
+        public DbSet<OutboxMessage> OutboxMessage { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
                 optionsBuilder.AddInterceptors(interceptor);
 
             base.OnConfiguring(optionsBuilder);
+        }
+
+        protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+        {
+            // Batch 55 (API-01): هر DateTime/DateTime? در مدل همیشه UTC خوانده و نوشته می‌شود.
+            // تبدیل مدل‌سطح است و نگاشت ستون را عوض نمی‌کند (بدون تغییر اسکیما).
+            configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeValueConverter>();
+            configurationBuilder.Properties<DateTime?>().HaveConversion<NullableUtcDateTimeValueConverter>();
+
+            base.ConfigureConventions(configurationBuilder);
         }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -88,7 +116,8 @@ namespace DataLayer.Context
             // ------------------- Indexes -------------------
             modelBuilder.Entity<User>().HasIndex(u => u.PhoneNumber).IsUnique();
             modelBuilder.Entity<Product>().HasIndex(p => p.Name);
-            modelBuilder.Entity<Product>().HasIndex(p => p.Barcode).IsUnique();
+            // Batch 61: اسلاگ یکتای سئو جای بارکدِ محصول را می‌گیرد (بارکد روی واریانت است).
+            modelBuilder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             modelBuilder.Entity<ProductCategory>().HasIndex(c => c.CategoryName).IsUnique();
             modelBuilder.Entity<ProductSubcategory>().HasIndex(sc => sc.SubcategoryName).IsUnique();
             // Phase 2: نام انبار به‌ازای فروشنده یکتاست، نه سراسری.
@@ -102,7 +131,21 @@ namespace DataLayer.Context
                 .HasIndex(w => w.Name)
                 .IsUnique()
                 .HasFilter("[SellerId] IS NULL");
+
+            // Batch 44 (پاسخ مالک به Batch 49b): حداکثر یک انبار پلتفرم. ستون محاسبه‌شدهٔ ذخیره‌شدهٔ IsPlatform برای همهٔ
+            // انبارهای پلتفرم ۱ است و ایندکس یکتای فیلترشده روی آن دومی را رد می‌کند (هم SQL Server و هم SQLite تست‌ها؛
+            // ایندکس یکتا روی خودِ SellerId در SQLite NULLها را متمایز می‌داند). ویژگی سایه است تا در نگاشت‌ها دیده نشود.
+            modelBuilder.Entity<Warehouse>()
+                .Property<bool>(PlatformWarehouseFlagColumn)
+                .HasComputedColumnSql("CASE WHEN [SellerId] IS NULL THEN CAST(1 AS bit) ELSE CAST(0 AS bit) END", stored: true);
+            modelBuilder.Entity<Warehouse>()
+                .HasIndex(PlatformWarehouseFlagColumn)
+                .IsUnique()
+                .HasFilter("[SellerId] IS NULL")
+                .HasDatabaseName(SinglePlatformWarehouseIndex);
             modelBuilder.Entity<Order>().HasIndex(o => o.OrderDate);
+            // Batch 62: شمارهٔ سفارش خوانا و یکتا.
+            modelBuilder.Entity<Order>().HasIndex(o => o.OrderNumber).IsUnique();
             modelBuilder.Entity<Order>().HasIndex(o => o.CustomerId);
             modelBuilder.Entity<Order>().HasIndex(o => o.Status);
             modelBuilder.Entity<OrderItem>().HasIndex(oi => oi.OrderId);
@@ -126,10 +169,11 @@ namespace DataLayer.Context
                 .HasFilter("[TransactionId] IS NOT NULL");
 
             // Phase 8 — Idempotency در سطح دیتابیس، نه فقط کد.
+            // Batch 63: کلید به ازای هر سفارش یکتاست؛ همان کلید روی سفارش دیگر پرداخت مستقل می‌سازد.
             // فیلتر لازم است چون SQL Server فقط یک NULL را در ایندکس یکتا می‌پذیرد
             // و پرداخت‌های بدون کلید (مثلاً دستی) باید بتوانند چندتایی باشند.
             modelBuilder.Entity<Payment>()
-                .HasIndex(p => p.IdempotencyKey)
+                .HasIndex(p => new { p.OrderId, p.IdempotencyKey })
                 .IsUnique()
                 .HasFilter("[IdempotencyKey] IS NOT NULL");
 
@@ -152,6 +196,10 @@ namespace DataLayer.Context
             modelBuilder.Entity<RolePermission>().HasIndex(rp => rp.RoleId);
             modelBuilder.Entity<AuditLog>().HasIndex(a => a.OccurredOnUtc);
             modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.UserId, a.Action });
+            // Batch 66: ایندکس‌های فیلترهای پنل ادمین (کنش+زمان، موجودیت+شناسه، کاربر+زمان).
+            modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.Action, a.OccurredOnUtc });
+            modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.EntityName, a.EntityId });
+            modelBuilder.Entity<AuditLog>().HasIndex(a => new { a.UserId, a.OccurredOnUtc });
 
             // Marketplace (Phase 2)
             modelBuilder.Entity<Seller>().HasIndex(s => s.UserId).IsUnique();
@@ -160,6 +208,9 @@ namespace DataLayer.Context
                 .HasIndex(s => s.Slug)
                 .IsUnique()
                 .HasFilter("[Slug] IS NOT NULL");
+
+            // Batch 50 (CEO-03): هر فروشنده حداکثر یک حساب بانکی دارد.
+            modelBuilder.Entity<SellerBankAccount>().HasIndex(b => b.SellerId).IsUnique();
 
             // Phase 6: یک فروشنده یک Listing به‌ازای هر واریانت.
             modelBuilder.Entity<SellerProduct>()
@@ -197,20 +248,8 @@ namespace DataLayer.Context
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<User>()
-                .Property(u => u.UserType)
-                .HasConversion<int>()
-                .IsRequired();
-
-            modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();
-
-            // User : Employee (1:1)
-            modelBuilder.Entity<User>()
-                .HasOne(u => u.Employee)
-                .WithOne(e => e.User)
-                .HasForeignKey<Employee>(e => e.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
 
             // ProductCategory : ProductSubcategory (1:N)
             modelBuilder.Entity<ProductCategory>()
@@ -285,6 +324,13 @@ namespace DataLayer.Context
                 .WithOne(l => l.Seller)
                 .HasForeignKey(l => l.SellerId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Batch 50 (CEO-03): Seller : SellerBankAccount (1:1) — Restrict: تاریخ مالی نباید حساب را بی‌صدا پاک کند.
+            modelBuilder.Entity<Seller>()
+                .HasOne(s => s.BankAccount)
+                .WithOne(b => b.Seller)
+                .HasForeignKey<SellerBankAccount>(b => b.SellerId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Phase 6 — Product : ProductVariant (1:N)
             modelBuilder.Entity<Product>()
@@ -454,12 +500,6 @@ namespace DataLayer.Context
                 .HasForeignKey(w => w.AddressId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // EmployeeType : Employee (1:N)
-            modelBuilder.Entity<Employee>()
-                .HasOne(e => e.EmployeeType)
-                .WithMany(et => et.Employees)
-                .HasForeignKey(e => e.EmployeeTypeId);
-
             // ------------------- UserSession -------------------
             modelBuilder.Entity<UserSession>(entity =>
             {
@@ -521,9 +561,6 @@ namespace DataLayer.Context
             modelBuilder.Entity<RefreshTokenEntity>()
                 .HasIndex(r => r.TokenIdentifier)
                 .IsUnique();
-
-            modelBuilder.Entity<RefreshTokenEntity>()
-                .HasIndex(r => r.AbsoluteExpiry);
 
             modelBuilder.Entity<RefreshTokenEntity>()
                 .Property(r => r.RowVersion)
@@ -624,7 +661,8 @@ namespace DataLayer.Context
                 // یک نظر برای هر (محصول، مشتری).
                 entity.HasIndex(r => new { r.ProductId, r.CustomerId }).IsUnique();
 
-                entity.HasIndex(r => new { r.ProductId, r.IsApproved });
+                // Batch 72: صف بازبینی و فهرست عمومی بر اساس Status فیلتر می‌شوند.
+                entity.HasIndex(r => new { r.ProductId, r.Status });
             });
 
             // ------------------- SellerReview (Phase 5) -------------------
@@ -643,7 +681,8 @@ namespace DataLayer.Context
 
                 entity.HasIndex(r => new { r.SellerId, r.CustomerId }).IsUnique();
 
-                entity.HasIndex(r => new { r.SellerId, r.IsApproved });
+                // Batch 72: صف بازبینی و فهرست عمومی بر اساس Status فیلتر می‌شوند.
+                entity.HasIndex(r => new { r.SellerId, r.Status });
             });
 
             // Concurrency tokens
@@ -733,6 +772,8 @@ namespace DataLayer.Context
                 entity.Property(d => d.RowVersion)
                     .IsRowVersion()
                     .IsConcurrencyToken();
+                // Batch 64: بدهی‌های هر بسته برای جلوگیری از بازپس‌گیری دوباره در مرجوعی کامل بعدی.
+                entity.HasIndex(d => d.OrderSellerGroupId);
             });
 
             modelBuilder.Entity<Order>(entity =>
@@ -741,6 +782,124 @@ namespace DataLayer.Context
                     .IsUnique()
                     .HasFilter("[IdempotencyKey] IS NOT NULL");
             });
+
+            // Batch 64 — درخواست مرجوعی در سطح بسته. هر درخواست یک بسته دارد و اقلامش snapshot می‌شوند.
+            modelBuilder.Entity<ReturnRequest>(entity =>
+            {
+                entity.HasIndex(r => r.ReturnNumber).IsUnique();
+                entity.HasIndex(r => new { r.OrderId, r.Status });
+                entity.HasIndex(r => new { r.OrderSellerGroupId, r.Status });
+                entity.HasIndex(r => new { r.CustomerId, r.Status });
+
+                entity.HasOne(r => r.Order)
+                    .WithMany()
+                    .HasForeignKey(r => r.OrderId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(r => r.Customer)
+                    .WithMany()
+                    .HasForeignKey(r => r.CustomerId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(r => r.OrderSellerGroup)
+                    .WithMany()
+                    .HasForeignKey(r => r.OrderSellerGroupId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ReturnRequestItem>(entity =>
+            {
+                entity.HasIndex(i => i.ReturnRequestId);
+                entity.HasIndex(i => i.OrderItemId);
+
+                entity.HasOne(i => i.ReturnRequest)
+                    .WithMany(r => r.Items)
+                    .HasForeignKey(i => i.ReturnRequestId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(i => i.OrderItem)
+                    .WithMany()
+                    .HasForeignKey(i => i.OrderItemId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Batch 46 — OTP: جست‌وجوی کد فعال هر (شماره، هدف)، سقف‌های هر شماره و بودجهٔ روزانه، پاک‌سازی منقضی‌ها.
+            modelBuilder.Entity<OtpCode>(entity =>
+            {
+                entity.Property(o => o.Purpose).HasConversion<int>();
+                entity.Property(o => o.CodeHash).IsUnicode(false);
+                entity.Property(o => o.VerificationTokenHash).IsUnicode(false);
+                entity.Property(o => o.PhoneNumber).IsUnicode(false);
+
+                entity.HasIndex(o => new { o.PhoneNumber, o.Purpose });
+                entity.HasIndex(o => new { o.PhoneNumber, o.CreatedAtUtc });
+                entity.HasIndex(o => o.CreatedAtUtc);
+                entity.HasIndex(o => o.ExpiresAtUtc);
+            });
+
+            // Batch 51 (FIN-07): دفتر مالی. یک رویداد (نوع + شناسهٔ منبع) حداکثر یک بار ثبت می‌شود؛
+            // ایندکس‌های یکتای فیلترشده این را در سطح پایگاه داده تضمین می‌کنند.
+            modelBuilder.Entity<LedgerLine>(entity =>
+            {
+                entity.HasOne(l => l.Transaction)
+                    .WithMany(t => t.Lines)
+                    .HasForeignKey(l => l.LedgerTransactionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(l => new { l.Account, l.SellerId });
+                entity.HasIndex(l => l.OrderId);
+                entity.HasIndex(l => l.OccurredAtUtc);
+            });
+
+            modelBuilder.Entity<LedgerTransaction>(entity =>
+            {
+                entity.HasIndex(t => new { t.Kind, t.PaymentId }).IsUnique().HasFilter("[PaymentId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.SellerPayoutId }).IsUnique().HasFilter("[SellerPayoutId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.SellerDebtId }).IsUnique().HasFilter("[SellerDebtId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.OrderSellerGroupId }).IsUnique().HasFilter("[OrderSellerGroupId] IS NOT NULL");
+                entity.HasIndex(t => t.OrderId);
+                entity.HasIndex(t => t.OccurredAtUtc);
+            });
+
+            // Batch 92 (FP 38): صف خروجی اعلان‌ها (Transactional Outbox).
+            modelBuilder.Entity<OutboxMessage>(entity =>
+            {
+                entity.HasIndex(o => o.DeduplicationKey)
+                    .IsUnique()
+                    .HasDatabaseName("IX_OutboxMessage_DeduplicationKey");
+
+                entity.HasIndex(o => new { o.Status, o.NextAttemptAtUtc, o.OutboxMessageId })
+                    .HasDatabaseName("IX_OutboxMessage_Status_NextAttemptAtUtc");
+            });
+
+            // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.
+            if (Database.IsSqlServer())
+                modelBuilder.HasSequence<long>("OrderReceiptSequence", schema: "dbo");
+        }
+
+        /// <summary>Batch 51: دفتر مالی فقط الحاقی است؛ هیچ ردیفی به‌روزرسانی یا حذف نمی‌شود.</summary>
+        private void EnsureLedgerIsAppendOnly()
+        {
+            foreach (var entry in ChangeTracker.Entries())
+            {
+                if ((entry.Entity is Application.Entities.LedgerTransaction or Application.Entities.LedgerLine)
+                    && (entry.State is EntityState.Modified or EntityState.Deleted))
+                {
+                    throw new InvalidOperationException("Ledger entries are append-only and cannot be updated or deleted.");
+                }
+            }
+        }
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            EnsureLedgerIsAppendOnly();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            EnsureLedgerIsAppendOnly();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         }
     }
 }

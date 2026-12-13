@@ -16,18 +16,16 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{5FD55A6D-E56D-43E1-89D2-64019440459D}"
 	ProjectSection(SolutionItems) = preProject
 		.dockerignore = .dockerignore
+		.editorconfig = .editorconfig
 		.gitignore = .gitignore
 		coverlet.runsettings = coverlet.runsettings
+		Directory.Build.props = Directory.Build.props
+		Directory.Packages.props = Directory.Packages.props
 		docker-compose.yml = docker-compose.yml
 		Dockerfile = Dockerfile
 		README.md = README.md
 		RunCoverage.ps1 = RunCoverage.ps1
 		TESTING.md = TESTING.md
-	EndProjectSection
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "images", "images", "{9E2AE8A0-4ABF-4614-8D6F-217A54384272}"
-	ProjectSection(SolutionItems) = preProject
-		images\swagger.png = images\swagger.png
 	EndProjectSection
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "OnlineStore.Tests.Integration", "OnlineStore.Tests.Integration\OnlineStore.Tests.Integration.csproj", "{1F5D8916-4B0C-447F-8411-30BF4CDF0311}"
@@ -40,11 +38,13 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{C851
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{F32BE703-E276-49B5-A340-299CC2FEA51A}"
 	ProjectSection(SolutionItems) = preProject
-		codeql.yml = codeql.yml
-		dotnet.yml = dotnet.yml
+		.github\workflows\ci-cd.yml = .github\workflows\ci-cd.yml
+		.github\workflows\codeql.yml = .github\workflows\codeql.yml
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OnlineStore.Tests.Migrations", "OnlineStore.Tests.Migrations\OnlineStore.Tests.Migrations.csproj", "{6F7C3A0D-6135-4EE3-970E-2D1E6529E136}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OnlineStore.Tests.Integration.SqlServer", "OnlineStore.Tests.Integration.SqlServer\OnlineStore.Tests.Integration.SqlServer.csproj", "{363492B0-7A82-4D9D-B803-02E5FDFB102A}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -164,12 +164,23 @@ Global
 		{6F7C3A0D-6135-4EE3-970E-2D1E6529E136}.Release|x64.Build.0 = Release|Any CPU
 		{6F7C3A0D-6135-4EE3-970E-2D1E6529E136}.Release|x86.ActiveCfg = Release|Any CPU
 		{6F7C3A0D-6135-4EE3-970E-2D1E6529E136}.Release|x86.Build.0 = Release|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Debug|x64.Build.0 = Debug|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Debug|x86.Build.0 = Debug|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Release|x64.ActiveCfg = Release|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Release|x64.Build.0 = Release|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Release|x86.ActiveCfg = Release|Any CPU
+		{363492B0-7A82-4D9D-B803-02E5FDFB102A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
-		{9E2AE8A0-4ABF-4614-8D6F-217A54384272} = {5FD55A6D-E56D-43E1-89D2-64019440459D}
 		{F32BE703-E276-49B5-A340-299CC2FEA51A} = {C85158A8-CFCF-4A71-903F-EA051B548D52}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution

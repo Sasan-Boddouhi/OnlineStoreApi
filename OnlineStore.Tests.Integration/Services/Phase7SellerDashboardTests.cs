@@ -47,7 +47,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
             Name = $"AutoVariant-{Guid.NewGuid():N}",
-            Price = 100,
+
             SubcategoryId = 1
         });
 
@@ -67,11 +67,13 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"Sellable-{Guid.NewGuid():N}", Price = 50, SubcategoryId = 1
+            Name = $"Sellable-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
 
+        SetCurrentUser(sellerUser.UserId, "Seller");
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,
@@ -115,7 +117,8 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"Cart-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1
+            Name = $"Cart-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var defaultVariant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
@@ -267,7 +270,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
         recent.Items[0].ProductName.Should().StartWith("P7-");
         recent.Items[0].VariantName.Should().Be("Recent Variant");
         recent.Items[0].LineTotal.Should().Be(20m);
-        recent.Items[0].OrderStatus.Should().Be(nameof(OrderStatus.Delivered));
+        recent.Items[0].OrderStatus.Should().Be(OrderStatus.Delivered);
     }
 
     [Fact]
@@ -327,7 +330,6 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0913{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -357,7 +359,8 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
     private async Task<ProductDto> CreateProductAsync()
         => await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P7-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1
+            Name = $"P7-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
     private async Task<SellerProductDto> CreateListingWithStockAsync(Seller seller, string variantName, decimal price)
@@ -382,6 +385,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
     private async Task<SellerProductDto> CreateListingForVariantAsync(
         Seller seller, int variantId, string variantName, decimal price)
     {
+        SetCurrentUser(seller.UserId, "Seller");
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,
@@ -449,13 +453,16 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var order = await OrderService.CreateEmptyOrderAsync(buyer.CustomerId, "P7 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = quantity
-        });
+        } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        // Batch 4 (F-02/F-33): تحویل و شمارش در داشبورد فقط برای سفارش پرداخت‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 
         var reviewId = 0;

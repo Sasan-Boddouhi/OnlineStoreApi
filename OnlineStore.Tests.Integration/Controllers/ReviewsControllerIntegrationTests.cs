@@ -1,12 +1,12 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -27,10 +27,10 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerData);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -45,7 +45,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "Buyer",
             LastName = "Test",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -55,7 +54,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var customer = new Customer { UserId = user.UserId };
         db.Customer.Add(customer);
 
-        var product = new Product { Name = "P-" + Guid.NewGuid().ToString("N"), Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = "P-" + Guid.NewGuid().ToString("N"), SubcategoryId = 1 };
         db.Product.Add(product);
         await db.SaveChangesAsync();
 
@@ -68,7 +67,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "Shop",
             LastName = "Owner",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -121,7 +119,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             OrderItemId = orderItem.OrderItemId,
             Rating = 5,
             Comment = "Excellent",
-            IsApproved = approved
+            Status = approved ? ReviewStatus.Approved : ReviewStatus.Pending
         };
         db.ProductReview.Add(review);
         await db.SaveChangesAsync();
@@ -137,7 +135,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "SellerBuyer",
             LastName = "Test",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -152,7 +149,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "Shop",
             LastName = "Owner",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -175,7 +171,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             CustomerId = customer.CustomerId,
             Rating = 5,
             Comment = "Fast shipping",
-            IsApproved = approved
+            Status = approved ? ReviewStatus.Approved : ReviewStatus.Pending
         };
         db.SellerReview.Add(review);
         await db.SaveChangesAsync();
@@ -196,7 +192,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var db = GetService<AppDbContext>();
         var updated = await db.ProductReview.AsNoTracking().FirstOrDefaultAsync(r => r.ProductReviewId == review.ProductReviewId);
-        updated!.IsApproved.Should().BeFalse();
+        updated!.Status.Should().Be(ReviewStatus.Rejected);
     }
 
     [Fact]
@@ -240,7 +236,7 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var db = GetService<AppDbContext>();
         var updated = await db.SellerReview.AsNoTracking().FirstOrDefaultAsync(r => r.SellerReviewId == review.SellerReviewId);
-        updated!.IsApproved.Should().BeFalse();
+        updated!.Status.Should().Be(ReviewStatus.Rejected);
     }
 
     [Fact]
@@ -268,9 +264,12 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/reviews/product/{review.ProductId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.ProductReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.PageNumber.Should().Be(1);
+        page.PageSize.Should().Be(20);
+        page.TotalCount.Should().BeGreaterThanOrEqualTo(page.Items.Count);
+        page.Items.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
     }
 
     [Fact]
@@ -282,9 +281,9 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
         var response = await Client.GetAsync($"/api/v1/reviews/seller/{review.SellerId}");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.SellerReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
     }
 
     [Fact]
@@ -297,9 +296,9 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/reviews/product/pending");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.ProductReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.ProductReviewDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(r => r.ProductReviewId == review.ProductReviewId);
     }
 
     [Fact]
@@ -312,8 +311,8 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/reviews/seller/pending");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var list = await response.Content.ReadFromJsonAsync<List<BusinessLogic.DTOs.Review.SellerReviewDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
+        var page = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Shared.PagedResult<BusinessLogic.DTOs.Review.SellerReviewDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(r => r.SellerReviewId == review.SellerReviewId);
     }
 }

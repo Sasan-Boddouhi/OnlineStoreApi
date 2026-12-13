@@ -1,4 +1,5 @@
 using Application.Common.Constants;
+using Application.Common.Helpers;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -7,7 +8,9 @@ using AutoMapper;
 using BusinessLogic.DTOs.Listing;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.Seller;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
+using BusinessLogic.Validators.Seller;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -23,17 +26,20 @@ public sealed class SellerService : ISellerService
     private readonly IMapper _mapper;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<SellerService> _logger;
+    private readonly TimeProvider _timeProvider;
 
     public SellerService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ICurrentUserService currentUserService,
-        ILogger<SellerService> logger)
+        ILogger<SellerService> logger,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _currentUserService = currentUserService;
         _logger = logger;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public SellerService(
@@ -53,25 +59,25 @@ public sealed class SellerService : ISellerService
 
         var user = await _unitOfWork.Repository<User>().GetByIdAsync(dto.UserId, cancellationToken);
         if (user == null)
-            throw new BusinessException("کاربر یافت نشد.", "USER_NOT_FOUND");
+            throw new NotFoundException("کاربر یافت نشد.", "USER_NOT_FOUND");
 
         // UserId یکتاست ⇒ رابطه ۱:۱ (Design Spec §۵.۱)
         var alreadySeller = await _unitOfWork.Repository<Seller>()
             .AnyAsync(s => s.UserId == dto.UserId, cancellationToken);
         if (alreadySeller)
-            throw new BusinessException("این کاربر از قبل یک فروشگاه دارد.", "SELLER_ALREADY_EXISTS");
+            throw new ConflictException("این کاربر از قبل یک فروشگاه دارد.", "SELLER_ALREADY_EXISTS");
 
         var nameTaken = await _unitOfWork.Repository<Seller>()
             .AnyAsync(s => s.StoreName == dto.StoreName, cancellationToken);
         if (nameTaken)
-            throw new BusinessException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
+            throw new ConflictException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
 
         if (!string.IsNullOrWhiteSpace(dto.Slug))
         {
             var slugTaken = await _unitOfWork.Repository<Seller>()
                 .AnyAsync(s => s.Slug == dto.Slug, cancellationToken);
             if (slugTaken)
-                throw new BusinessException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
+                throw new ConflictException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
         }
 
         var entity = _mapper.Map<Seller>(dto);
@@ -101,7 +107,9 @@ public sealed class SellerService : ISellerService
     public async Task<SellerDto?> GetByUserIdAsync(int userId, CancellationToken cancellationToken = default)
     {
         var seller = await _unitOfWork.Repository<Seller>()
-            .FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == userId), cancellationToken);
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.UserId == userId)
+                .Include(s => s.BankAccount), cancellationToken);
 
         if (seller is null)
             return null;
@@ -112,7 +120,10 @@ public sealed class SellerService : ISellerService
 
     public async Task<SellerDto> GetByIdAsync(int sellerId, CancellationToken cancellationToken = default)
     {
-        var entity = await _unitOfWork.Repository<Seller>().GetByIdAsync(sellerId, cancellationToken);
+        var entity = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.SellerId == sellerId)
+                .Include(s => s.BankAccount), cancellationToken);
         if (entity == null)
             throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
 
@@ -121,15 +132,43 @@ public sealed class SellerService : ISellerService
         return dto;
     }
 
-    public async Task<IReadOnlyList<SellerDto>> GetAllAsync(CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Batch 50: نمای عمومی فقط برای فروشندهٔ تأییدشده و فعال. برای بقیه 404 برمی‌گردد تا وجود
+    /// فروشندهٔ در انتظار/تعلیق لو نرود. هیچ شناسهٔ کاربر، مدرک KYC یا دادهٔ بانکی در خروجی نیست.
+    /// </summary>
+    public async Task<SellerPublicDto> GetPublicByIdAsync(int sellerId, CancellationToken cancellationToken = default)
     {
-        var rows = await _unitOfWork.Repository<Seller>()
-            .ListAsync(new Spec<Seller>(), cancellationToken);
+        var entity = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.SellerId == sellerId && s.Status == SellerStatus.Approved && s.IsActive),
+                cancellationToken);
+
+        if (entity is null)
+            throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
+
+        return _mapper.Map<SellerPublicDto>(entity);
+    }
+
+    public async Task<PagedResult<SellerDto>> GetAllAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+
+        var spec = new Spec<Seller>()
+            .Include(s => s.BankAccount)
+            .OrderBy(s => s.StoreName);
+
+        var repository = _unitOfWork.Repository<Seller>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var rows = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
         // Phase 9 (R33): امتیاز از ستون کش‌شدهٔ Seller خوانده می‌شود؛ کوئری اضافی لازم نیست.
-        var dtos = rows.Select(s => _mapper.Map<SellerDto>(s)).ToList();
-
-        return dtos;
+        return new PagedResult<SellerDto>
+        {
+            Items = rows.Select(s => _mapper.Map<SellerDto>(s)).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
 
     public async Task<SellerDto> UpdateProfileAsync(int sellerId, UpdateSellerProfileDto dto, CancellationToken cancellationToken = default)
@@ -141,14 +180,14 @@ public sealed class SellerService : ISellerService
         var nameTaken = await _unitOfWork.Repository<Seller>()
             .AnyAsync(s => s.StoreName == dto.StoreName && s.SellerId != sellerId, cancellationToken);
         if (nameTaken)
-            throw new BusinessException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
+            throw new ConflictException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
 
         if (!string.IsNullOrWhiteSpace(dto.Slug))
         {
             var slugTaken = await _unitOfWork.Repository<Seller>()
                 .AnyAsync(s => s.Slug == dto.Slug && s.SellerId != sellerId, cancellationToken);
             if (slugTaken)
-                throw new BusinessException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
+                throw new ConflictException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
         }
 
         _mapper.Map(dto, entity);
@@ -158,6 +197,7 @@ public sealed class SellerService : ISellerService
 
         _logger.LogInformation("Seller profile {SellerId} updated", sellerId);
 
+        await LoadBankAccountAsync(entity, cancellationToken);
         return _mapper.Map<SellerDto>(entity);
     }
 
@@ -170,14 +210,14 @@ public sealed class SellerService : ISellerService
         var nameTaken = await _unitOfWork.Repository<Seller>()
             .AnyAsync(s => s.StoreName == dto.StoreName && s.SellerId != sellerId, cancellationToken);
         if (nameTaken)
-            throw new BusinessException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
+            throw new ConflictException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
 
         if (!string.IsNullOrWhiteSpace(dto.Slug))
         {
             var slugTaken = await _unitOfWork.Repository<Seller>()
                 .AnyAsync(s => s.Slug == dto.Slug && s.SellerId != sellerId, cancellationToken);
             if (slugTaken)
-                throw new BusinessException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
+                throw new ConflictException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
         }
 
         _mapper.Map(dto, entity);
@@ -199,6 +239,7 @@ public sealed class SellerService : ISellerService
 
         _logger.LogInformation("Seller {SellerId} updated to status {Status}", sellerId, entity.Status);
 
+        await LoadBankAccountAsync(entity, cancellationToken);
         return _mapper.Map<SellerDto>(entity);
     }
 
@@ -215,7 +256,7 @@ public sealed class SellerService : ISellerService
             .AnyAsync(w => w.SellerId == sellerId, cancellationToken);
 
         if (hasListings || hasWarehouses)
-            throw new BusinessException(
+            throw new ConflictException(
                 "این فروشنده پیشنهاد فروش یا انبار دارد و قابل حذف نیست؛ ابتدا آن‌ها را غیرفعال کنید.",
                 "SELLER_HAS_DEPENDENCIES");
 
@@ -223,6 +264,169 @@ public sealed class SellerService : ISellerService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Seller {SellerId} deleted", sellerId);
+    }
+
+    // ---------------- Batch 50 (CEO-03): KYC و حساب بانکی ----------------
+
+    /// <summary>
+    /// ارسال مدارک KYC و حساب بانکی توسط فروشنده. فقط در وضعیت‌های NotSubmitted، Rejected و
+    /// ApprovedLegacy (فروشندهٔ قدیمی که باید پیش از تسویه شبا ثبت کند) پذیرفته می‌شود.
+    /// شمارهٔ تلفن با همان نرمال‌ساز مشترک و شبا با رقم کنترل mod-97 بررسی می‌شود.
+    /// </summary>
+    public async Task<SellerDto> SubmitKycAsync(int userId, SubmitSellerKycDto dto, CancellationToken cancellationToken = default)
+    {
+        var seller = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.UserId == userId)
+                .Include(s => s.BankAccount)
+                .AsTracking(), cancellationToken);
+
+        if (seller is null)
+            throw new NotFoundException("برای این کاربر فروشگاهی ثبت نشده است.", "SELLER_NOT_FOUND");
+
+        if (seller.KycStatus == SellerKycStatus.Pending)
+            throw new ConflictException("مدارک احراز هویت شما در حال بررسی است.", "SELLER_KYC_ALREADY_PENDING");
+
+        if (seller.KycStatus is SellerKycStatus.Approved or SellerKycStatus.Suspended)
+            throw new ConflictException("وضعیت احراز هویت این فروشنده اجازهٔ ارسال دوباره نمی‌دهد.", "SELLER_KYC_INVALID_STATE");
+
+        if (!IranianPhoneNumber.TryNormalize(dto.BusinessPhone, out var phone))
+            throw new UnprocessableEntityException(IranianPhoneNumber.ErrorMessage, IranianPhoneNumber.InvalidErrorCode);
+
+        if (!IranianSheba.TryNormalize(dto.Sheba, out var sheba) || !IranianSheba.IsValid(sheba))
+            throw new UnprocessableEntityException("شماره شبا معتبر نیست (IR و ۲۴ رقم با رقم کنترل درست).", "INVALID_SHEBA");
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        seller.LegalType = dto.LegalType;
+        seller.NationalId = string.IsNullOrWhiteSpace(dto.NationalId) ? null : dto.NationalId.Trim();
+        seller.CompanyId = string.IsNullOrWhiteSpace(dto.CompanyId) ? null : dto.CompanyId.Trim();
+        seller.EconomicCode = string.IsNullOrWhiteSpace(dto.EconomicCode) ? null : dto.EconomicCode.Trim();
+        seller.BusinessPhone = phone;
+
+        var holderName = dto.BankAccountHolderName.Trim();
+        if (seller.BankAccount is null)
+        {
+            seller.BankAccount = new SellerBankAccount
+            {
+                SellerId = seller.SellerId,
+                Sheba = sheba,
+                HolderName = holderName
+            };
+            await _unitOfWork.Repository<SellerBankAccount>().AddAsync(seller.BankAccount, cancellationToken);
+        }
+        else
+        {
+            seller.BankAccount.ChangeDetails(sheba, holderName);
+            _unitOfWork.Repository<SellerBankAccount>().Update(seller.BankAccount);
+        }
+
+        seller.KycStatus = SellerKycStatus.Pending;
+        seller.KycSubmittedAtUtc = now;
+        seller.KycReviewedAtUtc = null;
+        seller.KycReviewedByUserId = null;
+        seller.KycReviewNote = null;
+
+        _unitOfWork.Repository<Seller>().Update(seller);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Seller {SellerId} submitted KYC documents", seller.SellerId);
+
+        return _mapper.Map<SellerDto>(seller);
+    }
+
+    /// <summary>
+    /// تأیید KYC توسط ادمین. حساب بانکی الزامی است و همان لحظه وارسی می‌شود؛ فروشگاه Approved و فعال می‌شود.
+    /// </summary>
+    public Task<SellerDto> ApproveKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default)
+        => DecideKycAsync(sellerId, SellerKycStatus.Approved, dto, cancellationToken);
+
+    /// <summary>رد KYC با دلیل الزامی؛ فروشگاه Rejected و پیشنهادهای فعالش غیرفعال می‌شوند.</summary>
+    public Task<SellerDto> RejectKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default)
+        => DecideKycAsync(sellerId, SellerKycStatus.Rejected, dto, cancellationToken);
+
+    /// <summary>تعلیق KYC با دلیل الزامی؛ فروشگاه Suspended و پیشنهادهای فعالش غیرفعال می‌شوند.</summary>
+    public Task<SellerDto> SuspendKycAsync(int sellerId, SellerKycDecisionDto dto, CancellationToken cancellationToken = default)
+        => DecideKycAsync(sellerId, SellerKycStatus.Suspended, dto, cancellationToken);
+
+    private async Task<SellerDto> DecideKycAsync(
+        int sellerId,
+        SellerKycStatus decision,
+        SellerKycDecisionDto dto,
+        CancellationToken cancellationToken)
+    {
+        var seller = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.SellerId == sellerId)
+                .Include(s => s.BankAccount)
+                .AsTracking(), cancellationToken);
+
+        if (seller is null)
+            throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
+
+        if (decision == SellerKycStatus.Approved || decision == SellerKycStatus.Rejected)
+        {
+            if (seller.KycStatus != SellerKycStatus.Pending)
+                throw new ConflictException("این فروشنده درخواست KYC در انتظار بررسی ندارد.", "SELLER_KYC_INVALID_STATE");
+        }
+        else if (decision == SellerKycStatus.Suspended &&
+                 seller.KycStatus is not (SellerKycStatus.Pending or SellerKycStatus.Approved or SellerKycStatus.ApprovedLegacy))
+        {
+            throw new ConflictException("وضعیت فعلی اجازهٔ تعلیق ندارد.", "SELLER_KYC_INVALID_STATE");
+        }
+
+        if (decision != SellerKycStatus.Approved && string.IsNullOrWhiteSpace(dto.Reason))
+            throw new UnprocessableEntityException("دلیل رد یا تعلیق الزامی است.", "KYC_REASON_REQUIRED");
+
+        if (decision == SellerKycStatus.Approved)
+        {
+            if (seller.BankAccount is null)
+                throw new ConflictException("برای تأیید KYC، فروشنده باید حساب بانکی ثبت کند.", ErrorCodes.SellerBankAccountRequired.Code);
+
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            seller.BankAccount.Verify(now);
+            _unitOfWork.Repository<SellerBankAccount>().Update(seller.BankAccount);
+
+            seller.KycStatus = SellerKycStatus.Approved;
+            seller.Status = SellerStatus.Approved;
+            seller.IsActive = true;
+        }
+        else
+        {
+            seller.KycStatus = decision;
+            seller.Status = decision == SellerKycStatus.Rejected ? SellerStatus.Rejected : SellerStatus.Suspended;
+            await DeactivateActiveListingsAsync(sellerId, cancellationToken);
+        }
+
+        seller.KycReviewedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        seller.KycReviewedByUserId = _currentUserService?.TryGetCurrentUserId();
+        seller.KycReviewNote = string.IsNullOrWhiteSpace(dto.Reason) ? null : dto.Reason.Trim();
+
+        _unitOfWork.Repository<Seller>().Update(seller);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Seller {SellerId} KYC decision {Decision}", sellerId, decision);
+
+        return _mapper.Map<SellerDto>(seller);
+    }
+
+    private async Task DeactivateActiveListingsAsync(int sellerId, CancellationToken cancellationToken)
+    {
+        var activeListings = await _unitOfWork.Repository<SellerProduct>()
+            .ListAsync(new Spec<SellerProduct>()
+                .Where(l => l.SellerId == sellerId && l.Status == SellerProductStatus.Active)
+                .AsTracking(), cancellationToken);
+
+        foreach (var listing in activeListings)
+        {
+            listing.Status = SellerProductStatus.Inactive;
+            _unitOfWork.Repository<SellerProduct>().Update(listing);
+        }
+    }
+
+    private async Task LoadBankAccountAsync(Seller seller, CancellationToken cancellationToken)
+    {
+        seller.BankAccount = await _unitOfWork.Repository<SellerBankAccount>()
+            .FirstOrDefaultAsync(new Spec<SellerBankAccount>().Where(b => b.SellerId == seller.SellerId), cancellationToken);
     }
 
     #endregion
@@ -236,15 +440,14 @@ public sealed class SellerService : ISellerService
 
         if (_currentUserService != null)
         {
-            var role = _currentUserService.GetCurrentUserRole();
-            var isAdmin = string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) ||
-                          string.Equals(role, RoleConstants.SuperAdmin, StringComparison.OrdinalIgnoreCase);
+            // Batch 57 (F-21): مدیریت فروشندگان با مجوز seller.manage، نه نام نقش.
+            var isAdmin = await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
 
             var userId = _currentUserService.TryGetCurrentUserId();
             if (!isAdmin)
             {
                 if (!userId.HasValue)
-                    throw new ForbiddenException("کاربر احراز هویت نشده است.", "UNAUTHENTICATED");
+                    throw new UnauthorizedException("کاربر احراز هویت نشده است.", "UNAUTHENTICATED");
 
                 var currentSeller = await _unitOfWork.Repository<Seller>()
                     .FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == userId.Value), cancellationToken);
@@ -264,20 +467,20 @@ public sealed class SellerService : ISellerService
             throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
 
         if (seller.Status != SellerStatus.Approved || !seller.IsActive)
-            throw new BusinessException("فروشنده تأیید نشده است و نمی‌تواند پیشنهاد فروش بسازد.", "SELLER_NOT_APPROVED");
+            throw new ConflictException("فروشنده تأیید نشده است و نمی‌تواند پیشنهاد فروش بسازد.", "SELLER_NOT_APPROVED");
 
         // Phase 6: پیشنهاد فروش روی یک واریانت مشخص ساخته می‌شود، نه روی محصول کلی.
         var variant = await _unitOfWork.Repository<ProductVariant>().GetByIdAsync(dto.VariantId, cancellationToken);
         if (variant == null)
-            throw new BusinessException("واریانت محصول یافت نشد.", "VARIANT_NOT_FOUND");
+            throw new NotFoundException("واریانت محصول یافت نشد.", "VARIANT_NOT_FOUND");
 
         if (!variant.IsActive)
-            throw new BusinessException("این واریانت غیرفعال است و قابل عرضه نیست.", "VARIANT_INACTIVE");
+            throw new ConflictException("این واریانت غیرفعال است و قابل عرضه نیست.", "VARIANT_INACTIVE");
 
         var duplicate = await _unitOfWork.Repository<SellerProduct>()
             .AnyAsync(l => l.SellerId == dto.SellerId && l.VariantId == dto.VariantId, cancellationToken);
         if (duplicate)
-            throw new BusinessException(
+            throw new ConflictException(
                 "این فروشنده از قبل برای این واریانت پیشنهاد فروش دارد.", "LISTING_ALREADY_EXISTS");
 
         var entity = _mapper.Map<SellerProduct>(dto);
@@ -304,21 +507,41 @@ public sealed class SellerService : ISellerService
         return _mapper.Map<SellerProductDto>(entity);
     }
 
-    public async Task<IReadOnlyList<SellerProductDto>> GetListingsAsync(int? sellerId = null, CancellationToken cancellationToken = default)
+    public async Task<PagedResult<SellerProductDto>> GetListingsAsync(int? sellerId = null, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
-        var spec = new Spec<SellerProduct>();
+        (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
+
+        // Batch 59: این endpoint ناشناس است؛ فقط پیشنهادهای فعال دیده می‌شوند.
+        var spec = new Spec<SellerProduct>()
+            .Where(l => l.Status == SellerProductStatus.Active)
+            .OrderBy(l => l.ListingId);
         if (sellerId.HasValue)
             spec = spec.Where(l => l.SellerId == sellerId.Value);
 
-        var rows = await _unitOfWork.Repository<SellerProduct>().ListAsync(spec, cancellationToken);
+        var repository = _unitOfWork.Repository<SellerProduct>();
+        var total = await repository.CountAsync(spec, cancellationToken);
+        var rows = await repository.ListAsync(spec.ApplyPaging((pageNumber - 1) * pageSize, pageSize), cancellationToken);
 
-        return rows.Select(l => _mapper.Map<SellerProductDto>(l)).ToList();
+        return new PagedResult<SellerProductDto>
+        {
+            Items = rows.Select(l => _mapper.Map<SellerProductDto>(l)).ToList(),
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = total
+        };
     }
+
+    private static (int PageNumber, int PageSize) NormalizePage(int pageNumber, int pageSize)
+        => (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100));
 
     public async Task<IReadOnlyList<VariantListingDto>> GetListingsByVariantIdAsync(int variantId, CancellationToken cancellationToken = default)
     {
+        // Batch 6 (F-15): پیشنهاد فروشِ واریانت یا محصول غیرفعال (حذف‌شده) نمایش داده نمی‌شود.
         var spec = new Spec<SellerProduct>()
-            .Where(l => l.VariantId == variantId && l.Status == SellerProductStatus.Active)
+            .Where(l => l.VariantId == variantId
+                        && l.Status == SellerProductStatus.Active
+                        && l.Variant.IsActive
+                        && l.Variant.Product.IsActive)
             .Include(l => l.Seller)
             .Include(l => l.Inventories);
 
@@ -373,7 +596,7 @@ public sealed class SellerService : ISellerService
 
             // Check ownership
             if (listing.SellerId != sellerId)
-                throw new BusinessException("شما مجاز به حذف این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
+                throw new ForbiddenException("شما مجاز به حذف این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
 
             // Check for active orders (OrderItem referencing this listing)
             var hasActiveOrders = await _unitOfWork.Repository<OrderItem>()
@@ -398,7 +621,7 @@ public sealed class SellerService : ISellerService
 
             return true;
         }
-        catch (BusinessException)
+        catch (AppException)
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
@@ -407,7 +630,7 @@ public sealed class SellerService : ISellerService
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             _logger.LogError(ex, "Failed to delete listing {ListingId} for seller {SellerId}", listingId, sellerId);
-            throw new BusinessException("خطا در حذف پیشنهاد فروش", "LISTING_DELETE_ERROR");
+            throw;
         }
     }
 
@@ -427,7 +650,7 @@ public sealed class SellerService : ISellerService
 
             // Check ownership
             if (listing.SellerId != sellerId)
-                throw new BusinessException("شما مجاز به تغییر قیمت این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
+                throw new ForbiddenException("شما مجاز به تغییر قیمت این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
 
             listing.Price = newPrice;
             _unitOfWork.Repository<SellerProduct>().Update(listing);
@@ -443,7 +666,7 @@ public sealed class SellerService : ISellerService
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
         }
-        catch (BusinessException)
+        catch (AppException)
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
@@ -452,7 +675,7 @@ public sealed class SellerService : ISellerService
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             _logger.LogError(ex, "Failed to update price for listing {ListingId} for seller {SellerId}", listingId, sellerId);
-            throw new BusinessException("خطا در تغییر قیمت پیشنهاد فروش", "LISTING_PRICE_UPDATE_ERROR");
+            throw;
         }
     }
 

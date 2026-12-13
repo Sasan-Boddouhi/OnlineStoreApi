@@ -2,15 +2,14 @@ using Application.Common.Queries;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
-using Application.Interfaces.Services;
 using AutoMapper;
 using BusinessLogic.DTOs.City;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.ProductCategory;
 using BusinessLogic.DTOs.Province;
 using BusinessLogic.DTOs.Shared;
-using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Services.Implementations;
+using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -33,6 +32,7 @@ public class CachingIntegrationTests
         {
             ProductId = 42,
             Name = "Cached Product",
+            Slug = "cached-product",
             SubcategoryId = 1,
             SubcategoryName = "Sub1",
             CategoryId = 2,
@@ -122,7 +122,8 @@ public class CachingIntegrationTests
         var key2 = query2.ToCacheKey("products");
 
         key1.Should().Be(key2);
-        key1.Should().StartWith("products:all:p1:s20");
+        // F-23: کلید هش‌شده با طول ثابت است.
+        key1.Should().MatchRegex("^products:q:[0-9a-f]{64}$");
     }
 
     [Fact]
@@ -142,6 +143,7 @@ public class CachingIntegrationTests
                 {
                     ProductId = 1,
                     Name = "Cached P1",
+                    Slug = "cached-p1",
                     SubcategoryId = 1,
                     SubcategoryName = "Sub1",
                     CategoryId = 1,

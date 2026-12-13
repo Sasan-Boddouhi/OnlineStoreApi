@@ -5,7 +5,6 @@ using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
-using Infrastructure.BackgroundJobs;
 
 namespace Online_Store_Application.Extensions;
 
@@ -72,8 +71,7 @@ public static class OpenTelemetryExtensions
                     .AddHttpClientInstrumentation()
                     .AddSource("OnlineStore.Auth")
                     .AddSource("OnlineStore.Services")
-                    .AddSource("OnlineStore.Cache")
-                    .AddSource(BackgroundJobActivitySource.Name);
+                    .AddSource("OnlineStore.Cache");
 
                 if (options.IncludeEfCore)
                 {
@@ -103,7 +101,6 @@ public static class OpenTelemetryExtensions
                     .AddRuntimeInstrumentation()
                     .AddMeter(OnlineStoreMetrics.AuthMeterName)
                     .AddMeter(OnlineStoreMetrics.CacheMeterName)
-                    .AddMeter(OnlineStoreMetrics.BackgroundJobsMeterName)
                     .AddOtlpExporter(otlp =>
                     {
                         otlp.Endpoint = new Uri(options.Endpoint);

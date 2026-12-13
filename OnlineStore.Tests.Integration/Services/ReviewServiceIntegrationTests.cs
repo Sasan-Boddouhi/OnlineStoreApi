@@ -49,7 +49,6 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"0915{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -64,7 +63,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
 
     private async Task<Product> CreateProductAsync()
     {
-        var product = new Product { Name = $"Rev-{Guid.NewGuid():N}", Price = 100, SubcategoryId = 1 };
+        var product = new Product { Name = $"Rev-{Guid.NewGuid():N}", SubcategoryId = 1 };
         DbContext.Product.Add(product);
         await DbContext.SaveChangesAsync();
         return product;
@@ -135,14 +134,17 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var (buyer, customer) = await CreateCustomerAsync();
         var (sellerUser, _) = await CreateCustomerAsync();
         var product = await CreateProductAsync();
-        var (seller, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, product.Price);
+        var (seller, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, 100m);
 
         SetCurrentUser(buyer.UserId);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
+        // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
 
         return (buyer, customer, seller, product);
@@ -160,7 +162,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
 
         review.Rating.Should().Be(5);
         review.Comment.Should().Be("عالی بود");
-        review.IsApproved.Should().BeFalse();
+        review.Status.Should().Be(ReviewStatus.Pending);
 
         var stored = await DbContext.ProductReview.SingleAsync(r => r.ProductReviewId == review.ProductReviewId);
         stored.OrderItemId.Should().BeGreaterThan(0);
@@ -185,14 +187,14 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var (buyer, customer) = await CreateCustomerAsync();
         var (sellerUser, _) = await CreateCustomerAsync();
         var product = await CreateProductAsync();
-        var (_, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, product.Price);
+        var (_, listing) = await CreateListingAsync(sellerUser.UserId, product.ProductId, 100m);
 
         SetCurrentUser(buyer.UserId);
 
         var order = await OrderService.CreateEmptyOrderAsync(customer.CustomerId, "Buyer", "Tehran", "09120000000");
-        await OrderService.AddItemToOrderAsync(
-            order.OrderId, new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 });
-        await OrderService.ConfirmOrderAsync(order.OrderId);   // Processing، نه Delivered
+        await OrderService.AddItemsToOrderAsync(
+            order.OrderId, new[] { new AddOrderItemDto { ListingId = listing.ListingId, Quantity = 1 } });
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);   // Processing، نه Delivered
 
         var act = () => ReviewService.AddProductReviewAsync(
             buyer.UserId, product.ProductId, new CreateProductReviewDto { Rating = 4 });
@@ -212,7 +214,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var act = () => ReviewService.AddProductReviewAsync(
             buyer.UserId, product.ProductId, new CreateProductReviewDto { Rating = 1 });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 54 (API-06): second review is 409
         ex.And.Code.Should().Be("REVIEW_ALREADY_EXISTS");
     }
 
@@ -239,11 +241,11 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var review = await ReviewService.AddProductReviewAsync(
             buyer.UserId, product.ProductId, new CreateProductReviewDto { Rating = 5 });
 
-        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Should().BeEmpty();
+        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.Should().BeEmpty();
 
         await ReviewService.ApproveProductReviewAsync(review.ProductReviewId);
 
-        var approved = (await ReviewService.GetProductReviewsAsync(product.ProductId)).ToList();
+        var approved = (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.ToList();
 
         approved.Should().HaveCount(1);
         approved[0].ProductReviewId.Should().Be(review.ProductReviewId);
@@ -262,7 +264,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
 
         review.SellerId.Should().Be(seller.SellerId);
         review.Rating.Should().Be(4);
-        review.IsApproved.Should().BeFalse();
+        review.Status.Should().Be(ReviewStatus.Pending);
     }
 
     [Fact]
@@ -271,7 +273,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var (stranger, _) = await CreateCustomerAsync();
         var (sellerUser, _) = await CreateCustomerAsync();
         var product = await CreateProductAsync();
-        var (seller, _) = await CreateListingAsync(sellerUser.UserId, product.ProductId, product.Price);
+        var (seller, _) = await CreateListingAsync(sellerUser.UserId, product.ProductId, 100m);
 
         var act = () => ReviewService.AddSellerReviewAsync(
             stranger.UserId, seller.SellerId, new CreateSellerReviewDto { Rating = 1 });
@@ -291,7 +293,7 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
         var act = () => ReviewService.AddSellerReviewAsync(
             buyer.UserId, seller.SellerId, new CreateSellerReviewDto { Rating = 2 });
 
-        var ex = await act.Should().ThrowAsync<BusinessException>();
+        var ex = await act.Should().ThrowAsync<ConflictException>(); // Batch 54 (API-06): second review is 409
         ex.And.Code.Should().Be("REVIEW_ALREADY_EXISTS");
     }
 
@@ -305,10 +307,10 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
             buyer.UserId, product!.ProductId, new CreateProductReviewDto { Rating = 5, Comment = "Good" });
 
         await ReviewService.ApproveProductReviewAsync(review.ProductReviewId);
-        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Should().HaveCount(1);
+        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.Should().HaveCount(1);
 
         await ReviewService.RejectProductReviewAsync(review.ProductReviewId);
-        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Should().BeEmpty();
+        (await ReviewService.GetProductReviewsAsync(product.ProductId)).Items.Should().BeEmpty();
     }
 
     [Fact]
@@ -335,10 +337,10 @@ public class ReviewServiceIntegrationTests : BaseIntegrationTest
             buyer.UserId, seller.SellerId, new CreateSellerReviewDto { Rating = 4, Comment = "Good seller" });
 
         await ReviewService.ApproveSellerReviewAsync(review.SellerReviewId);
-        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Should().HaveCount(1);
+        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Items.Should().HaveCount(1);
 
         await ReviewService.RejectSellerReviewAsync(review.SellerReviewId);
-        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Should().BeEmpty();
+        (await ReviewService.GetSellerReviewsAsync(seller.SellerId)).Items.Should().BeEmpty();
     }
 
     [Fact]

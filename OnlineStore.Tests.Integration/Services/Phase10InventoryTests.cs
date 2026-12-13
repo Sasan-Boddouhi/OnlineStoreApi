@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Json;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -11,6 +9,8 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Services;
 
@@ -77,13 +77,21 @@ public class Phase10InventoryTests : BaseIntegrationTest
     }
 
     [Fact]
-    public async Task AddStock_NoWarehouseGiven_ProvisionsPlatformWarehouseOnce()
+    public async Task AddStock_NoWarehouseGiven_ReusesExistingPlatformWarehouse()
     {
+        // Batch 49 (F-29): انبار پلتفرم دیگر ضمنی ساخته نمی‌شود؛ از Seed تست می‌آید
+        // (در محیط واقعی مدیر آن را می‌سازد). این تست پیش‌تر «ساختن یک‌باره» را قفل می‌کرد.
         var (seller, listingId) = await CreateReadyListingAsync();
         SetCurrentUser(seller.UserId);
 
-        await InventoryService.AddStockAsync(listingId, null, 5m);
-        await InventoryService.AddStockAsync(listingId, null, 5m);
+        var seeded = await DbContext.Warehouse.AsNoTracking()
+            .SingleAsync(w => w.SellerId == null && w.Name == TestDataSeed.PlatformWarehouseName);
+
+        var first = await InventoryService.AddStockAsync(listingId, null, 5m);
+        var second = await InventoryService.AddStockAsync(listingId, null, 5m);
+
+        first.WarehouseId.Should().Be(seeded.WarehouseId);
+        second.WarehouseId.Should().Be(seeded.WarehouseId);
 
         var platformWarehouses = await DbContext.Warehouse.AsNoTracking()
             .Where(w => w.SellerId == null).ToListAsync();
@@ -212,12 +220,13 @@ public class Phase10InventoryTests : BaseIntegrationTest
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
             Name = $"P10-{Guid.NewGuid():N}",
-            Price = 100m,
+
             SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
 
+        SetCurrentUser(seller.UserId);
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,
@@ -255,7 +264,6 @@ public class Phase10InventoryTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0914{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

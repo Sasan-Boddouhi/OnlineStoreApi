@@ -1,34 +1,33 @@
-using Application.Common.Specifications;
-using Application.Entities;
-using Application.Interfaces;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
+using BusinessLogic.Services.Interfaces;
 
 namespace Online_Store_Application.Services;
 
 /// <summary>
-/// M7.7 — پاک‌سازی دوره‌ای سبدهای خرید رهاشدهٔ مهمان (بدون کاربر و با آخرین تغییر بیش از ۷ روز پیش).
+/// M7.7 / ARC-09 — زمان‌بندِ اجرای دوره‌ای پاک‌سازی سبدهای خرید رهاشدهٔ مهمان.
+/// منطق در <see cref="IGuestCartCleaner"/> است.
 /// </summary>
 public sealed class CartCleanupService : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<CartCleanupService> _logger;
     private readonly TimeSpan _interval = TimeSpan.FromHours(1);
 
     public CartCleanupService(
         IServiceScopeFactory scopeFactory,
-        ILogger<CartCleanupService> logger)
+        ILogger<CartCleanupService> logger,
+        TimeProvider? timeProvider = null)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         _logger.LogInformation("CartCleanupService started with interval {Interval}.", _interval);
 
-        using var timer = new PeriodicTimer(_interval);
+        using var timer = new PeriodicTimer(_interval, _timeProvider);
 
         do
         {
@@ -49,31 +48,13 @@ public sealed class CartCleanupService : BackgroundService
         }
     }
 
-    public async Task<int> RunCleanupAsync(CancellationToken cancellationToken)
+    public async Task<int> RunCleanupAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            using var scope = _scopeFactory.CreateScope();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
-
-            var threshold = DateTime.UtcNow.AddDays(-7);
-
-            var staleCarts = await unitOfWork.Repository<Cart>()
-                .ListAsync(
-                    new Spec<Cart>()
-                        .Where(c => c.UserId == null && c.ModifiedOn < threshold)
-                        .Include(c => c.Items)
-                        .AsTracking(),
-                    cancellationToken);
-
-            if (staleCarts.Count == 0)
-                return 0;
-
-            unitOfWork.Repository<Cart>().DeleteRange(staleCarts);
-            var deletedCount = await unitOfWork.SaveChangesAsync(cancellationToken);
-
-            _logger.LogInformation("CartCleanupService deleted {Count} stale guest carts.", staleCarts.Count);
-            return staleCarts.Count;
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var cleaner = scope.ServiceProvider.GetRequiredService<IGuestCartCleaner>();
+            return await cleaner.CleanAsync(cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

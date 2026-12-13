@@ -1,4 +1,4 @@
-﻿using Application.Common.Queries;
+using Application.Common.Queries;
 using Application.Entities;
 using BusinessLogic.DTOs.Province;
 using BusinessLogic.DTOs.Shared;

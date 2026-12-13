@@ -1,7 +1,8 @@
-using Asp.Versioning;
 using Application.Exceptions;
 using Application.Interfaces;
+using Asp.Versioning;
 using BusinessLogic.DTOs.Review;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -28,20 +29,25 @@ public class ReviewsController : ControllerBase
     /// <summary>دریافت نظرات در انتظار تأیید محصولات (مخصوص ادمین).</summary>
     [HttpGet("product/pending")]
     [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(IEnumerable<ProductReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<ProductReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<ProductReviewDto>>> GetPendingProductReviews(CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetPendingProductReviewsAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<ProductReviewDto>>> GetPendingProductReviews(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetPendingProductReviewsAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت نظرات تأییدشدهٔ یک محصول.</summary>
     [HttpGet("product/{productId:int}")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IEnumerable<ProductReviewDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<ProductReviewDto>>> GetProductReviews(
+    [ProducesResponseType(typeof(PagedResult<ProductReviewDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<ProductReviewDto>>> GetProductReviews(
         int productId,
-        CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetProductReviewsAsync(productId, cancellationToken));
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetProductReviewsAsync(productId, pageNumber, pageSize, cancellationToken));
 
     /// <summary>
     /// ثبت نظر محصول. فقط برای خریدارانی که سفارششان تحویل شده است.
@@ -57,7 +63,7 @@ public class ReviewsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var userId = _currentUser.TryGetCurrentUserId()
-            ?? throw new BusinessException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
+            ?? throw new UnauthorizedException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
 
         var review = await _reviewService.AddProductReviewAsync(userId, productId, dto, cancellationToken);
         return CreatedAtAction(nameof(GetProductReviews), new { productId }, review);
@@ -70,7 +76,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ApproveProductReview(int reviewId, CancellationToken cancellationToken)
+    public async Task<ActionResult> ApproveProductReview(int reviewId, CancellationToken cancellationToken)
     {
         await _reviewService.ApproveProductReviewAsync(reviewId, cancellationToken);
         return NoContent();
@@ -83,7 +89,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RejectProductReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> RejectProductReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.RejectProductReviewAsync(id, cancellationToken);
         return NoContent();
@@ -96,7 +102,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteProductReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> DeleteProductReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.DeleteProductReviewAsync(id, cancellationToken);
         return NoContent();
@@ -107,20 +113,25 @@ public class ReviewsController : ControllerBase
     /// <summary>دریافت نظرات در انتظار تأیید فروشندگان (مخصوص ادمین).</summary>
     [HttpGet("seller/pending")]
     [Authorize(Policy = "AdminOnly")]
-    [ProducesResponseType(typeof(IEnumerable<SellerReviewDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<SellerReviewDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<SellerReviewDto>>> GetPendingSellerReviews(CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetPendingSellerReviewsAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<SellerReviewDto>>> GetPendingSellerReviews(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetPendingSellerReviewsAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت نظرات تأییدشدهٔ یک فروشنده.</summary>
     [HttpGet("seller/{sellerId:int}")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IEnumerable<SellerReviewDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<SellerReviewDto>>> GetSellerReviews(
+    [ProducesResponseType(typeof(PagedResult<SellerReviewDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<SellerReviewDto>>> GetSellerReviews(
         int sellerId,
-        CancellationToken cancellationToken)
-        => Ok(await _reviewService.GetSellerReviewsAsync(sellerId, cancellationToken));
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _reviewService.GetSellerReviewsAsync(sellerId, pageNumber, pageSize, cancellationToken));
 
     /// <summary>ثبت نظر برای فروشنده.</summary>
     [HttpPost("seller/{sellerId:int}")]
@@ -134,7 +145,7 @@ public class ReviewsController : ControllerBase
         CancellationToken cancellationToken)
     {
         var userId = _currentUser.TryGetCurrentUserId()
-            ?? throw new BusinessException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
+            ?? throw new UnauthorizedException("کاربر شناسایی نشد.", "UNAUTHENTICATED");
 
         var review = await _reviewService.AddSellerReviewAsync(userId, sellerId, dto, cancellationToken);
         return CreatedAtAction(nameof(GetSellerReviews), new { sellerId }, review);
@@ -147,7 +158,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> ApproveSellerReview(int reviewId, CancellationToken cancellationToken)
+    public async Task<ActionResult> ApproveSellerReview(int reviewId, CancellationToken cancellationToken)
     {
         await _reviewService.ApproveSellerReviewAsync(reviewId, cancellationToken);
         return NoContent();
@@ -160,7 +171,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> RejectSellerReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> RejectSellerReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.RejectSellerReviewAsync(id, cancellationToken);
         return NoContent();
@@ -173,7 +184,7 @@ public class ReviewsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteSellerReview(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> DeleteSellerReview(int id, CancellationToken cancellationToken)
     {
         await _reviewService.DeleteSellerReviewAsync(id, cancellationToken);
         return NoContent();

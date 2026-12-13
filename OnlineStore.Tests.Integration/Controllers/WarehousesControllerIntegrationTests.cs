@@ -1,13 +1,14 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.Warehouse;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -28,10 +29,10 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerData);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -93,7 +94,7 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
         var response = await Client.PostAsJsonAsync("/api/v1/warehouses", createDto);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
 
-        var created = await response.Content.ReadFromJsonAsync<WarehouseDto>();
+        var created = await response.Content.ReadFromJsonAsync<WarehouseDto>(TestJson.Options);
         created.Should().NotBeNull();
         created!.SellerId.Should().Be(seller.SellerId);
     }
@@ -118,10 +119,10 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
         var response = await Client.GetAsync("/api/v1/warehouses");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<WarehouseDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
-        list.Should().NotContain(w => w.WarehouseId == whB.WarehouseId);
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<WarehouseDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
+        page.Items.Should().NotContain(w => w.WarehouseId == whB.WarehouseId);
     }
 
     [Fact]
@@ -145,10 +146,10 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
         var response = await Client.GetAsync("/api/v1/warehouses");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var list = await response.Content.ReadFromJsonAsync<List<WarehouseDto>>();
-        list.Should().NotBeNull();
-        list!.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
-        list.Should().Contain(w => w.WarehouseId == whB.WarehouseId);
+        var page = await response.Content.ReadFromJsonAsync<PagedResult<WarehouseDto>>(TestJson.Options);
+        page.Should().NotBeNull();
+        page!.Items.Should().Contain(w => w.WarehouseId == whA.WarehouseId);
+        page.Items.Should().Contain(w => w.WarehouseId == whB.WarehouseId);
     }
 
     [Fact]
@@ -167,7 +168,7 @@ public class WarehousesControllerIntegrationTests : ControllerIntegrationTestBas
         var response = await Client.GetAsync($"/api/v1/warehouses/{whA.WarehouseId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var result = await response.Content.ReadFromJsonAsync<WarehouseDto>();
+        var result = await response.Content.ReadFromJsonAsync<WarehouseDto>(TestJson.Options);
         result.Should().NotBeNull();
         result!.WarehouseId.Should().Be(whA.WarehouseId);
     }

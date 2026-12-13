@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using AutoMapper;
 using BusinessLogic.DTOs.Media;
 

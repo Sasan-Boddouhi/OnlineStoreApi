@@ -1,4 +1,3 @@
-using System.Net;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -16,6 +15,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Services;
@@ -24,6 +24,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
 {
     private IAuthService AuthService => GetService<IAuthService>();
     private ICartService CartService => GetService<ICartService>();
+    private ICheckoutService CheckoutService => GetService<ICheckoutService>();
     private IOrderService OrderService => GetService<IOrderService>();
     private ISellerService SellerService => GetService<ISellerService>();
     private ISellerDashboardService DashboardService => GetService<ISellerDashboardService>();
@@ -62,7 +63,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -80,7 +80,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
         var product = new Product
         {
             Name = $"P-{Guid.NewGuid():N}",
-            Price = price,
+
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece,
             IsActive = true
@@ -149,8 +149,10 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Customer",
             PhoneNumber = phone,
             Password = "Password123!",
+            // Batch 46 (N9): registration completes only with a verified phone.
+            PhoneVerificationToken = await Factory.IssueRegisterVerificationTokenAsync(phone),
             DeviceId = "device1"
-        });
+        }, new ClientRequestInfo(null, null));
 
         result.Should().NotBeNull();
         result.User.UserId.Should().BeGreaterThan(0);
@@ -172,7 +174,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -189,7 +190,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             Quantity = 1
         });
 
-        var order = await CartService.CheckoutAsync(user.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(user.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Legacy User",
             ShippingAddress = "Tehran Main Street",
@@ -213,7 +214,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Seller",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -249,7 +249,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             CommissionRate = 8m
         });
 
-        adminUpdated.Status.Should().Be(SellerStatus.Approved.ToString());
+        adminUpdated.Status.Should().Be(SellerStatus.Approved);
         reloaded = await DbContext.Seller.FirstAsync(s => s.SellerId == seller.SellerId);
         reloaded.Status.Should().Be(SellerStatus.Approved);
         reloaded.CommissionRate.Should().Be(8m);
@@ -286,8 +286,10 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = phone,
             Password = "Password123!",
+            // Batch 46 (N9): registration completes only with a verified phone.
+            PhoneVerificationToken = await Factory.IssueRegisterVerificationTokenAsync(phone),
             DeviceId = "dev-inactive"
-        });
+        }, new ClientRequestInfo(null, null));
 
         // Deactivate user
         var user = await DbContext.User.FirstAsync(u => u.UserId == auth.User.UserId);
@@ -311,7 +313,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Customer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(nonSellerUser);
         await DbContext.SaveChangesAsync();
@@ -342,7 +343,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Multi",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         }, (Customer)null!);
 
         DbContext.User.Add(buyerUser);
@@ -355,16 +355,19 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingA.ListingId, Quantity = 1 });
         await CartService.AddItemAsync(buyerUser.UserId, null, new AddCartItemDto { ListingId = listingB.ListingId, Quantity = 1 });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Buyer Multi",
             ShippingAddress = "Street 1",
             ShippingPhoneNumber = "09121112233"
         });
 
+        // Batch 4 (F-02): ارسال/تحویل فقط برای سفارش پرداخت‌شده؛ پیش از تأیید، پرداخت موفق ثبت می‌شود.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+
         // Confirm order
         SetCurrentUser(buyerUser.UserId, "Customer");
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
 
         var groups = await DbContext.OrderSellerGroup
             .Where(g => g.OrderId == order.OrderId)
@@ -385,7 +388,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
 
         // Seller A delivers independently!
         var deliveredGroupA = await DashboardService.DeliverSellerGroupAsync(order.OrderId, groupA.OrderSellerGroupId);
-        deliveredGroupA.GroupStatus.Should().Be(SellerGroupStatus.Delivered.ToString());
+        deliveredGroupA.GroupStatus.Should().Be(SellerGroupStatus.Delivered);
 
         // Payout for Seller A is created immediately!
         var payoutA = await DbContext.SellerPayout
@@ -422,24 +425,26 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
     [Fact]
     public async Task Checkout_WithCouponAndShippingMethod_AppliesDiscountAndShippingCost()
     {
-        var (seller, _, _, listing) = await SetupListingWithStockAsync(price: 1000m, stock: 10m);
+        // Batch 45 (N7): amounts ×1000. The coupon may not push the payable below the gateway minimum
+        // (PaymentGateway:MinimumAmountRial = 10,000 IRR), so the old 1,000-rial order now gets no discount at all.
+        var (seller, _, _, listing) = await SetupListingWithStockAsync(price: 1_000_000m, stock: 10m);
 
-        // Create active coupon (10% off, max 200, min order 500)
+        // Create active coupon (10% off, max 200,000, min order 500,000)
         var coupon = await CouponService.CreateAsync(new CreateCouponDto
         {
             Code = $"OFF10-{Guid.NewGuid():N}",
             DiscountPercentage = 10m,
-            MinOrderAmount = 500m,
-            MaxDiscountAmount = 200m,
+            MinOrderAmount = 500_000m,
+            MaxDiscountAmount = 200_000m,
             IsActive = true
         });
 
-        // Create active shipping method (BaseCost = 50)
+        // Create active shipping method (BaseCost = 50,000 per parcel; one seller = one parcel)
         var shipping = await ShippingMethodService.CreateAsync(new CreateShippingMethodDto
         {
             Name = "Express Delivery",
             Slug = $"express-{Guid.NewGuid():N}",
-            BaseCost = 50m,
+            BaseCost = 50_000m,
             CostPerKg = 0m,
             EstimatedDays = 2,
             IsActive = true
@@ -451,7 +456,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerUser);
         await DbContext.SaveChangesAsync();
@@ -466,7 +470,7 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             Quantity = 1
         });
 
-        var order = await CartService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
+        var order = await CheckoutService.CheckoutAsync(buyerUser.UserId, null, new CheckoutDto
         {
             ShippingFullName = "Coupon Buyer",
             ShippingAddress = "Tehran Azadi",
@@ -475,18 +479,18 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             ShippingMethodId = shipping.ShippingMethodId
         });
 
-        // Items total = 1000. Discount = 10% of 1000 = 100. Shipping = 50. Total = 1000 - 100 + 50 = 950.
+        // Items total = 1,000,000. Discount = 10% = 100,000. Shipping = 50,000. Total = 950,000.
         order.Should().NotBeNull();
-        order.DiscountAmount.Should().Be(100m);
-        order.ShippingCost.Should().Be(50m);
-        order.TotalAmount.Should().Be(950m);
+        order.DiscountAmount.Should().Be(100_000m);
+        order.ShippingCost.Should().Be(50_000m);
+        order.TotalAmount.Should().Be(950_000m);
 
         var savedOrder = await DbContext.Order.FirstAsync(o => o.OrderId == order.OrderId);
         savedOrder.CouponId.Should().Be(coupon.CouponId);
         savedOrder.ShippingMethodId.Should().Be(shipping.ShippingMethodId);
-        savedOrder.DiscountAmount.Should().Be(100m);
-        savedOrder.ShippingCost.Should().Be(50m);
-        savedOrder.TotalAmount.Should().Be(950m);
+        savedOrder.DiscountAmount.Should().Be(100_000m);
+        savedOrder.ShippingCost.Should().Be(50_000m);
+        savedOrder.TotalAmount.Should().Be(950_000m);
     }
 
     // 9. Cities by Province Endpoint

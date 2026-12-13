@@ -1,10 +1,9 @@
-﻿using BusinessLogic.DTOs.Cart;
-using BusinessLogic.DTOs.Order;
+using BusinessLogic.DTOs.Cart;
 
 namespace BusinessLogic.Services.Interfaces
 {
     /// <summary>
-    /// Phase 4 — سبد خرید و نهایی‌سازی سفارش.
+    /// Phase 4 — سبد خرید.
     ///
     /// ⚠️ مالک سبد همیشه از هویت درخواست (کاربر یا نشست ناشناس) تعیین می‌شود،
     /// نه از پارامتر cartId. اگر cartId از بیرون می‌آمد، هر کاربر می‌توانست
@@ -29,8 +28,5 @@ namespace BusinessLogic.Services.Interfaces
 
         /// <summary>ادغام سبد مهمان در سبد کاربر هنگام ورود.</summary>
         Task<CartDto> MergeAnonymousCartAsync(string sessionId, int userId, CancellationToken cancellationToken = default);
-
-        /// <summary>تبدیل سبد به سفارش: رزرو موجودی، ساخت گروه‌های فروشنده، پاک‌سازی سبد.</summary>
-        Task<OrderDto> CheckoutAsync(int? userId, string? sessionId, CheckoutDto dto, CancellationToken cancellationToken = default);
     }
 }

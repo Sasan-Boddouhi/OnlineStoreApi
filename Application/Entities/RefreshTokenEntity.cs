@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -12,9 +12,6 @@ namespace Application.Entities
         public int Id { get; set; }
 
         [Required]
-        public string TokenHash { get; set; } = string.Empty;
-
-        [Required]
         public string TokenIdentifier { get; set; } = string.Empty;
 
         [Required]
@@ -23,15 +20,12 @@ namespace Application.Entities
         public UserSession Session { get; set; } = null!;
 
         [Required]
-        public DateTime FamilyCreatedAt { get; set; }
-
-        [Required]
         public int UserId { get; set; }
 
         [ForeignKey(nameof(UserId))]
         public virtual User User { get; set; } = default!;
 
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+        public DateTime CreatedAt { get; set; }
 
         [Required]
         public DateTime ExpiryDate { get; set; }
@@ -49,8 +43,5 @@ namespace Application.Entities
 
         [Timestamp]
         public byte[] RowVersion { get; set; } = Array.Empty<byte>();
-
-        [Required]
-        public DateTime AbsoluteExpiry { get; set; }
     }
 }

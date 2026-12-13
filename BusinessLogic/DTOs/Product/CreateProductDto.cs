@@ -9,9 +9,7 @@ namespace BusinessLogic.DTOs.Product
         [MaxLength(100)]
         public string Name { get; set; } = null!;
 
-        [Required(ErrorMessage = "قیمت محصول الزامی است.")]
-        [Range(0.01, double.MaxValue, ErrorMessage = "قیمت باید بزرگتر از صفر باشد.")]
-        public decimal Price { get; set; }
+        // Batch 61 (S3، PM-02): قیمت روی محصول نیست؛ فروشنده قیمت را روی پیشنهاد فروش (Listing) می‌گذارد.
 
         [Required(ErrorMessage = "واحد اندازه‌گیری الزامی است.")]
         public UnitOfMeasurement Unit { get; set; }
@@ -19,14 +17,13 @@ namespace BusinessLogic.DTOs.Product
         [Required(ErrorMessage = "زیردسته‌بندی باید انتخاب شود.")]
         public int SubcategoryId { get; set; }
 
+        /// <summary>Batch 61: بارکد به واریانت پیش‌فرض منتقل می‌شود.</summary>
         [MaxLength(20)]
         public string? Barcode { get; set; }
 
         [MaxLength(250)]
         public string? Description { get; set; }
 
-        public string? ImageUrl { get; set; }
-        public DateTime? ExpirationDate { get; set; }
         public int? BrandId { get; set; }
     }
 }

@@ -124,45 +124,19 @@ public class Phase9HardeningTests : BaseIntegrationTest
     // ==================== R40 — AuditLog ====================
 
     [Fact]
-    public async Task ProductPriceChange_WritesAuditLog()
-    {
-        var (_, _) = await CreateCustomerAsync();
-        var product = await ProductService.CreateAsync(new CreateProductDto
-        {
-            Name = $"P9-PRICE-{Guid.NewGuid():N}", Price = 100m, SubcategoryId = 1
-        });
-
-        await ProductService.UpdateAsync(new UpdateProductDto
-        {
-            ProductId = product.ProductId,
-            Name = product.Name,
-            Price = 250m,
-            SubcategoryId = 1
-        });
-
-        var log = await DbContext.AuditLog.AsNoTracking()
-            .FirstOrDefaultAsync(a => a.Action == "Product.PriceChanged"
-                                   && a.EntityId == product.ProductId.ToString());
-
-        log.Should().NotBeNull();
-        log!.EntityName.Should().Be(nameof(Product));
-        log.Details.Should().Contain("from=100").And.Contain("to=250");
-    }
-
-    [Fact]
     public async Task ProductUpdate_WithoutPriceChange_WritesNoAudit()
     {
         // بدون این تست، «همیشه حسابرسی کن» می‌توانست لاگ را پر کند از نویز.
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-NOPRICE-{Guid.NewGuid():N}", Price = 100m, SubcategoryId = 1
+            Name = $"P9-NOPRICE-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         await ProductService.UpdateAsync(new UpdateProductDto
         {
             ProductId = product.ProductId,
             Name = product.Name,
-            Price = 100m,
             SubcategoryId = 1
         });
 
@@ -178,7 +152,8 @@ public class Phase9HardeningTests : BaseIntegrationTest
     {
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-DEL-{Guid.NewGuid():N}", Price = 50m, SubcategoryId = 1
+            Name = $"P9-DEL-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         (await ProductService.DeleteAsync(product.ProductId)).Should().BeTrue();
@@ -323,7 +298,7 @@ public class Phase9HardeningTests : BaseIntegrationTest
             CustomerId = customer.CustomerId,
             Rating = 3,
             Comment = "P9",
-            IsApproved = false
+            Status = ReviewStatus.Pending
         };
         DbContext.SellerReview.Add(review);
         await DbContext.SaveChangesAsync();
@@ -416,7 +391,7 @@ public class Phase9HardeningTests : BaseIntegrationTest
             OrderItemId = orderItemId,
             Rating = rating,
             Comment = "P9 review",
-            IsApproved = false
+            Status = ReviewStatus.Pending
         };
 
         DbContext.ProductReview.Add(review);
@@ -433,7 +408,6 @@ public class Phase9HardeningTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0913{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -470,11 +444,11 @@ public class Phase9HardeningTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(
             buyerCustomer.CustomerId, "P9 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = 1
-        });
+        } });
 
         return (order, buyerUser.UserId);
     }
@@ -494,7 +468,8 @@ public class Phase9HardeningTests : BaseIntegrationTest
 
         var product = await ProductService.CreateAsync(new CreateProductDto
         {
-            Name = $"P9-{Guid.NewGuid():N}", Price = price, SubcategoryId = 1
+            Name = $"P9-{Guid.NewGuid():N}",
+            SubcategoryId = 1
         });
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
@@ -519,13 +494,16 @@ public class Phase9HardeningTests : BaseIntegrationTest
         var order = await OrderService.CreateEmptyOrderAsync(
             buyerCustomer.CustomerId, "P9 Buyer", "Tehran", "09120000000");
 
-        await OrderService.AddItemToOrderAsync(order.OrderId, new AddOrderItemDto
+        await OrderService.AddItemsToOrderAsync(order.OrderId, new[] { new AddOrderItemDto
         {
             ListingId = listing.ListingId,
             Quantity = quantity
-        });
+        } });
 
-        await OrderService.ConfirmOrderAsync(order.OrderId);
+        // Batch 4 (F-02): تحویل فقط برای سفارش پرداخت‌شده و بسته‌های ارسال‌شده؛ پرداخت و ارسال پیش‌شرط است.
+        await FulfilmentTestHelper.AddSucceededPaymentAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ConfirmOrderAsync(DbContext, order.OrderId);
+        await FulfilmentTestHelper.ShipAllGroupsAsync(DbContext, order.OrderId);
         await OrderService.MarkDeliveredAsync(order.OrderId);
     }
 

@@ -1,4 +1,4 @@
-﻿using Application.Common.Specifications;
+using Application.Common.Specifications;
 using Application.Entities;
 using DataLayer.Context;
 using DataLayer.Repositories.Implementations;
@@ -29,7 +29,6 @@ public class GenericRepositoryTests : IDisposable
         var product = new Product
         {
             Name = "Test",
-            Price = 10,
             SubcategoryId = 1
         };
 
@@ -47,7 +46,6 @@ public class GenericRepositoryTests : IDisposable
         var product = new Product
         {
             Name = "Find",
-            Price = 20,
             SubcategoryId = 1
         };
 
@@ -65,7 +63,6 @@ public class GenericRepositoryTests : IDisposable
         _context.Product.Add(new Product
         {
             Name = "P1",
-            Price = 5,
             SubcategoryId = 1
         });
         await _context.SaveChangesAsync();
@@ -77,8 +74,8 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public async Task CountAsync_ReturnsCorrectNumber()
     {
-        _context.Product.Add(new Product { Name = "A", Price = 1, SubcategoryId = 1 });
-        _context.Product.Add(new Product { Name = "B", Price = 2, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "A", SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "B", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
         var count = await _repository.CountAsync();
@@ -91,7 +88,6 @@ public class GenericRepositoryTests : IDisposable
         var product = new Product
         {
             Name = "ToDelete",
-            Price = 1,
             SubcategoryId = 1
         };
 
@@ -111,7 +107,6 @@ public class GenericRepositoryTests : IDisposable
         var product = new Product
         {
             Name = "Old",
-            Price = 10,
             SubcategoryId = 1
         };
 
@@ -131,8 +126,8 @@ public class GenericRepositoryTests : IDisposable
     {
         var products = new List<Product>
         {
-            new() { Name = "P1", Price = 1, SubcategoryId = 1 },
-            new() { Name = "P2", Price = 2, SubcategoryId = 1 }
+            new() { Name = "P1", SubcategoryId = 1 },
+            new() { Name = "P2", SubcategoryId = 1 }
         };
 
         await _repository.AddRangeAsync(products);
@@ -145,7 +140,7 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public async Task FirstOrDefaultAsync_WithSpec_ShouldReturnMatchingEntity()
     {
-        _context.Product.Add(new Product { Name = "Target", Price = 100, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "Target", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
         var spec = new Spec<Product>().Where(p => p.Name == "Target");
@@ -158,12 +153,12 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public async Task ListAsync_WithSpec_ShouldReturnMatchingEntities()
     {
-        _context.Product.Add(new Product { Name = "A", Price = 1, SubcategoryId = 1 });
-        _context.Product.Add(new Product { Name = "B", Price = 2, SubcategoryId = 1 });
-        _context.Product.Add(new Product { Name = "C", Price = 3, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "A", SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "B", SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "C", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
-        var spec = new Spec<Product>().Where(p => p.Price >= 2);
+        var spec = new Spec<Product>().Where(p => p.Name != "A");
         var results = await _repository.ListAsync(spec);
 
         Assert.Equal(2, results.Count);
@@ -172,11 +167,11 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public async Task CountAsync_WithSpec_ShouldReturnCorrectCount()
     {
-        _context.Product.Add(new Product { Name = "A", Price = 1, SubcategoryId = 1 });
-        _context.Product.Add(new Product { Name = "B", Price = 2, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "A", SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "B", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
-        var spec = new Spec<Product>().Where(p => p.Price > 1);
+        var spec = new Spec<Product>().Where(p => p.Name == "B");
         var count = await _repository.CountAsync(spec);
 
         Assert.Equal(1, count);
@@ -185,7 +180,7 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public async Task AnyAsync_WithSpec_ShouldReturnTrueWhenMatch()
     {
-        _context.Product.Add(new Product { Name = "Exists", Price = 10, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "Exists", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
         var spec = new Spec<Product>().Where(p => p.Name == "Exists");
@@ -197,24 +192,24 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public async Task FirstOrDefaultAsync_WithProjection_ShouldReturnDto()
     {
-        _context.Product.Add(new Product { Name = "Proj", Price = 50, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "Proj", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
         var spec = new Spec<Product>().Where(p => p.Name == "Proj");
         var result = await _repository.FirstOrDefaultAsync(
             spec,
-            p => new { p.Name, p.Price });
+            p => new { p.Name, p.ReviewCount });
 
         Assert.NotNull(result);
         Assert.Equal("Proj", result!.Name);
-        Assert.Equal(50, result.Price);
+        Assert.Equal(0, result.ReviewCount);
     }
 
     [Fact]
     public async Task ListAsync_WithProjection_ShouldReturnDtos()
     {
-        _context.Product.Add(new Product { Name = "X", Price = 1, SubcategoryId = 1 });
-        _context.Product.Add(new Product { Name = "Y", Price = 2, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "X", SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "Y", SubcategoryId = 1 });
         await _context.SaveChangesAsync();
 
         var spec = new Spec<Product>();
@@ -226,7 +221,7 @@ public class GenericRepositoryTests : IDisposable
     [Fact]
     public void Query_ShouldReturnIQueryable()
     {
-        _context.Product.Add(new Product { Name = "Q", Price = 1, SubcategoryId = 1 });
+        _context.Product.Add(new Product { Name = "Q", SubcategoryId = 1 });
         _context.SaveChanges();
 
         var query = _repository.Query();
@@ -240,8 +235,8 @@ public class GenericRepositoryTests : IDisposable
     {
         var products = new List<Product>
         {
-            new() { Name = "U1", Price = 1, SubcategoryId = 1 },
-            new() { Name = "U2", Price = 2, SubcategoryId = 1 }
+            new() { Name = "U1", SubcategoryId = 1 },
+            new() { Name = "U2", SubcategoryId = 1 }
         };
 
         _context.Product.AddRange(products);
@@ -261,8 +256,8 @@ public class GenericRepositoryTests : IDisposable
     {
         var products = new List<Product>
         {
-            new() { Name = "D1", Price = 1, SubcategoryId = 1 },
-            new() { Name = "D2", Price = 2, SubcategoryId = 1 }
+            new() { Name = "D1", SubcategoryId = 1 },
+            new() { Name = "D2", SubcategoryId = 1 }
         };
 
         _context.Product.AddRange(products);
