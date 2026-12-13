@@ -35,6 +35,12 @@ public class SubcategoriesControllerIntegrationTests : ControllerIntegrationTest
         Client.DefaultRequestHeaders.Authorization = null;
         var response = await Client.GetAsync($"/api/v1/subcategories/{subcat.SubcategoryId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<ProductSubcategoryDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.SubcategoryId.Should().Be(subcat.SubcategoryId);
+        body.SubcategoryName.Should().Be(subcat.SubcategoryName);
+        body.CategoryId.Should().Be(cat.CategoryId);
     }
 
     [Fact]
@@ -52,6 +58,12 @@ public class SubcategoriesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.PostAsJsonAsync("/api/v1/subcategories", dto);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var created = await response.Content.ReadFromJsonAsync<ProductSubcategoryDto>(TestJson.Options);
+        created.Should().NotBeNull();
+        created!.SubcategoryId.Should().BeGreaterThan(0);
+        created.SubcategoryName.Should().Be(dto.SubcategoryName);
+        created.CategoryId.Should().Be(cat.CategoryId);
     }
 
     [Fact]
@@ -66,6 +78,9 @@ public class SubcategoriesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.PostAsJsonAsync("/api/v1/subcategories", dto);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("UNAUTHENTICATED");
     }
 
     [Fact]
@@ -89,6 +104,10 @@ public class SubcategoriesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.PutAsJsonAsync($"/api/v1/subcategories/{subcat.SubcategoryId}", dto);
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var reloaded = await Client.GetFromJsonAsync<ProductSubcategoryDto>($"/api/v1/subcategories/{subcat.SubcategoryId}", TestJson.Options);
+        reloaded.Should().NotBeNull();
+        reloaded!.SubcategoryName.Should().Be(dto.SubcategoryName);
     }
 
     [Fact]
@@ -105,5 +124,8 @@ public class SubcategoriesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.DeleteAsync($"/api/v1/subcategories/{subcat.SubcategoryId}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var afterDelete = await Client.GetAsync($"/api/v1/subcategories/{subcat.SubcategoryId}");
+        afterDelete.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

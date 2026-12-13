@@ -280,6 +280,7 @@ public class Phase9RefundTests : BaseIntegrationTest
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
 
+        SetCurrentUser(sellerUser.UserId);
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,

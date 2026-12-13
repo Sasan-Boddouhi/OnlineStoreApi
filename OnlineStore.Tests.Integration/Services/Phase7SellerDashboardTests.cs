@@ -72,6 +72,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
 
+        SetCurrentUser(sellerUser.UserId, "Seller");
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,
@@ -381,6 +382,7 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
     private async Task<SellerProductDto> CreateListingForVariantAsync(
         Seller seller, int variantId, string variantName, decimal price)
     {
+        SetCurrentUser(seller.UserId, "Seller");
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,

@@ -226,6 +226,7 @@ public class Phase10InventoryTests : BaseIntegrationTest
 
         var variant = (await ProductService.GetVariantsAsync(product.ProductId)).Single();
 
+        SetCurrentUser(seller.UserId);
         var listing = await SellerService.CreateListingAsync(new CreateSellerProductDto
         {
             SellerId = seller.SellerId,

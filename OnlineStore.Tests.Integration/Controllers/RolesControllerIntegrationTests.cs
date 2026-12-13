@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Application.Entities;
+using BusinessLogic.DTOs.Permission;
 using BusinessLogic.DTOs.Role;
 using DataLayer.Context;
 using FluentAssertions;
@@ -23,6 +24,10 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/roles");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var roles = await response.Content.ReadFromJsonAsync<List<RoleDto>>(TestJson.Options);
+        roles.Should().NotBeNull();
+        roles!.Should().Contain(r => r.Code == "Admin" && r.IsSystem);
     }
 
     [Fact]
@@ -36,6 +41,12 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync($"/api/v1/roles/{role.RoleId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<RoleDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.RoleId.Should().Be(role.RoleId);
+        body.Code.Should().Be(role.Code);
+        body.DisplayName.Should().Be(role.DisplayName);
     }
 
     [Fact]
@@ -49,6 +60,11 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync($"/api/v1/roles/code/{role.Code}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<RoleDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.RoleId.Should().Be(role.RoleId);
+        body.Code.Should().Be(role.Code);
     }
 
     [Fact]
@@ -59,6 +75,11 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/roles/permissions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var permissions = await response.Content.ReadFromJsonAsync<List<PermissionDto>>(TestJson.Options);
+        permissions.Should().NotBeNull();
+        permissions!.Should().NotBeEmpty();
+        permissions.Should().OnlyContain(p => p.PermissionId > 0 && !string.IsNullOrWhiteSpace(p.Code));
     }
 
     [Fact]
@@ -76,6 +97,13 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.PostAsJsonAsync("/api/v1/roles", dto);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var created = await response.Content.ReadFromJsonAsync<RoleDto>(TestJson.Options);
+        created.Should().NotBeNull();
+        created!.RoleId.Should().BeGreaterThan(0);
+        created.Code.Should().Be(dto.Code);
+        created.DisplayName.Should().Be(dto.DisplayName);
+        created.IsSystem.Should().BeFalse();
     }
 
     [Fact]
@@ -85,6 +113,9 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.GetAsync("/api/v1/roles");
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("UNAUTHENTICATED");
     }
 
     [Fact]
@@ -105,5 +136,8 @@ public class RolesControllerIntegrationTests : ControllerIntegrationTestBase
 
         var response = await Client.DeleteAsync($"/api/v1/roles/{role.RoleId}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var afterDelete = await Client.GetAsync($"/api/v1/roles/{role.RoleId}");
+        afterDelete.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 }

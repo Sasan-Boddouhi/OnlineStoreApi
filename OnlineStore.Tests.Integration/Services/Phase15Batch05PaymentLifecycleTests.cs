@@ -122,6 +122,9 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
         Gateway.BeforeVerifyReturns = async _ =>
         {
             await using var scope = Factory.Services.CreateAsyncScope();
+            var competingUser = (FakeCurrentUserService)scope.ServiceProvider.GetRequiredService<Application.Interfaces.ICurrentUserService>();
+            competingUser.CurrentUserId = seeded.BuyerUserId;
+            competingUser.CurrentUserRole = "Customer";
             var competing = scope.ServiceProvider.GetRequiredService<IPaymentService>();
             try
             {

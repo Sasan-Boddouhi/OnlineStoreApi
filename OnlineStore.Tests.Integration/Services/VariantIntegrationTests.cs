@@ -31,8 +31,12 @@ public class VariantIntegrationTests : BaseIntegrationTest
 
     public VariantIntegrationTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
-    private void SetCurrentUser(int userId)
-        => ((FakeCurrentUserService)GetService<ICurrentUserService>()).CurrentUserId = userId;
+    private void SetCurrentUser(int userId, string role = "Customer")
+    {
+        var fake = (FakeCurrentUserService)GetService<ICurrentUserService>();
+        fake.CurrentUserId = userId;
+        fake.CurrentUserRole = role;
+    }
 
     private async Task<Product> CreateProductAsync(string name = "Galaxy S23")
     {
@@ -324,6 +328,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         };
         DbContext.Seller.Add(seller);
         await DbContext.SaveChangesAsync();
+        SetCurrentUser(ownerUserId, "Admin");
         return seller;
     }
 

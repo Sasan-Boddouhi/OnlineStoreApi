@@ -80,6 +80,9 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
     public async Task UpdateAsync_ValidDto_UpdatesUser()
     {
         var admin = await DbContext.User.FirstAsync(u => u.PhoneNumber == "09123456789");
+        var fake = (FakeCurrentUserService)GetService<Application.Interfaces.ICurrentUserService>();
+        fake.CurrentUserId = admin.UserId;
+        fake.CurrentUserRole = "Admin";
         var dto = new UpdateUserDto
         {
             UserId = admin.UserId,
@@ -100,6 +103,10 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
     public async Task DeleteAsync_ExistingUser_DeactivatesInsteadOfDeleting()
     {
         // Batch 11: حذف کاربر حذف نرم است و ادمین جاری (کاربر ۱) نمی‌تواند خودش را حذف کند؛ پس کاربر دیگری حذف می‌شود.
+        var fake = (FakeCurrentUserService)GetService<Application.Interfaces.ICurrentUserService>();
+        fake.CurrentUserId = 1;
+        fake.CurrentUserRole = "Admin";
+
         var user = await CreateOtherUserAsync();
         var result = await UserService.DeleteAsync(user.UserId);
         result.Should().BeTrue();
@@ -113,6 +120,10 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
     public async Task SetActiveStatusAsync_ChangesActiveStatus()
     {
         // Batch 11: غیرفعال‌سازی حساب خود ممنوع است (CANNOT_DEACTIVATE_SELF)؛ پس کاربر دیگری غیرفعال می‌شود.
+        var fake = (FakeCurrentUserService)GetService<Application.Interfaces.ICurrentUserService>();
+        fake.CurrentUserId = 1;
+        fake.CurrentUserRole = "Admin";
+
         var user = await CreateOtherUserAsync();
         var result = await UserService.SetActiveStatusAsync(user.UserId, false);
         result.Should().BeTrue();

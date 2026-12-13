@@ -19,6 +19,10 @@ public class ProductSubcategoryServiceIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task CreateAsync_Valid_SubcategoryCreated()
     {
+        var fake = (FakeCurrentUserService)GetService<Application.Interfaces.ICurrentUserService>();
+        fake.CurrentUserId = 1;
+        fake.CurrentUserRole = "Admin";
+
         var cat = await DbContext.ProductCategory.FirstAsync();
         var dto = new CreateProductSubcategoryDto
         {

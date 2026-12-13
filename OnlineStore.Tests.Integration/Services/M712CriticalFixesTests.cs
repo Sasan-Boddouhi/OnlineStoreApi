@@ -431,7 +431,10 @@ public class M712CriticalFixesTests : BaseIntegrationTest
         DbContext.RefreshToken.Add(token);
         await DbContext.SaveChangesAsync();
 
-        // Delete user via UserService
+        // Delete user via UserService (act as seeded admin #1)
+        var fake = (FakeCurrentUserService)GetService<Application.Interfaces.ICurrentUserService>();
+        fake.CurrentUserId = 1;
+        fake.CurrentUserRole = "Admin";
         var deleted = await UserService.DeleteAsync(user.UserId);
         deleted.Should().BeTrue();
 

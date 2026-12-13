@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Application.Common.Constants;
+using Application.Exceptions;
 using Application.Interfaces;
 using DataLayer.Context;
 using Microsoft.AspNetCore.Http;
@@ -11,11 +12,15 @@ namespace OnlineStore.Tests.Integration;
 /// کاربر جاری قابل تنظیم، تا تست‌های مالکیت بتوانند خود را جای کاربر واقعی بگذارند.
 /// Batch 57: بررسی مجوز هم مثل پیاده‌سازی واقعی از RolePermission می‌آید؛ برای تست‌های سرویسی که
 /// HTTP ندارند، نقش تنظیم‌شده به مجوزهای همان نقش در Seed نگاشت می‌شود.
+/// Batch 89 (FP 34): به‌صورت پیش‌فرض ناشناس (anonymous) پاسخ می‌دهد تا هیچ تستی ناخواسته با هویت Admin اجرا نشود.
 /// </summary>
 public sealed class FakeCurrentUserService : ICurrentUserService
 {
     private readonly IHttpContextAccessor? _httpContextAccessor;
     private readonly AppDbContext? _dbContext;
+
+    private int? _currentUserId;
+    private string? _currentUserRole;
 
     public FakeCurrentUserService(IHttpContextAccessor? httpContextAccessor = null, AppDbContext? dbContext = null)
     {
@@ -26,15 +31,35 @@ public sealed class FakeCurrentUserService : ICurrentUserService
     /// <summary>مجوزهای صریح اضافه برای تست‌های نقش سفارشی بدون HTTP.</summary>
     public HashSet<string> GrantedPermissions { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-    public int CurrentUserId { get; set; } = 1;
+    public int CurrentUserId
+    {
+        get => _currentUserId ?? 0;
+        set
+        {
+            _currentUserId = value;
+            Authenticated = true;
+            if (CurrentUserName == "Anonymous")
+                CurrentUserName = $"TestUser-{value}";
+        }
+    }
 
-    public string CurrentUserName { get; set; } = "TestUser";
+    public string CurrentUserName { get; set; } = "Anonymous";
 
-    public string? CurrentUserRole { get; set; } = "Admin";
+    public string? CurrentUserRole
+    {
+        get => _currentUserRole;
+        set
+        {
+            _currentUserRole = value;
+            if (!string.IsNullOrWhiteSpace(value))
+                Authenticated = true;
+        }
+    }
 
-    public bool Authenticated { get; set; } = true;
+    public bool Authenticated { get; set; }
 
-    public int GetCurrentUserId() => TryGetCurrentUserId() ?? CurrentUserId;
+    public int GetCurrentUserId()
+        => TryGetCurrentUserId() ?? throw new UnauthorizedException("کاربر احراز هویت نشده است.", "UNAUTHENTICATED");
 
     public int? TryGetCurrentUserId()
     {
@@ -47,7 +72,7 @@ public sealed class FakeCurrentUserService : ICurrentUserService
                 return id;
         }
 
-        return CurrentUserId;
+        return Authenticated ? _currentUserId : null;
     }
 
     public string GetCurrentUserName()
@@ -56,7 +81,7 @@ public sealed class FakeCurrentUserService : ICurrentUserService
         if (httpUser?.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(httpUser.Identity.Name))
             return httpUser.Identity.Name;
 
-        return CurrentUserName;
+        return Authenticated && !string.IsNullOrWhiteSpace(CurrentUserName) ? CurrentUserName : "Anonymous";
     }
 
     public string? GetCurrentUserRole()
@@ -70,7 +95,7 @@ public sealed class FakeCurrentUserService : ICurrentUserService
                 return roleClaim;
         }
 
-        return CurrentUserRole;
+        return Authenticated ? _currentUserRole : null;
     }
 
     public bool IsAuthenticated()
@@ -113,9 +138,12 @@ public sealed class FakeCurrentUserService : ICurrentUserService
             return roleCodes.Any(role => Allows(role, permission));
         }
 
+        if (!Authenticated)
+            return false;
+
         return GrantedPermissions.Contains(PermissionCodes.AdminFull)
                || GrantedPermissions.Contains(permission)
-               || Allows(CurrentUserRole, permission);
+               || Allows(_currentUserRole, permission);
     }
 
     public bool HasPermission(string permission)
@@ -136,9 +164,12 @@ public sealed class FakeCurrentUserService : ICurrentUserService
                 .Any(role => Allows(role, permission));
         }
 
+        if (!Authenticated)
+            return false;
+
         return GrantedPermissions.Contains(PermissionCodes.AdminFull)
                || GrantedPermissions.Contains(permission)
-               || Allows(CurrentUserRole, permission);
+               || Allows(_currentUserRole, permission);
     }
 
     /// <summary>admin.full یعنی کل دسترسی‌ها؛ نقش‌های دیگر فقط مجوز دقیق خودشان.</summary>

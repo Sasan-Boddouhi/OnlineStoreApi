@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Json;
 using Application.Entities;
+using BusinessLogic.DTOs.Listing;
 using DataLayer.Context;
 using FluentAssertions;
 using OnlineStore.Tests.Integration.Fixtures;
@@ -11,7 +13,7 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
 {
     public InventoryControllerIntegrationTests(IntegrationTestFactory<Program> factory) : base(factory) { }
 
-    private async Task<(SellerProduct Listing, Warehouse Warehouse)> SeedListingAndWarehouseAsync()
+    private async Task<(SellerProduct Listing, Warehouse Warehouse)> SeedListingAndWarehouseAsync(decimal initialStock = 0m)
     {
         var db = GetService<AppDbContext>();
 
@@ -94,17 +96,28 @@ public class InventoryControllerIntegrationTests : ControllerIntegrationTestBase
         db.Warehouse.Add(warehouse);
         await db.SaveChangesAsync();
 
+        if (initialStock > 0)
+        {
+            db.Inventory.Add(new Inventory(listing.ListingId, warehouse.WarehouseId, initialStock));
+            await db.SaveChangesAsync();
+        }
+
         return (listing, warehouse);
     }
 
     [Fact]
     public async Task GetAvailable_AllowAnonymous_ReturnsOk()
     {
-        var (listing, _) = await SeedListingAndWarehouseAsync();
+        var (listing, _) = await SeedListingAndWarehouseAsync(initialStock: 7m);
         Client.DefaultRequestHeaders.Authorization = null;
 
         var response = await Client.GetAsync($"/api/v1/inventory/available/{listing.ListingId}");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var body = await response.Content.ReadFromJsonAsync<ListingAvailabilityDto>(TestJson.Options);
+        body.Should().NotBeNull();
+        body!.ListingId.Should().Be(listing.ListingId);
+        body.AvailableQuantity.Should().Be(7m);
     }
 
     // Batch 58 (PM-09): tests for POST /inventory and POST /inventory/add-stock were removed

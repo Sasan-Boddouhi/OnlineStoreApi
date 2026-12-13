@@ -33,10 +33,30 @@ public class ProductImagesControllerIntegrationTests : ControllerIntegrationTest
     public async Task Get_AllowAnonymous_ReturnsOk()
     {
         var prod = await CreateProductAsync();
+        var db = GetService<AppDbContext>();
+        var img = new ProductImage
+        {
+            ProductId = prod.ProductId,
+            Url = "https://cdn.example.test/list-item.jpg",
+            Alt = "Main photo",
+            IsPrimary = true
+        };
+        db.ProductImage.Add(img);
+        await db.SaveChangesAsync();
+
         Client.DefaultRequestHeaders.Authorization = null;
 
         var response = await Client.GetAsync($"/api/v1/products/{prod.ProductId}/images");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        var items = await response.Content.ReadFromJsonAsync<List<ProductImageDto>>(TestJson.Options);
+        items.Should().NotBeNull();
+        items!.Should().ContainSingle(i =>
+            i.ProductImageId == img.ProductImageId &&
+            i.ProductId == prod.ProductId &&
+            i.Url == img.Url &&
+            i.Alt == "Main photo" &&
+            i.IsPrimary);
     }
 
     [Fact]
@@ -55,6 +75,14 @@ public class ProductImagesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.PostAsJsonAsync($"/api/v1/products/{prod.ProductId}/images/url", request);
         response.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var created = await response.Content.ReadFromJsonAsync<ProductImageDto>(TestJson.Options);
+        created.Should().NotBeNull();
+        created!.ProductImageId.Should().BeGreaterThan(0);
+        created.ProductId.Should().Be(prod.ProductId);
+        created.Url.Should().Be(request.Url);
+        created.Alt.Should().Be("Image 1");
+        created.IsPrimary.Should().BeTrue();
     }
 
     [Fact]
@@ -71,6 +99,9 @@ public class ProductImagesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.PostAsJsonAsync($"/api/v1/products/{prod.ProductId}/images/url", request);
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("UNAUTHENTICATED");
     }
 
     [Fact]
@@ -92,5 +123,9 @@ public class ProductImagesControllerIntegrationTests : ControllerIntegrationTest
 
         var response = await Client.DeleteAsync($"/api/v1/products/{prod.ProductId}/images/{img.ProductImageId}");
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var remaining = await Client.GetFromJsonAsync<List<ProductImageDto>>($"/api/v1/products/{prod.ProductId}/images", TestJson.Options);
+        remaining.Should().NotBeNull();
+        remaining!.Should().NotContain(i => i.ProductImageId == img.ProductImageId);
     }
 }
