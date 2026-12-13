@@ -62,7 +62,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -174,7 +173,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -215,7 +213,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Seller",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -315,7 +312,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Customer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(nonSellerUser);
         await DbContext.SaveChangesAsync();
@@ -346,7 +342,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Multi",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         }, (Customer)null!);
 
         DbContext.User.Add(buyerUser);
@@ -460,7 +455,6 @@ public class M711FinalLaunchBlockersTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerUser);
         await DbContext.SaveChangesAsync();

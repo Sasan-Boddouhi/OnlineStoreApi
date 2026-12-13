@@ -31,7 +31,6 @@ public static class UserQueryConfig
             Email = u.Email,
             IsActive = u.IsActive,
             IsSystem = u.IsSystem,
-            DateOfBirth = u.DateOfBirth,
-            UserType = u.UserType
+            DateOfBirth = u.DateOfBirth
         };
 }

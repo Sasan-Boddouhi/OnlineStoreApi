@@ -199,7 +199,6 @@ public class Phase15Batch66AdminQueryTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0920{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString("N")
         };
         Db.User.Add(user);
@@ -250,7 +249,6 @@ public class Phase15Batch66AdminQueryTests : BaseIntegrationTest
             LastName = "Seller",
             PhoneNumber = $"0921{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString("N")
         };
         Db.User.Add(sellerUser);

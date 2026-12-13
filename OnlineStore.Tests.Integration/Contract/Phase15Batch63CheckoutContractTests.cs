@@ -217,7 +217,6 @@ public class Phase15Batch63CheckoutContractTests : ControllerIntegrationTestBase
             LastName = "User",
             PhoneNumber = $"0916{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString("N")
         };
         Db.User.Add(user);

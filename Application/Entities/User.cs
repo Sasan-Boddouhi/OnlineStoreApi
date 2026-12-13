@@ -23,9 +23,6 @@ namespace Application.Entities
         [DataType(DataType.Password)]
         public required string PasswordHash { get; set; }
 
-        [Required]
-        public required UserType UserType { get; set; }
-
         public DateTime? DateOfBirth { get; set; }
 
         public bool IsActive { get; set; } = true;
@@ -64,9 +61,8 @@ namespace Application.Entities
         /// </summary>
         public bool PhoneNumberConfirmed { get; set; }
 
-        // Navigation properties برای Customer و Employee و Seller و Cart
+        // Navigation properties برای Customer و Seller و Cart
         public virtual Customer? Customer { get; set; }
-        public virtual Employee? Employee { get; set; }
         public virtual Seller? Seller { get; set; }
         public virtual Cart? Cart { get; set; }
 
@@ -80,14 +76,5 @@ namespace Application.Entities
 
         public DateTime? LockoutEnd { get; set; }
 
-    }
-
-    public enum UserType
-    {
-        [Display(Name = "مشتری")]
-        Customer = 1,
-
-        [Display(Name = "کارمند")]
-        Employee = 2,
     }
 }

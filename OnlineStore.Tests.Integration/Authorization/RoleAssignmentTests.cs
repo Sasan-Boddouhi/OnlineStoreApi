@@ -223,7 +223,6 @@ public class RoleAssignmentTests : ControllerIntegrationTestBase
             LastName = "User",
             PhoneNumber = "09120000100",
             PasswordHash = passwordHasher.Hash("Test@123"),
-            UserType = UserType.Customer,
             IsActive = true,
             SecurityStamp = Guid.NewGuid().ToString()
         };

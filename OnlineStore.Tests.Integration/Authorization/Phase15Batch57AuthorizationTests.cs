@@ -100,7 +100,6 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
             LastName = roleCode,
             PhoneNumber = phone,
             PasswordHash = hasher.Hash(Password),
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString(),
             IsActive = true
         };
@@ -132,7 +131,6 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
             LastName = "Seller",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(sellerUser);
@@ -202,7 +200,6 @@ public class Phase15Batch57AuthorizationTests : ControllerIntegrationTestBase
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(buyer);

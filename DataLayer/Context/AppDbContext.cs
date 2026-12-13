@@ -24,8 +24,6 @@ namespace DataLayer.Context
         // ------------------- DbSets -------------------
         public DbSet<User> User { get; set; }
         public DbSet<Customer> Customer { get; set; }
-        public DbSet<Employee> Employee { get; set; }
-        public DbSet<EmployeeType> EmployeeType { get; set; }
         public DbSet<Address> Address { get; set; }
         public DbSet<City> City { get; set; }
         public DbSet<Province> Province { get; set; }
@@ -247,20 +245,8 @@ namespace DataLayer.Context
                 .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<User>()
-                .Property(u => u.UserType)
-                .HasConversion<int>()
-                .IsRequired();
-
-            modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();
-
-            // User : Employee (1:1)
-            modelBuilder.Entity<User>()
-                .HasOne(u => u.Employee)
-                .WithOne(e => e.User)
-                .HasForeignKey<Employee>(e => e.UserId)
-                .OnDelete(DeleteBehavior.Cascade);
 
             // ProductCategory : ProductSubcategory (1:N)
             modelBuilder.Entity<ProductCategory>()
@@ -510,12 +496,6 @@ namespace DataLayer.Context
                 .WithMany(a => a.Warehouses)
                 .HasForeignKey(w => w.AddressId)
                 .OnDelete(DeleteBehavior.Restrict);
-
-            // EmployeeType : Employee (1:N)
-            modelBuilder.Entity<Employee>()
-                .HasOne(e => e.EmployeeType)
-                .WithMany(et => et.Employees)
-                .HasForeignKey(e => e.EmployeeTypeId);
 
             // ------------------- UserSession -------------------
             modelBuilder.Entity<UserSession>(entity =>

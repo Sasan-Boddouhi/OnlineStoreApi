@@ -94,7 +94,6 @@ public class PagingContractIntegrationTests : ControllerIntegrationTestBase
             LastName = "Seller",
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);

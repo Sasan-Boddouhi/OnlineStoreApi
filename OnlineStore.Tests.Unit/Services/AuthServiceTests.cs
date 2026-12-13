@@ -276,7 +276,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
 
@@ -327,7 +326,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var loginDto = new LoginDto { PhoneNumber = "09121111111", Password = "123456", DeviceId = "dev" };
@@ -380,7 +378,6 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var loginDto = new LoginDto { PhoneNumber = "09120000000", Password = "wrong" };
@@ -410,7 +407,6 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
@@ -439,7 +435,6 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
@@ -478,7 +473,6 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp",
             FailedLoginAttempts = 5,
             LockoutEnd = DateTime.UtcNow.AddMinutes(10) // written by the old rule
@@ -528,7 +522,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var session = new UserSession
@@ -595,7 +588,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var session = new UserSession
@@ -664,7 +656,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var session = new UserSession

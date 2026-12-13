@@ -327,7 +327,6 @@ public class Phase7SellerDashboardTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0913{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

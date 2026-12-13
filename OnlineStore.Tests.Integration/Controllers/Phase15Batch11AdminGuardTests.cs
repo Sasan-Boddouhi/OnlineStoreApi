@@ -201,7 +201,6 @@ public class Phase15Batch11AdminGuardTests : ControllerIntegrationTestBase
             LastName = roleCode,
             PhoneNumber = RandomPhone(),
             PasswordHash = "not-used",
-            UserType = UserType.Employee,
             IsActive = true,
             SecurityStamp = Guid.NewGuid().ToString()
         };

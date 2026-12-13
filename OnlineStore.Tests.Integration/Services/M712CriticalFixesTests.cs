@@ -64,7 +64,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -173,7 +172,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerUser);
         await DbContext.SaveChangesAsync();
@@ -234,7 +232,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerA);
         await DbContext.SaveChangesAsync();
@@ -261,7 +258,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyerB);
         await DbContext.SaveChangesAsync();
@@ -326,7 +322,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Clawback",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyer);
         await DbContext.SaveChangesAsync();
@@ -405,7 +400,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Me",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -457,7 +451,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Rollback",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         await UnitOfWork.Repository<User>().AddAsync(user);
 
@@ -483,7 +476,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyer);
         await DbContext.SaveChangesAsync();
@@ -537,7 +529,6 @@ public class M712CriticalFixesTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(buyer);
         await DbContext.SaveChangesAsync();

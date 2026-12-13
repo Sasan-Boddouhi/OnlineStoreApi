@@ -63,7 +63,6 @@ public class CartServiceTests : IDisposable
             LastName = "Tester",
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);

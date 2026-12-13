@@ -442,7 +442,6 @@ public async Task FullAdminReturnAfterAPartialReturn_DoesNotClawBackTheSameAmoun
             LastName = "User",
             PhoneNumber = $"0918{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString("N")
         };
         Db.User.Add(user);

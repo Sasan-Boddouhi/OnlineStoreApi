@@ -133,7 +133,7 @@ public class Phase15Batch54ErrorStatusTests : ControllerIntegrationTestBase
         var user = new User
         {
             FirstName = "B54", LastName = "Buyer", PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
-            PasswordHash = "hash", UserType = UserType.Customer, SecurityStamp = Guid.NewGuid().ToString()
+            PasswordHash = "hash", SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);
         await db.SaveChangesAsync();

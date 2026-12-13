@@ -937,6 +937,73 @@ VALUES (N'B70 log',NULL,N'Information',@now,NULL,NULL);
         (await db.ScalarAsync<int>(droppedColumns)).Should().Be(0, "اعمال دوباره پس از rollback ممکن است");
     }
 
+    /// <summary>
+    /// Batch 73 — <c>Phase15_Batch73_RemoveEmployeeModule</c>. Up guards non-empty <c>Employee</c> and custom
+    /// <c>EmployeeType</c> rows (after cleaning <c>IsSystem = 1</c> seed rows), drops both tables and <c>User.UserType</c>,
+    /// and preserves all <c>User</c> rows. Down restores empty tables/FK and <c>User.UserType</c> defaulted to <c>1</c> (Customer).
+    /// </summary>
+    [Fact]
+    public async Task Batch73_RemoveEmployeeModule_GuardsDataDeletesSystemSeedsPreservesUsersAndRollsBack()
+    {
+        const string batch72 = "20261212091532_Phase15_Batch72_CouponAndReviewStatus";
+        const string batch73 = "20261212124158_Phase15_Batch73_RemoveEmployeeModule";
+        const string schemaCountSql =
+            "SELECT " +
+            "(SELECT COUNT(*) FROM sys.tables WHERE name IN ('Employee','EmployeeType')) + " +
+            "(SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('User') AND name = 'UserType')";
+
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync(batch72);
+        (await db.ScalarAsync<int>(schemaCountSql)).Should().Be(3, "Employee, EmployeeType, and User.UserType exist before Batch 73");
+
+        // Seed system EmployeeType, custom EmployeeType, two users, and one Employee row.
+        await db.ExecuteAsync(@"
+DECLARE @now datetime2 = SYSUTCDATETIME();
+INSERT INTO [EmployeeType] ([TypeName],[DisplayName],[IsActive],[IsSystem],[CreatedOn],[ModifiedOn])
+VALUES (N'Support',N'Support',1,1,@now,@now), (N'Contractor',N'Contractor',1,0,@now,@now);
+DECLARE @customTypeId int = (SELECT [EmployeeTypeId] FROM [EmployeeType] WHERE [TypeName] = N'Contractor');
+INSERT INTO [User] ([FirstName],[LastName],[PasswordHash],[UserType],[IsActive],[PhoneNumber],[SecurityStamp],[FailedLoginAttempts],[CreatedOn],[ModifiedOn])
+VALUES ('B73','Emp','h',2,1,'09127300001','s',0,@now,@now),
+       ('B73','Cust','h',1,1,'09127300002','s',0,@now,@now);
+DECLARE @empUserId int = (SELECT [UserId] FROM [User] WHERE [PhoneNumber] = '09127300001');
+INSERT INTO [Employee] ([UserId],[EmployeeTypeId],[EmployeeNumber],[HireDate],[Salary],[CreatedOn],[ModifiedOn])
+VALUES (@empUserId,@customTypeId,'EMP-001',@now,1000,@now,@now);
+");
+
+        // Non-empty Employee row must block migration with a clear THROW message.
+        var blockedByEmployee = () => db.MigrateToAsync(batch73);
+        await blockedByEmployee.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()
+            .WithMessage("*Employee is not empty*");
+
+        // Clear Employee; custom EmployeeType (IsSystem = 0) must still block migration.
+        await db.ExecuteAsync("DELETE FROM [Employee];");
+        var blockedByCustomType = () => db.MigrateToAsync(batch73);
+        await blockedByCustomType.Should().ThrowAsync<Microsoft.Data.SqlClient.SqlException>()
+            .WithMessage("*EmployeeType is not empty*");
+
+        // Clear custom EmployeeType; only IsSystem = 1 row remains, which Up cleans automatically.
+        await db.ExecuteAsync("DELETE FROM [EmployeeType] WHERE [IsSystem] = 0;");
+        await db.MigrateToAsync(batch73);
+
+        (await db.ScalarAsync<int>(schemaCountSql)).Should().Be(0, "tables and User.UserType are removed");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [User]")).Should().Be(2, "no users are lost during migration");
+
+        // Down restores empty Employee/EmployeeType tables with FK and defaults User.UserType to 1 (Customer).
+        await db.MigrateToAsync(batch72);
+        (await db.ScalarAsync<int>(schemaCountSql)).Should().Be(3);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Employee]")).Should().Be(0);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [EmployeeType]")).Should().Be(0);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [User] WHERE [UserType] = 1")).Should().Be(2,
+            "all existing users restore with default UserType = 1 (Customer)");
+        (await db.ScalarAsync<int>(
+            "SELECT COUNT(*) FROM sys.foreign_keys WHERE name IN ('FK_Employee_EmployeeType_EmployeeTypeId','FK_Employee_User_UserId')"))
+            .Should().Be(2);
+
+        await db.MigrateToAsync(batch73);
+        (await db.ScalarAsync<int>(schemaCountSql)).Should().Be(0, "re-apply after rollback succeeds cleanly");
+    }
+
     private const string Batch71SeedSql = @"
 DECLARE @now datetime2 = SYSUTCDATETIME();
 INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)

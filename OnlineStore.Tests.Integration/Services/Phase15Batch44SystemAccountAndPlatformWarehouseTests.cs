@@ -252,7 +252,6 @@ public class Phase15Batch44SystemAccountAndPlatformWarehouseTests : ControllerIn
             LastName = "B44",
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999)}",
             PasswordHash = GetService<IPasswordHasher>().Hash(Password),
-            UserType = UserType.Employee,
             IsActive = isActive,
             IsSystem = isSystem,
             SecurityStamp = Guid.NewGuid().ToString()

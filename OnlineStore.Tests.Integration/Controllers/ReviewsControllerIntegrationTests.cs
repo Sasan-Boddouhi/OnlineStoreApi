@@ -45,7 +45,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "Buyer",
             LastName = "Test",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -68,7 +67,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "Shop",
             LastName = "Owner",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -137,7 +135,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "SellerBuyer",
             LastName = "Test",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };
@@ -152,7 +149,6 @@ public class ReviewsControllerIntegrationTests : ControllerIntegrationTestBase
             PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
             FirstName = "Shop",
             LastName = "Owner",
-            UserType = UserType.Customer,
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString()
         };

@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using Application.Exceptions;
 using Application.Features.Users.CreateUser;
 using MediatR;
@@ -170,7 +170,6 @@ public class UserServiceIntegrationTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0915{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             IsActive = true,
             SecurityStamp = Guid.NewGuid().ToString()
         };

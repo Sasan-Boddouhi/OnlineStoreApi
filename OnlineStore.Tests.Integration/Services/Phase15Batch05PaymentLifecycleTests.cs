@@ -499,7 +499,6 @@ public class Phase15Batch05PaymentLifecycleTests : ControllerIntegrationTestBase
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

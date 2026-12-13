@@ -46,7 +46,6 @@ public class OrderServiceIntegrationTests : BaseIntegrationTest
             LastName = "Omer",
             PhoneNumber = $"0912{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

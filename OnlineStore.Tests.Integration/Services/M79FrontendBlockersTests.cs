@@ -57,7 +57,6 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();
@@ -81,7 +80,6 @@ public class M79FrontendBlockersTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer
         };
         DbContext.User.Add(user);
         await DbContext.SaveChangesAsync();

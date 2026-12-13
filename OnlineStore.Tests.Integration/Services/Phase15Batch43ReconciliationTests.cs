@@ -1044,7 +1044,6 @@ public class Phase15Batch43ReconciliationTests : ControllerIntegrationTestBase
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -1168,7 +1167,6 @@ public class Phase15Batch43InquiryDisabledTests
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);
@@ -1341,7 +1339,6 @@ public class Phase15Batch43ZarinpalInquirySwitchTests
             LastName = "User",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);

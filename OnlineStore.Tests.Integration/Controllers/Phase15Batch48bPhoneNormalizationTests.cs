@@ -239,7 +239,6 @@ public class Phase15Batch48bPhoneNormalizationTests : ControllerIntegrationTestB
             LastName = "Customer",
             PhoneNumber = phone,
             PasswordHash = "not-used",
-            UserType = UserType.Customer,
             IsActive = true,
             SecurityStamp = Guid.NewGuid().ToString()
         };

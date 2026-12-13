@@ -39722,8 +39722,7 @@
           "phoneNumber",
           "phoneNumberConfirmed",
           "roles",
-          "userId",
-          "userType"
+          "userId"
         ],
         "type": "object",
         "properties": {
@@ -39766,9 +39765,6 @@
           "dateOfBirthPersian": {
             "type": "string",
             "nullable": true
-          },
-          "userType": {
-            "$ref": "#/components/schemas/UserType"
           },
           "addresses": {
             "type": "array",
@@ -39866,17 +39862,6 @@
         },
         "additionalProperties": false,
         "description": "Batch 57 (F-21): نمای «من» برای کلاینت؛ نقش‌ها و مجوزهای مؤثر را هم می‌دهد تا فرانت مناطق مدیریتی را\nبر اساس مجوز نشان/پنهان کند (نه بر اساس نام نقش)."
-      },
-      "UserType": {
-        "enum": [
-          "Customer",
-          "Employee"
-        ],
-        "type": "string",
-        "x-enum-varnames": [
-          "Customer",
-          "Employee"
-        ]
       },
       "ValidationProblemDetails": {
         "required": [

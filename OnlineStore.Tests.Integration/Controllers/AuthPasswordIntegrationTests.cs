@@ -360,7 +360,6 @@ public class AuthPasswordIntegrationTests : IClassFixture<AuthPasswordTestFactor
             LastName = "47",
             PhoneNumber = phone,
             PasswordHash = hasher.Hash(password),
-            UserType = UserType.Customer,
             IsActive = isActive,
             IsSystem = isSystem,
             PhoneNumberConfirmed = true

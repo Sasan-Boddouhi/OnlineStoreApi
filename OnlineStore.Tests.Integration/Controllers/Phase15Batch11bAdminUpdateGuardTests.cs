@@ -230,7 +230,6 @@ public class Phase15Batch11bAdminUpdateGuardTests : ControllerIntegrationTestBas
             PhoneNumber = RandomPhone(),
             Email = $"b11b-{Guid.NewGuid():N}@example.com",
             PasswordHash = "not-used",
-            UserType = roleCode == "Customer" ? UserType.Customer : UserType.Employee,
             IsActive = true,
             SecurityStamp = Guid.NewGuid().ToString()
         };

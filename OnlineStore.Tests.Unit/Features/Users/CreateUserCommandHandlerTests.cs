@@ -82,7 +82,6 @@ public class CreateUserCommandHandlerTests
             LastName = "Rezaei",
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
 

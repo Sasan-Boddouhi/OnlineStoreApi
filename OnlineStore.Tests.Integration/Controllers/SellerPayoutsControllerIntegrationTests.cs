@@ -49,7 +49,6 @@ public class SellerPayoutsControllerIntegrationTests : ControllerIntegrationTest
                 PhoneNumber = $"0912{Random.Shared.Next(1000000, 9999999):D7}",
                 FirstName = "Seller",
                 LastName = "PayoutOwner",
-                UserType = UserType.Customer,
                 PasswordHash = "hash",
                 SecurityStamp = Guid.NewGuid().ToString()
             };

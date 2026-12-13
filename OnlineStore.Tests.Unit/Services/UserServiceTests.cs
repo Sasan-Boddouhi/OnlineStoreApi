@@ -96,7 +96,6 @@ public class UserServiceTests
             LastName = lastName,
             PhoneNumber = phone,
             PasswordHash = "hashed",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
 

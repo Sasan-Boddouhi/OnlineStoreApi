@@ -274,7 +274,6 @@ public class Phase15Batch50SellerKycTests : ControllerIntegrationTestBase
             LastName = "Seller",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         db.User.Add(user);

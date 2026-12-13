@@ -20,13 +20,11 @@ public sealed class CreateUserMappingProfile : Profile
             .ForMember(d => d.Addresses, opt => opt.Ignore())
             .ForMember(d => d.Sessions, opt => opt.Ignore())
             .ForMember(d => d.Customer, opt => opt.Ignore())
-            .ForMember(d => d.Employee, opt => opt.Ignore())
             .ForMember(d => d.CreatedOn, opt => opt.Ignore())
             .ForMember(d => d.CreatedById, opt => opt.Ignore())
             .ForMember(d => d.ModifiedOn, opt => opt.Ignore())
             .ForMember(d => d.ModifiedById, opt => opt.Ignore())
-            .ForMember(d => d.IsActive, opt => opt.MapFrom(_ => true))
-            .ForMember(d => d.UserType, opt => opt.MapFrom(_ => UserType.Customer));
+            .ForMember(d => d.IsActive, opt => opt.MapFrom(_ => true));
 
         CreateMap<CreateUserAddressCommand, Address>()
             .ForMember(d => d.AddressId, opt => opt.Ignore())

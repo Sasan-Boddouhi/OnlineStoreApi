@@ -47,8 +47,7 @@ public class UserProfile : Profile
             .ForMember(d => d.FullName, opt => opt.Ignore())
 
             // defaults
-            .ForMember(d => d.IsActive, opt => opt.MapFrom(_ => true))
-            .ForMember(d => d.UserType, opt => opt.MapFrom(_ => UserType.Customer));
+            .ForMember(d => d.IsActive, opt => opt.MapFrom(_ => true));
 
         // =========================
         // Update DTO -> Entity
@@ -59,7 +58,6 @@ public class UserProfile : Profile
 
             // immutable/security
             .ForMember(d => d.PasswordHash, opt => opt.Ignore())
-            .ForMember(d => d.UserType, opt => opt.Ignore())
             .ForMember(d => d.SecurityStamp, opt => opt.Ignore())
             .ForMember(d => d.FailedLoginAttempts, opt => opt.Ignore())
             .ForMember(d => d.LockoutEnd, opt => opt.Ignore())

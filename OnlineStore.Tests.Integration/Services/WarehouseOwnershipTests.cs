@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 using DataLayer.Context;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -26,7 +26,6 @@ public class WarehouseOwnershipTests : BaseIntegrationTest
             LastName = "Owner",
             PhoneNumber = $"0913{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

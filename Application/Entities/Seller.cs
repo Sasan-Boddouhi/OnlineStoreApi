@@ -5,8 +5,8 @@ namespace Application.Entities
 {
     /// <summary>
     /// پروفایل فروشگاه (Phase 2). نام کلاس «Seller» است، مفهوم «ShopProfile».
-    /// رابطه ۱:۱ با User (UserId یکتاست) — منطبق با الگوی Customer/Employee.
-    /// ⚠️ UserType دست‌نخورده می‌ماند (D3): یک کاربر می‌تواند هم Customer باشد هم Seller.
+    /// رابطه ۱:۱ با User (UserId یکتاست) — منطبق با الگوی Customer؛ یک کاربر می‌تواند هم Customer باشد هم Seller.
+    /// (UserType و ماژول Employee در Batch 73 حذف شدند.)
     /// </summary>
     [Table("Seller")]
     public class Seller : AuditableEntity

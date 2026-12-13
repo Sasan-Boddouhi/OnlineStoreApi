@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Application.Entities;
 using BusinessLogic.Services.Interfaces;
 using DataLayer.Context;
@@ -24,7 +24,6 @@ public class InvoiceServiceIntegrationTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"0912{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

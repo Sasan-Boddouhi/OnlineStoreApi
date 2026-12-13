@@ -377,7 +377,6 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
             LastName = "Customer",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         Db.User.Add(user);
@@ -428,7 +427,6 @@ public class Phase15Batch45cQuantityUnitTests : ControllerIntegrationTestBase
             LastName = "Seller",
             PhoneNumber = $"09{Random.Shared.Next(100000000, 999999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         Db.User.Add(sellerUser);

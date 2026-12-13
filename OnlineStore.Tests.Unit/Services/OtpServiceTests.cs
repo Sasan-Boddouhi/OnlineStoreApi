@@ -280,7 +280,6 @@ public class OtpServiceTests : IDisposable
             LastName = "Account",
             PhoneNumber = Phone,
             PasswordHash = "!",
-            UserType = UserType.Employee,
             IsActive = false,
             IsSystem = true
         });
@@ -319,7 +318,6 @@ public class OtpServiceTests : IDisposable
             LastName = "Account",
             PhoneNumber = Phone,
             PasswordHash = "!",
-            UserType = UserType.Employee,
             IsActive = false,
             IsSystem = true
         });

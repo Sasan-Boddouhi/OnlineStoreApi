@@ -113,7 +113,6 @@ public sealed class AuthService : IAuthService
                     ? PersianDateHelper.ToGregorian(dto.DateOfBirth)
                     : null,
                 PasswordHash = _passwordHasher.Hash(dto.Password),
-                UserType = UserType.Customer,
                 IsActive = true,
                 SecurityStamp = Guid.NewGuid().ToString()
             };
@@ -744,9 +743,8 @@ public sealed class AuthService : IAuthService
     private const string DefaultCustomerRole = "Customer";
 
     /// <summary>
-    /// Phase 1: نقش‌ها دیگر از EmployeeType.TypeName خوانده نمی‌شوند،
-    /// بلکه از جدول UserRole -> Role می‌آیند. یک claim به‌ازای هر نقش صادر می‌شود.
-    /// موتور JWT اجازه می‌دهد چند claim با نوع Role تکرار شوند.
+    /// Phase 1 / Batch 73: نقش‌ها از جدول UserRole -> Role می‌آیند (ماژول Employee حذف شده است).
+    /// یک claim به‌ازای هر نقش صادر می‌شود و موتور JWT تکرار claimهای Role را می‌پذیرد.
     /// </summary>
     private async Task<string> GenerateAccessTokenAsync(User user, Guid sessionId, CancellationToken ct)
     {

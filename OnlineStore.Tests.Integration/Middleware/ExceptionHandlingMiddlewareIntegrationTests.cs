@@ -135,7 +135,6 @@ public class ExceptionHandlingMiddlewareIntegrationTests : ControllerIntegration
         LastName = "Dup",
         PhoneNumber = phone,
         PasswordHash = "hash",
-        UserType = UserType.Customer,
         SecurityStamp = Guid.NewGuid().ToString()
     };
 }

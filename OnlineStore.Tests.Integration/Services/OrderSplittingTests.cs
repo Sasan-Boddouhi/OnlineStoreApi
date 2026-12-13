@@ -48,7 +48,6 @@ public class OrderSplittingTests : BaseIntegrationTest
             LastName = "Buyer",
             PhoneNumber = $"0914{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);

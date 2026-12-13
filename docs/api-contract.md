@@ -30,6 +30,7 @@ The v1 contract is frozen as of Batch 69. `openapi/v1.json` and `openapi/error-c
 - **Typed responses (Batch 68).** Every action returns `ActionResult<T>`/`ActionResult` with `ProducesResponseType`; every async action accepts a `CancellationToken`; domain errors are mapped centrally to ProblemDetails (local try/catch and redundant ModelState checks removed).
 - **v1.1 (Batch 71).** `orderItemDto.description` is removed (it was always null); a `description` sent in the add-item body is ignored. The payment, refresh-token and session internals of the same batch are not part of the contract.
 - **Coupons and reviews (Batch 72).** Coupons gain `discountType` (`Percentage` | `FixedAmount`), `fixedAmount` and `startsAtUtc`; a coupon outside its window answers 422 (`COUPON_NOT_STARTED` before the start, `COUPON_EXPIRED` after the end). Review bodies gain `status` (`Pending` | `Approved` | `Rejected`); `isApproved` is kept for one release and equals `status == Approved`. Additive.
+- **v1.1 — Employee removal (Batch 73).** `UserDto.userType` and the `UserType` enum schema are removed (breaking in v1.1). Staff roles use RBAC `Role`/`UserRole`; JWT claims and `auth/me` are unchanged (never included `userType`). Migration `Phase15_Batch73_RemoveEmployeeModule`.
 
 ## Conventions in the document
 
@@ -86,6 +87,12 @@ All three endpoints resolve the seller from the token; no seller id is accepted 
 - `GET sellers/me/debts?settled=&pageNumber=&pageSize=` — the seller's clawback debts with `originalAmount`, `settledAmount`, `remainingAmount`, `isSettled`, `createdAtUtc`, `reason` and the source `orderSellerGroupId`.
 - `GET sellers/me/statement?fromUtc=&toUtc=` — `grossSales`, `commission`, `shippingCredited`, `sellerEarnings`, `deliveredOrders`, `payoutsPaid`, `paidPayouts`, `pendingPayouts`, `debtsCreated` and `openDebt`. Without a range, the statement covers all history up to now.
 - `SellerDto.commissionRate` (nullable; `null` means the platform default). It is not exposed in `SellerPublicDto`.
+
+## Employee removal (Batch 73, v1.1)
+
+- `UserDto.userType` and the OpenAPI `UserType` enum schema are removed; `CreateUser` always creates the `Customer` profile for non-seller/non-admin users as well without accepting or projecting a `userType` discriminator.
+- JWT access tokens and `GET auth/me` never emitted a `userType` claim or field and are unchanged.
+- `Employee`, `EmployeeType`, and `User.UserType` are removed in migration `Phase15_Batch73_RemoveEmployeeModule` (with data-preservation `THROW` guards before dropping tables after clearing `IsSystem = 1` seed rows; `Down` restores empty tables and `User.UserType` defaulted to `1`).
 
 ## Coupons and reviews (Batch 72)
 

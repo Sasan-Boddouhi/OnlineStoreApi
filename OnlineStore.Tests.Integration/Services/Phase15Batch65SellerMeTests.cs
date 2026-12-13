@@ -223,7 +223,6 @@ public class Phase15Batch65SellerMeTests : BaseIntegrationTest
             LastName = "User",
             PhoneNumber = $"0919{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString("N")
         };
         Db.User.Add(user);

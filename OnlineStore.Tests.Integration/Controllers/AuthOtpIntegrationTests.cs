@@ -262,7 +262,6 @@ public class AuthOtpIntegrationTests : IClassFixture<OtpTestFactory>, IAsyncLife
                 LastName = "Account",
                 PhoneNumber = systemPhone,
                 PasswordHash = "!",
-                UserType = UserType.Employee,
                 IsActive = false,
                 IsSystem = true
             });
@@ -336,7 +335,6 @@ public class AuthOtpIntegrationTests : IClassFixture<OtpTestFactory>, IAsyncLife
             LastName = "Strap",
             PhoneNumber = phone,
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             IsActive = true,
             PhoneNumberConfirmed = confirmed
         });

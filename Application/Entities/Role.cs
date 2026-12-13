@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Application.Entities
 {
     /// <summary>
-    /// نقش امنیتی (Phase 1). Code عیناً برابر مقدار قدیمی EmployeeType.TypeName است
-    /// تا چک‌های رشته‌ای موجود (مثل ProductCategoryService.EnsureAdmin) بی‌صدا نشکنند (D7).
+    /// نقش امنیتی (Phase 1). Codeهای اولیه مطابق ساختار پیشین نقش‌ها نام‌گذاری شده‌اند
+    /// و پس از حذف کامل ماژول Employee (Batch 73) تنها مدل نقش سامانه هستند.
     /// </summary>
     [Table("Role")]
     [Index(nameof(Code), IsUnique = true)]

@@ -49,24 +49,10 @@ public static class TestDataSeed
     {
         passwordHasher ??= new BcryptPasswordHasher();
 
-        // ۰. RBAC (Phase 1) — قبل از هر چیز، تا نقش قابل انتساب باشد.
+        // ۱. RBAC (Phase 1) — قبل از هر چیز، تا نقش قابل انتساب باشد.
         var roles = await SeedRbacAsync(db);
 
-        // ۱. نوع کارمند Admin
-        var adminType = await db.EmployeeType
-            .FirstOrDefaultAsync(et => et.TypeName == "Admin");
-        if (adminType == null)
-        {
-            adminType = new EmployeeType
-            {
-                TypeName = "Admin",
-                DisplayName = "مدیر سیستم"
-            };
-            db.EmployeeType.Add(adminType);
-            await db.SaveChangesAsync();
-        }
-
-        // ۲. کاربر ادمین
+        // ۲. کاربر ادمین (ماژول Employee و UserType در Batch 73 حذف شدند؛ دسترسی فقط با Role است).
         if (!await db.User.AnyAsync(u => u.PhoneNumber == "09123456789"))
         {
             var user = new User
@@ -76,18 +62,9 @@ public static class TestDataSeed
                 FirstName = "ادمین",
                 LastName = "تست",
                 IsActive = true,
-                SecurityStamp = Guid.NewGuid().ToString(),
-                UserType = UserType.Employee
+                SecurityStamp = Guid.NewGuid().ToString()
             };
             db.User.Add(user);
-            await db.SaveChangesAsync();
-
-            db.Employee.Add(new Employee
-            {
-                UserId = user.UserId,
-                EmployeeTypeId = adminType.EmployeeTypeId,
-                EmployeeNumber = "E-001"
-            });
             await db.SaveChangesAsync();
         }
 

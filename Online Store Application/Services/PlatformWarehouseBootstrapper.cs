@@ -197,7 +197,6 @@ public sealed class PlatformWarehouseBootstrapper : IHostedService
                 LastName = options.RecipientLastName.Trim(),
                 PhoneNumber = phone,
                 PasswordHash = services.GetRequiredService<IPasswordHasher>().Hash(unusablePassword),
-                UserType = UserType.Employee,
                 IsActive = false,
                 IsSystem = true
             };

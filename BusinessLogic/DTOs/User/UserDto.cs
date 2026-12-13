@@ -1,4 +1,3 @@
-using Application.Entities;
 using BusinessLogic.DTOs.Address;
 
 namespace BusinessLogic.DTOs.User;
@@ -24,8 +23,6 @@ public class UserDto
 
     public DateTime? DateOfBirth { get; set; }
     public string? DateOfBirthPersian { get; set; }
-
-    public UserType UserType { get; set; }
 
     public List<AddressDto> Addresses { get; set; } = new();
 

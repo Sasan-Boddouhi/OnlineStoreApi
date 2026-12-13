@@ -154,7 +154,6 @@ public class Phase15Batch68TypedResponsesTests : ControllerIntegrationTestBase
             LastName = "Seller",
             PhoneNumber = $"0914{Random.Shared.Next(1000000, 9999999):D7}",
             PasswordHash = "hash",
-            UserType = Application.Entities.UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString("N")
         };
         db.User.Add(sellerUser);

@@ -61,7 +61,6 @@ public class SellerServiceTests
         FirstName = "S",
         LastName = "B",
         PasswordHash = "hash",
-        UserType = UserType.Customer
     };
 
     private void SetupSellerAny(params bool[] sequence)

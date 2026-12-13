@@ -171,7 +171,6 @@ public class Phase15Batch61ProductTests : ControllerIntegrationTestBase
             PhoneNumber = "09" + Guid.NewGuid().ToString("N")[..9],
             PasswordHash = "hash",
             SecurityStamp = Guid.NewGuid().ToString("N"),
-            UserType = UserType.Customer,
             IsActive = true
         };
         Db.User.Add(user);
