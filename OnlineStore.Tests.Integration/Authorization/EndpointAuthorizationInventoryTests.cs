@@ -118,6 +118,7 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/orders"] = Authenticated,
         ["GET api/v{version:apiVersion}/orders/admin"] = AuthenticatedAdminOnly,
         ["GET api/v{version:apiVersion}/orders/{id:int}"] = Authenticated,
+        ["GET api/v{version:apiVersion}/orders/{id:int}/receipt"] = Authenticated,
         // Batch 64: customers see the return requests of their own order; admins see any.
         ["GET api/v{version:apiVersion}/orders/{orderId:int}/return-requests"] = Authenticated,
         ["GET api/v{version:apiVersion}/return-requests"] = Authenticated,

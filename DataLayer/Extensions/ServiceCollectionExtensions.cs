@@ -24,6 +24,7 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+        services.AddScoped<IReceiptNumberGenerator, ReceiptNumberGenerator>();
 
         return services;
     }

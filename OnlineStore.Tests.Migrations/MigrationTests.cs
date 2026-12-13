@@ -1004,6 +1004,66 @@ VALUES (@empUserId,@customTypeId,'EMP-001',@now,1000,@now,@now);
         (await db.ScalarAsync<int>(schemaCountSql)).Should().Be(0, "re-apply after rollback succeeds cleanly");
     }
 
+    /// <summary>
+    /// Batch 74 — <c>Phase15_Batch74_OrderReceipt</c>. Up creates <c>dbo.OrderReceiptSequence</c> starting strictly
+    /// after <c>MAX(InvoiceId)</c>, preserves legacy <c>InvoiceNumber</c> values, backfills shipping/discount/subtotal
+    /// and reversed statuses, and keeps VAT fields at zero. Down restores Credited rows to Paid and removes sequence/columns cleanly.
+    /// </summary>
+    [Fact]
+    public async Task Batch74_OrderReceipt_StartsSequenceAfterMaxIdKeepsLegacyNumbersAndRollsBack()
+    {
+        const string batch73 = "20261212124158_Phase15_Batch73_RemoveEmployeeModule";
+        const string batch74 = "20261213053638_Phase15_Batch74_OrderReceipt";
+
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+        await db.MigrateToAsync(batch73);
+
+        // Seed 2 orders and a legacy Invoice at InvoiceId = 5 (with identity insert) to verify sequence starts at 6.
+        await db.ExecuteAsync(@"
+DECLARE @now datetime2 = SYSUTCDATETIME();
+INSERT INTO [User] ([FirstName],[LastName],[PasswordHash],[IsActive],[PhoneNumber],[SecurityStamp],[FailedLoginAttempts],[CreatedOn],[ModifiedOn])
+VALUES ('B74','User','h',1,'09127400001','s',0,@now,@now);
+DECLARE @u int = SCOPE_IDENTITY();
+INSERT INTO [Customer] ([UserId],[CreatedOn],[ModifiedOn]) VALUES (@u,@now,@now);
+DECLARE @c int = SCOPE_IDENTITY();
+INSERT INTO [Order] ([OrderNumber],[OrderDate],[TotalAmount],[Status],[ShippingCost],[DiscountAmount],[ShippingFullName],[ShippingAddress],[ShippingPhoneNumber],[CustomerId],[CouponQuotaRefunded],[CreatedOn],[ModifiedOn])
+VALUES ('OS00000001',@now,950,4,50,100,'B74','Addr','09127400001',@c,0,@now,@now),
+       ('OS00000002',@now,500,5,0,0,'B74','Addr','09127400001',@c,0,@now,@now);
+DECLARE @o1 int = (SELECT [OrderId] FROM [Order] WHERE [OrderNumber] = 'OS00000001');
+DECLARE @o2 int = (SELECT [OrderId] FROM [Order] WHERE [OrderNumber] = 'OS00000002');
+SET IDENTITY_INSERT [Invoice] ON;
+INSERT INTO [Invoice] ([InvoiceId],[OrderId],[InvoiceNumber],[InvoiceDate],[SubTotalAmount],[TaxAmount],[DiscountAmount],[TotalAmount],[Status],[CreatedOn],[ModifiedOn])
+VALUES (5,@o1,'INV-OLD-5',@now,950,0,0,950,0,@now,@now),
+       (2,@o2,'INV-OLD-2',@now,500,0,0,500,1,@now,@now);
+SET IDENTITY_INSERT [Invoice] OFF;
+");
+
+        await db.MigrateToAsync(batch74);
+
+        // Sequence starts strictly after MAX(InvoiceId) = 5 -> 6, then 7.
+        (await db.ScalarAsync<long>("SELECT NEXT VALUE FOR [dbo].[OrderReceiptSequence]")).Should().Be(6L);
+        (await db.ScalarAsync<long>("SELECT NEXT VALUE FOR [dbo].[OrderReceiptSequence]")).Should().Be(7L);
+
+        // Legacy invoice numbers preserved; subtotal/shipping/discount backfilled; cancelled/credited backfilled; VAT = 0.
+        (await db.ScalarAsync<string>("SELECT [InvoiceNumber] FROM [Invoice] WHERE [InvoiceId] = 5")).Should().Be("INV-OLD-5");
+        (await db.ScalarAsync<decimal>("SELECT [SubTotalAmount] FROM [Invoice] WHERE [InvoiceId] = 5")).Should().Be(1000m);
+        (await db.ScalarAsync<decimal>("SELECT [DiscountAmount] FROM [Invoice] WHERE [InvoiceId] = 5")).Should().Be(100m);
+        (await db.ScalarAsync<decimal>("SELECT [ShippingAmount] FROM [Invoice] WHERE [InvoiceId] = 5")).Should().Be(50m);
+        (await db.ScalarAsync<decimal>("SELECT [VatAmount] + [VatRate] FROM [Invoice] WHERE [InvoiceId] = 5")).Should().Be(0m);
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [Invoice] WHERE [InvoiceId] = 5")).Should().Be(3, "cancelled order cancels unpaid receipt");
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [Invoice] WHERE [InvoiceId] = 2")).Should().Be(4, "returned paid order credits receipt");
+        (await db.ScalarAsync<decimal>("SELECT [CreditedAmount] FROM [Invoice] WHERE [InvoiceId] = 2")).Should().Be(500m);
+
+        // Down restores Credited -> Paid and removes sequence + new columns cleanly without losing invoices.
+        await db.MigrateToAsync(batch73);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.sequences WHERE name = 'OrderReceiptSequence'")).Should().Be(0);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Invoice]")).Should().Be(2);
+        (await db.ScalarAsync<int>("SELECT [Status] FROM [Invoice] WHERE [InvoiceId] = 2")).Should().Be(1);
+
+        await db.MigrateToAsync(batch74);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.sequences WHERE name = 'OrderReceiptSequence'")).Should().Be(1);
+    }
+
     private const string Batch71SeedSql = @"
 DECLARE @now datetime2 = SYSUTCDATETIME();
 INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)

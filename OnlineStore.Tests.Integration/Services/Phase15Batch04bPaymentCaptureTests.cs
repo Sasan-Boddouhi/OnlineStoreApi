@@ -382,7 +382,8 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
             sp.GetRequiredService<ILedgerService>(), // Batch 51: سند دفتر در همان تراکنش
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<IOptions<PaymentGatewaySettings>>(),
-            NullLogger<PaymentService>.Instance);
+            NullLogger<PaymentService>.Instance,
+            sp.GetRequiredService<IReceiptNumberGenerator>());
 
         return new IsolatedPaymentService(service, context, scope);
     }

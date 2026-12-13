@@ -857,6 +857,10 @@ namespace DataLayer.Context
                 entity.HasIndex(t => t.OrderId);
                 entity.HasIndex(t => t.OccurredAtUtc);
             });
+
+            // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.
+            if (Database.IsSqlServer())
+                modelBuilder.HasSequence<long>("OrderReceiptSequence", schema: "dbo");
         }
 
         /// <summary>Batch 51: دفتر مالی فقط الحاقی است؛ هیچ ردیفی به‌روزرسانی یا حذف نمی‌شود.</summary>

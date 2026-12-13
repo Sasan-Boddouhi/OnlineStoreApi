@@ -31,6 +31,7 @@ The v1 contract is frozen as of Batch 69. `openapi/v1.json` and `openapi/error-c
 - **v1.1 (Batch 71).** `orderItemDto.description` is removed (it was always null); a `description` sent in the add-item body is ignored. The payment, refresh-token and session internals of the same batch are not part of the contract.
 - **Coupons and reviews (Batch 72).** Coupons gain `discountType` (`Percentage` | `FixedAmount`), `fixedAmount` and `startsAtUtc`; a coupon outside its window answers 422 (`COUPON_NOT_STARTED` before the start, `COUPON_EXPIRED` after the end). Review bodies gain `status` (`Pending` | `Approved` | `Rejected`); `isApproved` is kept for one release and equals `status == Approved`. Additive.
 - **v1.1 — Employee removal (Batch 73).** `UserDto.userType` and the `UserType` enum schema are removed (breaking in v1.1). Staff roles use RBAC `Role`/`UserRole`; JWT claims and `auth/me` are unchanged (never included `userType`). Migration `Phase15_Batch73_RemoveEmployeeModule`.
+- **v1.1 — Order receipt (Batch 74).** `GET orders/{id}/receipt` returns the informal `OrderReceiptDto` with sequential `receiptNumber` (`RCP-00000001` from `dbo.OrderReceiptSequence`; legacy `INV-*` numbers preserved), `isOfficialInvoice: false`, accurate `subTotalAmount`/`discountAmount`/`shippingAmount`/`totalAmount`, zero VAT fields (`vatRate: 0`, `vatAmount: 0`), `status` (`Unpaid` | `Paid` | `Overdue` | `Cancelled` | `Credited`), `creditedAmount`, `paymentReference`, and per-seller `groups[]`. Read-only `invoices/{id}`, `invoices/by-order/{orderId}`, and `invoices/my` remain aliases for one release returning `OrderReceiptDto` (**breaking** replacement of `InvoiceDto`). Migration `Phase15_Batch74_OrderReceipt`.
 
 ## Conventions in the document
 
@@ -87,6 +88,14 @@ All three endpoints resolve the seller from the token; no seller id is accepted 
 - `GET sellers/me/debts?settled=&pageNumber=&pageSize=` — the seller's clawback debts with `originalAmount`, `settledAmount`, `remainingAmount`, `isSettled`, `createdAtUtc`, `reason` and the source `orderSellerGroupId`.
 - `GET sellers/me/statement?fromUtc=&toUtc=` — `grossSales`, `commission`, `shippingCredited`, `sellerEarnings`, `deliveredOrders`, `payoutsPaid`, `paidPayouts`, `pendingPayouts`, `debtsCreated` and `openDebt`. Without a range, the statement covers all history up to now.
 - `SellerDto.commissionRate` (nullable; `null` means the platform default). It is not exposed in `SellerPublicDto`.
+
+## Order receipt and numbering (Batch 74, v1.1)
+
+- **Decision N11:** official tax invoices and non-zero VAT wait for the accountant's rule; at launch orders emit an informal receipt (`isOfficialInvoice = false`, `vatRate = 0`, `vatAmount = 0`).
+- **Primary endpoint:** `GET /api/v1/orders/{id}/receipt` (order owner or `orders.read`/`finance.read`; cross-tenant answers 404).
+- **Aliases (kept read-only for one release):** `GET /api/v1/invoices/{id}`, `GET /api/v1/invoices/by-order/{orderId}`, and `GET /api/v1/invoices/my` return the same `OrderReceiptDto`. Replacing `InvoiceDto` with `OrderReceiptDto` and adding `InvoiceStatus.Credited` is a **breaking** v1.1 contract change.
+- **Sequential numbering:** generated from SQL sequence `dbo.OrderReceiptSequence` formatted as `RCP-00000001`, starting strictly after `MAX(InvoiceId)`; legacy `INV-*` numbers are preserved.
+- **Totals and refunds:** `subTotalAmount - discountAmount + shippingAmount + vatAmount == totalAmount`. Cancelling an unpaid order moves the receipt to `Cancelled` (`cancelledAtUtc`); partial return requests or full refunds/returns credit the receipt (`status = Credited`, cumulative `creditedAmount`, `creditedAtUtc`). Migration `Phase15_Batch74_OrderReceipt`.
 
 ## Employee removal (Batch 73, v1.1)
 

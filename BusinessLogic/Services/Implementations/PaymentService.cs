@@ -43,6 +43,7 @@ public sealed class PaymentService : IPaymentService
     private readonly TimeProvider _timeProvider;
     private readonly PaymentGatewaySettings _settings;
     private readonly ILogger<PaymentService> _logger;
+    private readonly IReceiptNumberGenerator? _receiptNumberGenerator;
 
     public PaymentService(
         IUnitOfWork unitOfWork,
@@ -54,7 +55,8 @@ public sealed class PaymentService : IPaymentService
         ILedgerService ledgerService,
         TimeProvider timeProvider,
         IOptions<PaymentGatewaySettings> settings,
-        ILogger<PaymentService> logger)
+        ILogger<PaymentService> logger,
+        IReceiptNumberGenerator? receiptNumberGenerator = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -66,6 +68,7 @@ public sealed class PaymentService : IPaymentService
         _timeProvider = timeProvider;
         _settings = settings.Value;
         _logger = logger;
+        _receiptNumberGenerator = receiptNumberGenerator;
     }
 
     // Batch 41 (FIN-15): ثبت دستی پرداخت (RecordPaymentAsync، فاز ۰) حذف شد. هیچ فراخوانی در کد محصول نداشت و
@@ -90,7 +93,7 @@ public sealed class PaymentService : IPaymentService
         var key = NormalizeKey(idempotencyKey);
 
         // ---- Idempotency + ownership, قبل از هر اثر جانبی ----
-        var spec = new Spec<Order>().Where(o => o.OrderId == orderId).AsTracking();
+        var spec = new Spec<Order>().Where(o => o.OrderId == orderId).Include(o => o.OrderItems).AsTracking();
         var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(spec, cancellationToken);
 
         if (order is null)
@@ -834,7 +837,7 @@ public sealed class PaymentService : IPaymentService
 
             if (invoice is not null && invoice.Status != InvoiceStatus.Paid)
             {
-                invoice.MarkAsPaid();
+                invoice.MarkAsPaid(_timeProvider.GetUtcNow().UtcDateTime);
                 _unitOfWork.Repository<Invoice>().Update(invoice);
             }
 
@@ -964,14 +967,14 @@ public sealed class PaymentService : IPaymentService
         if (invoice is not null)
             return invoice;
 
-        // فاکتور به‌صورت تنبل ساخته می‌شود تا پرداخت برای سفارش Pending هم ممکن باشد.
-        invoice = new Invoice
-        {
-            OrderId = order.OrderId,
-            InvoiceNumber = $"INV-{DateTime.UtcNow.Ticks}",
-            SubTotalAmount = order.TotalAmount,
-            TotalAmount = order.TotalAmount
-        };
+        // Batch 74 (N11): رسید غیررسمی با شمارهٔ ترتیبی از SQL sequence و سرجمع/تخفیف/ارسال/VAT صفر.
+        long sequenceNumber;
+        if (_receiptNumberGenerator is not null)
+            (sequenceNumber, _) = await _receiptNumberGenerator.NextAsync(cancellationToken);
+        else
+            sequenceNumber = order.OrderId;
+
+        invoice = Invoice.CreateReceipt(order, sequenceNumber, _timeProvider.GetUtcNow().UtcDateTime);
 
         await _unitOfWork.Repository<Invoice>().AddAsync(invoice, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -1231,6 +1234,28 @@ public sealed class PaymentService : IPaymentService
 
             // Batch 51 (FIN-07): تأیید برگشت وجه یعنی پول واقعاً از حساب پلتفرم خارج شده است.
             await _ledgerService.PostRefundConfirmedAsync(payment, cancellationToken);
+
+            // Batch 74 (N11): اگر برگشت وجه مربوط به سفارش است و پرداخت موفق دیگری ندارد، رسید را بستانکار کن.
+            if (payment.OrderId.HasValue)
+            {
+                var otherSucceeded = await _unitOfWork.Repository<Payment>().AnyAsync(
+                    new Spec<Payment>().Where(p => p.OrderId == payment.OrderId.Value
+                                                && p.PaymentId != payment.PaymentId
+                                                && p.State == PaymentState.Succeeded),
+                    cancellationToken);
+
+                if (!otherSucceeded)
+                {
+                    var invoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+                        new Spec<Invoice>().Where(i => i.OrderId == payment.OrderId.Value).AsTracking(),
+                        cancellationToken);
+                    if (invoice is not null)
+                    {
+                        invoice.CreditRemaining(now, note ?? payment.RefundReason ?? "refund confirmed");
+                        _unitOfWork.Repository<Invoice>().Update(invoice);
+                    }
+                }
+            }
 
             await _auditService.RecordAsync(
                 PaymentLifecycle.RefundedAction,

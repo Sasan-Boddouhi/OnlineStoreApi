@@ -8954,7 +8954,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "دریافت پیش‌فاکتور بر اساس شناسه سفارش.",
+        "summary": "Alias فقط-خواندنی برای یک نسخه (جایگزین: `GET orders/{id}/receipt`، Batch 74).\nدریافت رسید سفارش بر اساس شناسه سفارش.",
         "operationId": "Invoices_GetByOrder",
         "parameters": [
           {
@@ -8989,17 +8989,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvoiceDto"
+                  "$ref": "#/components/schemas/OrderReceiptDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvoiceDto"
+                  "$ref": "#/components/schemas/OrderReceiptDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvoiceDto"
+                  "$ref": "#/components/schemas/OrderReceiptDto"
                 }
               }
             }
@@ -9143,7 +9143,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "دریافت فاکتورهای کاربر جاری.",
+        "summary": "Alias فقط-خواندنی برای یک نسخه (جایگزین: `GET orders/{id}/receipt`، Batch 74).\nدریافت رسیدهای سفارش کاربر جاری.",
         "operationId": "Invoices_GetMy",
         "parameters": [
           {
@@ -9171,7 +9171,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/InvoiceDto"
+                    "$ref": "#/components/schemas/OrderReceiptDto"
                   }
                 }
               },
@@ -9179,7 +9179,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/InvoiceDto"
+                    "$ref": "#/components/schemas/OrderReceiptDto"
                   }
                 }
               },
@@ -9187,7 +9187,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/InvoiceDto"
+                    "$ref": "#/components/schemas/OrderReceiptDto"
                   }
                 }
               }
@@ -9327,7 +9327,7 @@
         "tags": [
           "Invoices"
         ],
-        "summary": "دریافت پیش‌فاکتور بر اساس شناسه.",
+        "summary": "Alias فقط-خواندنی برای یک نسخه (جایگزین: `GET orders/{id}/receipt`، Batch 74).\nدریافت رسید سفارش بر اساس شناسه.",
         "operationId": "Invoices_GetById",
         "parameters": [
           {
@@ -9362,17 +9362,17 @@
             "content": {
               "text/plain": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvoiceDto"
+                  "$ref": "#/components/schemas/OrderReceiptDto"
                 }
               },
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvoiceDto"
+                  "$ref": "#/components/schemas/OrderReceiptDto"
                 }
               },
               "text/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/InvoiceDto"
+                  "$ref": "#/components/schemas/OrderReceiptDto"
                 }
               }
             }
@@ -11961,6 +11961,195 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/receipt": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Batch 74 (N11): دریافت رسید غیررسمی سفارش با شمارهٔ ترتیبی، تفکیک فروشندگان، تخفیف/ارسال و VAT صفر.",
+        "operationId": "Orders_GetReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderReceiptDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderReceiptDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderReceiptDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED"
+            ]
           },
           "422": {
             "description": "Validation failed.",
@@ -35429,70 +35618,21 @@
         "additionalProperties": false,
         "description": "Phase 10 (R49) — پاسخ افزودن موجودی.\n«قابل فروش» را هم برمی‌گردانیم چون فروشنده بعد از ثبت موجودی\nدقیقاً همین عدد را می‌خواهد بداند، نه شناسه‌های داخلی."
       },
-      "InvoiceDto": {
-        "required": [
-          "discountAmount",
-          "invoiceId",
-          "invoiceNumber",
-          "orderId",
-          "status",
-          "subTotalAmount",
-          "taxAmount",
-          "totalAmount"
-        ],
-        "type": "object",
-        "properties": {
-          "invoiceId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "orderId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "invoiceNumber": {
-            "type": "string"
-          },
-          "subTotalAmount": {
-            "type": "number",
-            "format": "double"
-          },
-          "taxAmount": {
-            "type": "number",
-            "format": "double"
-          },
-          "discountAmount": {
-            "type": "number",
-            "format": "double"
-          },
-          "totalAmount": {
-            "type": "number",
-            "format": "double"
-          },
-          "status": {
-            "$ref": "#/components/schemas/InvoiceStatus"
-          },
-          "paidDate": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "InvoiceStatus": {
         "enum": [
           "Unpaid",
           "Paid",
           "Overdue",
-          "Cancelled"
+          "Cancelled",
+          "Credited"
         ],
         "type": "string",
         "x-enum-varnames": [
           "Unpaid",
           "Paid",
           "Overdue",
-          "Cancelled"
+          "Cancelled",
+          "Credited"
         ]
       },
       "LedgerLineDto": {
@@ -36087,6 +36227,231 @@
         },
         "additionalProperties": false,
         "description": "Batch 62: پرداخت سفارش برای نمای جزئیات مشتری (وضعیت، زمان پرداخت، مرجع)."
+      },
+      "OrderReceiptDto": {
+        "required": [
+          "creditedAmount",
+          "discountAmount",
+          "groups",
+          "invoiceId",
+          "isOfficialInvoice",
+          "issuedAtUtc",
+          "orderId",
+          "orderNumber",
+          "paidAmount",
+          "receiptId",
+          "receiptNumber",
+          "shippingAmount",
+          "status",
+          "subTotalAmount",
+          "totalAmount",
+          "vatAmount",
+          "vatRate"
+        ],
+        "type": "object",
+        "properties": {
+          "receiptId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "invoiceId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "receiptNumber": {
+            "type": "string"
+          },
+          "isOfficialInvoice": {
+            "type": "boolean"
+          },
+          "issuedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "subTotalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "creditedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InvoiceStatus"
+          },
+          "paidAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancelledAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "creditedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "cancellationOrCreditReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "paymentReference": {
+            "type": "string",
+            "nullable": true
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderReceiptGroupDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "Batch 74 (N11 / FIN-08 / CEO-04): رسید غیررسمی سفارش با شمارهٔ ترتیبی، سرجمع/تخفیف/ارسال/مبلغ کل،\nفیلدهای VAT حاضر ولی صفر تا تعیین قاعدهٔ حسابدار، وضعیت بازگشت وجه و تفکیک بسته‌های هر فروشنده."
+      },
+      "OrderReceiptGroupDto": {
+        "required": [
+          "discountAmount",
+          "items",
+          "orderSellerGroupId",
+          "sellerId",
+          "sellerStoreName",
+          "shippingAmount",
+          "subTotal",
+          "totalAmount",
+          "vatAmount",
+          "vatRate"
+        ],
+        "type": "object",
+        "properties": {
+          "orderSellerGroupId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sellerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sellerStoreName": {
+            "type": "string"
+          },
+          "subTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatRate": {
+            "type": "number",
+            "format": "double"
+          },
+          "vatAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderReceiptItemDto"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "OrderReceiptItemDto": {
+        "required": [
+          "orderItemId",
+          "productId",
+          "productName",
+          "quantity",
+          "returnedQuantity",
+          "totalPrice",
+          "unitPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "orderItemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "variantId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "productName": {
+            "type": "string"
+          },
+          "variantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "returnedQuantity": {
+            "type": "number",
+            "format": "double"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
       },
       "OrderStatus": {
         "enum": [

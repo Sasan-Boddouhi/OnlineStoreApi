@@ -416,6 +416,18 @@ public sealed class ReturnRequestService : IReturnRequestService
         request.RecordRefund(refund, clawback, now);
         _unitOfWork.Repository<ReturnRequest>().Update(request);
 
+        if (refund > 0)
+        {
+            var invoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+                new Spec<Invoice>().Where(i => i.OrderId == order.OrderId).AsTracking(),
+                cancellationToken);
+            if (invoice is not null)
+            {
+                invoice.ApplyCredit(refund, now, $"Return {request.ReturnNumber}");
+                _unitOfWork.Repository<Invoice>().Update(invoice);
+            }
+        }
+
         // Batch 64: برگشت وجه مرجوعی هم مثل برگشت وجه پرداخت در دفتر مالی ثبت می‌شود.
         await _ledgerService.PostReturnRefundRequestedAsync(request, order, group, cancellationToken);
 

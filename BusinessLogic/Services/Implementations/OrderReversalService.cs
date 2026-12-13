@@ -175,7 +175,7 @@ public sealed class OrderReversalService : IOrderReversalService
         if (move == OrderMove.Cancel)
             await RestoreCouponQuotaAsync(order, cancellationToken);
 
-        // ---------------- ۵) پرداخت‌ها ----------------
+        // ---------------- ۵) پرداخت‌ها و رسید ----------------
 
         var cancelledOpenPayments = 0;
         if (move != OrderMove.LeaveInTransit)
@@ -191,6 +191,24 @@ public sealed class OrderReversalService : IOrderReversalService
                 _unitOfWork, _auditService, payment, now, reason, $"order reversal ({kind})", cancellationToken,
                 _ledgerService, order);
             refundRequested.Add(payment.PaymentId);
+        }
+
+        if (move is OrderMove.Cancel or OrderMove.Return or OrderMove.LeaveInTransit)
+        {
+            var invoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
+                new Spec<Invoice>().Where(i => i.OrderId == order.OrderId).AsTracking(),
+                cancellationToken);
+            if (invoice is not null)
+            {
+                if (move == OrderMove.Cancel && invoice.Status is InvoiceStatus.Unpaid or InvoiceStatus.Overdue)
+                    invoice.MarkCancelled(now, reason);
+                else if (invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Credited)
+                    invoice.CreditRemaining(now, reason);
+                else
+                    invoice.MarkCancelled(now, reason);
+
+                _unitOfWork.Repository<Invoice>().Update(invoice);
+            }
         }
 
         // ---------------- ۶) حسابرسی ----------------

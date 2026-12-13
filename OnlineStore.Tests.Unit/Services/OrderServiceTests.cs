@@ -58,6 +58,10 @@ public class OrderServiceTests
             .ReturnsAsync(new List<Payment>());
         _uowMock.Setup(u => u.Repository<Payment>()).Returns(_paymentRepoMock.Object);
 
+        // Batch 74: لغو/برگشت سفارش رسید مرتبط را نیز به‌روزرسانی می‌کند.
+        var invoiceRepoMock = new Mock<IGenericRepository<Invoice>>();
+        _uowMock.Setup(u => u.Repository<Invoice>()).Returns(invoiceRepoMock.Object);
+
         // Phase 9 (R40): لغو سفارش حسابرسی می‌شود.
         _auditMock = new Mock<IAuditService>();
         _auditMock

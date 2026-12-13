@@ -55,11 +55,16 @@ public class InvoiceServiceIntegrationTests : BaseIntegrationTest
         DbContext.Order.Add(order);
         await DbContext.SaveChangesAsync();
 
-        // Act
+        // Act — Batch 74 (N11): سرجمع و تخفیف ثبت می‌شوند اما VAT تا تعیین قاعدهٔ حسابدار صفر می‌ماند.
         var result = await InvoiceService.CreateInvoiceAsync(order.OrderId, 100, 50);
         result.Should().NotBeNull();
         result.InvoiceId.Should().BeGreaterThan(0);
-        result.TotalAmount.Should().Be(2050);
+        result.ReceiptNumber.Should().MatchRegex(@"^RCP-[0-9]{8}$");
+        result.IsOfficialInvoice.Should().BeFalse();
+        result.VatRate.Should().Be(0m);
+        result.VatAmount.Should().Be(0m);
+        result.DiscountAmount.Should().Be(50m);
+        result.TotalAmount.Should().Be(1950m);
 
         // Assert
         var invoiceInDb = await DbContext.Invoice.FindAsync(result.InvoiceId);

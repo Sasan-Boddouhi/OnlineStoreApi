@@ -87,8 +87,10 @@ public static class RialJsonConvention
         "initialQuantity",
         "addedQuantity",
         "availableQuantity",
+        "returnedQuantity",
         "discountPercentage",
-        "commissionRate"
+        "commissionRate",
+        "vatRate"
     };
 
     public static void Apply(JsonTypeInfo typeInfo)

@@ -1,6 +1,7 @@
 using Asp.Versioning;
 using Application.Entities;
 using Application.Interfaces;
+using BusinessLogic.DTOs.Invoice;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
@@ -16,13 +17,16 @@ namespace Online_Store_Application.Controllers;
 public class OrdersController : ControllerBase
 {
     private readonly IOrderService _orderService;
+    private readonly IInvoiceService _invoiceService;
     private readonly ICurrentUserService _currentUser;
 
     public OrdersController(
         IOrderService orderService,
+        IInvoiceService invoiceService,
         ICurrentUserService currentUser)
     {
         _orderService = orderService;
+        _invoiceService = invoiceService;
         _currentUser = currentUser;
     }
 
@@ -80,6 +84,24 @@ public class OrdersController : ControllerBase
             return NotFound();
 
         return Ok(order);
+    }
+
+    /// <summary>
+    /// Batch 74 (N11): دریافت رسید غیررسمی سفارش با شمارهٔ ترتیبی، تفکیک فروشندگان، تخفیف/ارسال و VAT صفر.
+    /// </summary>
+    [HttpGet("{id:int}/receipt")]
+    [ProducesResponseType(typeof(OrderReceiptDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<OrderReceiptDto>> GetReceipt(
+        int id,
+        CancellationToken cancellationToken = default)
+    {
+        var receipt = await _invoiceService.GetOrderReceiptAsync(id, cancellationToken);
+        if (receipt is null)
+            return NotFound();
+
+        return Ok(receipt);
     }
 
     /// <summary>

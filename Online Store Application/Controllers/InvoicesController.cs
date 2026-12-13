@@ -20,35 +20,44 @@ public class InvoicesController : ControllerBase
         _invoiceService = invoiceService;
     }
 
-    /// <summary>دریافت پیش‌فاکتور بر اساس شناسه.</summary>
+    /// <summary>
+    /// Alias فقط-خواندنی برای یک نسخه (جایگزین: <c>GET orders/{id}/receipt</c>، Batch 74).
+    /// دریافت رسید سفارش بر اساس شناسه.
+    /// </summary>
     [HttpGet("{id:int}")]
-    [ProducesResponseType(typeof(InvoiceDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(OrderReceiptDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<InvoiceDto>> GetById(int id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<OrderReceiptDto>> GetById(int id, CancellationToken cancellationToken = default)
     {
         var invoice = await _invoiceService.GetByIdAsync(id, cancellationToken);
         if (invoice == null) return NotFound();
         return Ok(invoice);
     }
 
-    /// <summary>دریافت پیش‌فاکتور بر اساس شناسه سفارش.</summary>
+    /// <summary>
+    /// Alias فقط-خواندنی برای یک نسخه (جایگزین: <c>GET orders/{id}/receipt</c>، Batch 74).
+    /// دریافت رسید سفارش بر اساس شناسه سفارش.
+    /// </summary>
     [HttpGet("by-order/{orderId:int}")]
-    [ProducesResponseType(typeof(InvoiceDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(OrderReceiptDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<InvoiceDto>> GetByOrder(int orderId, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<OrderReceiptDto>> GetByOrder(int orderId, CancellationToken cancellationToken = default)
     {
         var invoice = await _invoiceService.GetByOrderAsync(orderId, cancellationToken);
         if (invoice == null) return NotFound();
         return Ok(invoice);
     }
 
-    /// <summary>دریافت فاکتورهای کاربر جاری.</summary>
+    /// <summary>
+    /// Alias فقط-خواندنی برای یک نسخه (جایگزین: <c>GET orders/{id}/receipt</c>، Batch 74).
+    /// دریافت رسیدهای سفارش کاربر جاری.
+    /// </summary>
     [HttpGet("my")]
-    [ProducesResponseType(typeof(IEnumerable<InvoiceDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(IEnumerable<OrderReceiptDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<ActionResult<IEnumerable<InvoiceDto>>> GetMy(CancellationToken cancellationToken = default)
+    public async Task<ActionResult<IEnumerable<OrderReceiptDto>>> GetMy(CancellationToken cancellationToken = default)
     {
         var invoices = await _invoiceService.GetMyInvoicesAsync(cancellationToken);
         return Ok(invoices);
