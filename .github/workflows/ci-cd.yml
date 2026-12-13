@@ -68,6 +68,33 @@ jobs:
           --logger "console;verbosity=normal"
 
   # ═══════════════════════════════════════════════════════════
+  # Job 0b: SQL Server Concurrency Tests (Batch 88, FP 25)
+  # تست‌های هم‌زمانی واقعی روی SQL Server (Testcontainers) روی هر PR.
+  # ═══════════════════════════════════════════════════════════
+  sqlserver-concurrency-tests:
+    name: SQL Server Concurrency Tests (Testcontainers)
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore "OnlineStore.Tests.Integration.SqlServer/OnlineStore.Tests.Integration.SqlServer.csproj"
+
+      - name: Run SQL Server concurrency tests
+        run: >
+          dotnet test "OnlineStore.Tests.Integration.SqlServer/OnlineStore.Tests.Integration.SqlServer.csproj"
+          --configuration Release
+          --logger "console;verbosity=normal"
+
+  # ═══════════════════════════════════════════════════════════
   # Job 1: Build, Test & Coverage
   # Runner: GitHub-hosted
   # ═══════════════════════════════════════════════════════════
@@ -106,7 +133,7 @@ jobs:
           dotnet test "Online Store Application.sln"
           --configuration Release
           --no-build
-          --filter "Category!=Migration"
+          --filter "Category!=Migration&Category!=SqlServer"
           --collect:"XPlat Code Coverage"
           --settings coverlet.runsettings
 

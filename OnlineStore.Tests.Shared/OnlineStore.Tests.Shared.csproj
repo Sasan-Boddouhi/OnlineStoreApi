@@ -11,6 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="SqlServer\**" />
     <Folder Include="Fixtures\" />
   </ItemGroup>
 

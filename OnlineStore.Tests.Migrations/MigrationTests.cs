@@ -1,5 +1,6 @@
 using DataLayer.Context;
 using FluentAssertions;
+using OnlineStore.Tests.Shared.SqlServer;
 
 namespace OnlineStore.Tests.Migrations;
 

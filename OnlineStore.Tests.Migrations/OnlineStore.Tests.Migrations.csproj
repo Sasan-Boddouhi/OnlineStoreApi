@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\OnlineStore.Tests.Shared\SqlServer\SqlServerContainerFixture.cs" Link="SqlServerContainerFixture.cs" />
     <Using Include="Xunit" />
   </ItemGroup>
 

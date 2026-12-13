@@ -1,24 +1,20 @@
-﻿using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Builders;
 using Testcontainers.MsSql;
 
-namespace OnlineStore.Tests.Migrations;
+namespace OnlineStore.Tests.Shared.SqlServer;
 
 /// <summary>
-/// یک کانتینر SQL Server مشترک برای همهٔ تست‌های این مجموعه.
+/// یک کانتینر SQL Server مشترک برای تست‌های مایگریشن و تست‌های هم‌زمانی SQL Server (Batch 88).
 ///
 /// چرا Testcontainers و نه LocalDB: LocalDB فقط ویندوز است و روی runner
-/// لینوکسی وجود ندارد. با این کار تست‌های مایگریشن روی هر سیستمی که Docker
+/// لینوکسی وجود ندارد. با این کار تست‌ها روی هر سیستمی که Docker
 /// دارد اجرا می‌شوند (ویندوز، مک، Ubuntu CI) و هیچ نصب دستی لازم نیست.
-///
-/// کانتینر یک بار برای کل مجموعه بالا می‌آید؛ هر تست دیتابیس خودش را
-/// داخل همان کانتینر می‌سازد و در پایان حذف می‌کند.
 /// </summary>
 public sealed class SqlServerContainerFixture : IAsyncLifetime
 {
     /// <summary>
     /// اگر این متغیر تنظیم شود، از یک SQL Server موجود استفاده می‌شود
     /// (مثلاً LocalDB روی ویندوز) و کانتینر بالا نمی‌آید.
-    /// برای محیط‌هایی که Docker ندارند، این تنها راه اجرای تست‌ها است.
     /// </summary>
     public const string ExternalServerVariable = "MIGRATION_TEST_SQL";
 
