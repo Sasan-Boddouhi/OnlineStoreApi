@@ -25,6 +25,10 @@ public class ServiceRegistrationTests : BaseIntegrationTest
     [InlineData(typeof(IOrderService))]
     [InlineData(typeof(IOrderQueryService))]
     [InlineData(typeof(IOrderLifecycleService))]
+    [InlineData(typeof(IPaymentService))]
+    [InlineData(typeof(IPaymentInitiationService))]
+    [InlineData(typeof(IPaymentVerificationService))]
+    [InlineData(typeof(IRefundService))]
     [InlineData(typeof(IInventoryService))]
     public void Service_IsResolvableFromContainer(Type serviceType)
     {

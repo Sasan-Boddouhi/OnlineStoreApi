@@ -371,20 +371,25 @@ public class Phase15Batch04bPaymentCaptureTests : ControllerIntegrationTestBase
         currentUser.CurrentUserId = buyerUserId;
         currentUser.CurrentUserRole = "Customer";
 
-        var service = new PaymentService(
-            unitOfWork,
-            sp.GetRequiredService<IMapper>(),
-            gateway ?? new FakePaymentGateway(),
-            currentUser,
-            new AuditService(unitOfWork, currentUser),
-            // Batch 41: دو وابستگی تازهٔ سازنده. این تست‌ها فقط verify را می‌سنجند و به برگشت وجه نمی‌رسند،
-            // پس روال برگرداندن سفارشِ همان scope کافی است؛ ساعت، ساعت تست کارخانه است.
-            sp.GetRequiredService<IOrderReversalService>(),
-            sp.GetRequiredService<ILedgerService>(), // Batch 51: سند دفتر در همان تراکنش
-            sp.GetRequiredService<TimeProvider>(),
-            sp.GetRequiredService<IOptions<PaymentGatewaySettings>>(),
-            NullLogger<PaymentService>.Instance,
-            sp.GetRequiredService<IReceiptNumberGenerator>());
+        var mapper = sp.GetRequiredService<IMapper>();
+        var effectiveGateway = gateway ?? new FakePaymentGateway();
+        var auditService = new AuditService(unitOfWork, currentUser);
+        var ledgerService = sp.GetRequiredService<ILedgerService>();
+        var timeProvider = sp.GetRequiredService<TimeProvider>();
+        var settings = sp.GetRequiredService<IOptions<PaymentGatewaySettings>>();
+        var receiptGen = sp.GetRequiredService<IReceiptNumberGenerator>();
+
+        var initiation = new PaymentInitiationService(
+            unitOfWork, mapper, effectiveGateway, currentUser, auditService, timeProvider, settings,
+            NullLogger<PaymentInitiationService>.Instance, receiptGen);
+        var verification = new PaymentVerificationService(
+            unitOfWork, mapper, effectiveGateway, currentUser, auditService, ledgerService,
+            timeProvider, settings, NullLogger<PaymentVerificationService>.Instance, receiptGen);
+        var refund = new RefundService(
+            unitOfWork, mapper, currentUser, auditService,
+            sp.GetRequiredService<IOrderReversalService>(), ledgerService, timeProvider,
+            NullLogger<RefundService>.Instance);
+        var service = new PaymentService(initiation, verification, refund);
 
         return new IsolatedPaymentService(service, context, scope);
     }

@@ -20,11 +20,18 @@ namespace Online_Store_Application.Controllers;
 [Route("api/v{version:apiVersion}/payments")]
 public class PaymentsController : ControllerBase
 {
-    private readonly IPaymentService _paymentService;
+    private readonly IPaymentInitiationService _initiationService;
+    private readonly IPaymentVerificationService _verificationService;
+    private readonly IRefundService _refundService;
 
-    public PaymentsController(IPaymentService paymentService)
+    public PaymentsController(
+        IPaymentInitiationService initiationService,
+        IPaymentVerificationService verificationService,
+        IRefundService refundService)
     {
-        _paymentService = paymentService;
+        _initiationService = initiationService;
+        _verificationService = verificationService;
+        _refundService = refundService;
     }
 
     /// <summary>
@@ -50,7 +57,7 @@ public class PaymentsController : ControllerBase
     {
         var key = Request.Headers["Idempotency-Key"].FirstOrDefault() ?? body.IdempotencyKey;
 
-        var result = await _paymentService.InitiateAsync(body.OrderId, key, cancellationToken, body.ReturnTarget);
+        var result = await _initiationService.InitiateAsync(body.OrderId, key, cancellationToken, body.ReturnTarget);
 
         return Ok(result);
     }
@@ -74,7 +81,7 @@ public class PaymentsController : ControllerBase
     public async Task<ActionResult<PaymentDto>> Verify(
         [FromQuery] string authority,
         CancellationToken cancellationToken)
-        => Ok(await _paymentService.VerifyAsync(authority, cancellationToken));
+        => Ok(await _verificationService.VerifyAsync(authority, cancellationToken));
 
     /// <summary>
     /// Batch 43 (FIN-05) — تطبیق دستی یک پرداخت با درگاه توسط ادمین («پرداخت کردم ولی سفارشم ثبت نشد»).
@@ -98,7 +105,7 @@ public class PaymentsController : ControllerBase
     public async Task<ActionResult<PaymentReconciliationDto>> VerifyByAuthority(
         [FromBody] VerifyByAuthorityRequest body,
         CancellationToken cancellationToken)
-        => Ok(await _paymentService.VerifyByAuthorityAsync(body.Authority ?? string.Empty, cancellationToken));
+        => Ok(await _verificationService.VerifyByAuthorityAsync(body.Authority ?? string.Empty, cancellationToken));
 
     /// <summary>
     /// Batch 66 — فهرست صفحه‌بندی‌شدهٔ پرداخت‌ها برای ادمین: فیلتر وضعیت، درگاه، سفارش و بازهٔ تاریخ؛
@@ -119,7 +126,7 @@ public class PaymentsController : ControllerBase
         [FromQuery] int pageNumber = 1,
         [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
-        => Ok(await _paymentService.GetPaymentsAsync(
+        => Ok(await _initiationService.GetPaymentsAsync(
             state, gateway, orderId, fromUtc, toUtc, pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت پرداخت بر اساس شناسه سفارش.</summary>
@@ -130,7 +137,7 @@ public class PaymentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<ActionResult<PaymentDto>> GetByOrder(int orderId, CancellationToken cancellationToken)
     {
-        var payment = await _paymentService.GetByOrderAsync(orderId, cancellationToken);
+        var payment = await _initiationService.GetByOrderAsync(orderId, cancellationToken);
         return payment is null ? NoContent() : Ok(payment);
     }
 
@@ -154,7 +161,7 @@ public class PaymentsController : ControllerBase
         int paymentId,
         [FromBody] RefundPaymentRequest body,
         CancellationToken cancellationToken)
-        => Ok(await _paymentService.RefundPaymentAsync(paymentId, body.Reason, cancellationToken));
+        => Ok(await _refundService.RefundPaymentAsync(paymentId, body.Reason, cancellationToken));
 
     /// <summary>
     /// Batch 42 (FIN-12) — تأیید برگشت واقعی پول (پس از واریز در بانک): RefundPending ⇒ Refunded با شمارهٔ پیگیری
@@ -172,7 +179,7 @@ public class PaymentsController : ControllerBase
         int paymentId,
         [FromBody] ConfirmRefundRequest body,
         CancellationToken cancellationToken)
-        => Ok(await _paymentService.ConfirmRefundAsync(paymentId, body, cancellationToken));
+        => Ok(await _refundService.ConfirmRefundAsync(paymentId, body, cancellationToken));
 
     /// <summary>
     /// Batch 42 (FIN-12) — صف برگشت وجه: پرداخت‌های RefundPending، قدیمی‌ترین درخواست اول.
@@ -188,7 +195,7 @@ public class PaymentsController : ControllerBase
         [FromQuery] int pageSize = 20,
         [FromQuery] bool includeRefunded = false,
         CancellationToken cancellationToken = default)
-        => Ok(await _paymentService.GetRefundQueueAsync(pageNumber, pageSize, includeRefunded, cancellationToken));
+        => Ok(await _refundService.GetRefundQueueAsync(pageNumber, pageSize, includeRefunded, cancellationToken));
 
     /// <summary>
     /// Batch 42 (FIN-12, CEO-02) — پرداخت‌هایی که بررسی دستی می‌خواهند (برداشت پول برای سفارش ناپرداختنی، تأییدِ
@@ -204,7 +211,7 @@ public class PaymentsController : ControllerBase
         [FromQuery] int pageSize = 20,
         [FromQuery] bool includeResolved = false,
         CancellationToken cancellationToken = default)
-        => Ok(await _paymentService.GetReviewQueueAsync(pageNumber, pageSize, includeResolved, cancellationToken));
+        => Ok(await _verificationService.GetReviewQueueAsync(pageNumber, pageSize, includeResolved, cancellationToken));
 
     /// <summary>
     /// Batch 42 (FIN-12) — بستن بررسی دستی یک پرداخت با شرح آنچه انجام شد.
@@ -222,5 +229,5 @@ public class PaymentsController : ControllerBase
         int paymentId,
         [FromBody] ResolvePaymentReviewRequest body,
         CancellationToken cancellationToken)
-        => Ok(await _paymentService.ResolveReviewAsync(paymentId, body.Note ?? string.Empty, cancellationToken));
+        => Ok(await _verificationService.ResolveReviewAsync(paymentId, body.Note ?? string.Empty, cancellationToken));
 }

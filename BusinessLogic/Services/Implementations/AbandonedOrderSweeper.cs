@@ -194,7 +194,7 @@ public sealed class AbandonedOrderSweeper : IAbandonedOrderSweeper
             || !services.GetRequiredService<IOptions<AbandonedPaymentSettings>>().Value.InquireGatewayBeforeCancel)
             return true;
 
-        var paymentService = services.GetRequiredService<IPaymentService>();
+        var paymentService = services.GetRequiredService<IPaymentVerificationService>();
         var allUnpaid = true;
 
         foreach (var paymentId in openPaymentIds)

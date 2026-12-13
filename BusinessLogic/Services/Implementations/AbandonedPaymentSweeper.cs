@@ -34,14 +34,14 @@ public sealed class AbandonedPaymentSweeper : IAbandonedPaymentSweeper
     public const int MaxConsecutiveUnknownAnswers = 5;
 
     private readonly IUnitOfWork _unitOfWork;
-    private readonly IPaymentService _paymentService;
+    private readonly IPaymentVerificationService _paymentService;
     private readonly TimeProvider _timeProvider;
     private readonly AbandonedPaymentSettings _settings;
     private readonly ILogger<AbandonedPaymentSweeper> _logger;
 
     public AbandonedPaymentSweeper(
         IUnitOfWork unitOfWork,
-        IPaymentService paymentService,
+        IPaymentVerificationService paymentService,
         TimeProvider timeProvider,
         IOptions<AbandonedPaymentSettings> settings,
         ILogger<AbandonedPaymentSweeper> logger)
