@@ -46,9 +46,12 @@ namespace BusinessLogic.Services.Implementations
             string contentType,
             string? alt,
             bool isPrimary,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? variantId = null)
         {
             await EnsureProductExistsAsync(productId, cancellationToken);
+            if (variantId.HasValue)
+                await EnsureVariantBelongsToProductAsync(productId, variantId.Value, cancellationToken);
 
             if (content.CanSeek && content.Length > _storageSettings.MaxFileSizeBytes)
                 throw new BusinessException(
@@ -59,7 +62,7 @@ namespace BusinessLogic.Services.Implementations
 
             try
             {
-                return await RegisterAsync(productId, url, alt, isPrimary, cancellationToken);
+                return await RegisterAsync(productId, url, alt, isPrimary, variantId, cancellationToken);
             }
             catch
             {
@@ -74,9 +77,12 @@ namespace BusinessLogic.Services.Implementations
             string url,
             string? alt,
             bool isPrimary,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? variantId = null)
         {
             await EnsureProductExistsAsync(productId, cancellationToken);
+            if (variantId.HasValue)
+                await EnsureVariantBelongsToProductAsync(productId, variantId.Value, cancellationToken);
 
             if (string.IsNullOrWhiteSpace(url))
                 throw new BusinessException("آدرس تصویر الزامی است.", "IMAGE_URL_REQUIRED");
@@ -84,7 +90,7 @@ namespace BusinessLogic.Services.Implementations
             // Batch 48c: مسیر «ثبت با آدرس» فقط آدرس خارجی مجاز را می‌پذیرد؛ آدرس محلی آپلود از RegisterAsync می‌گذرد.
             EnsureExternalUrlAllowed(url.Trim());
 
-            return await RegisterAsync(productId, url, alt, isPrimary, cancellationToken);
+            return await RegisterAsync(productId, url, alt, isPrimary, variantId, cancellationToken);
         }
 
         /// <summary>
@@ -132,6 +138,7 @@ namespace BusinessLogic.Services.Implementations
             string url,
             string? alt,
             bool isPrimary,
+            int? variantId,
             CancellationToken cancellationToken)
         {
             var existing = await LoadImagesAsync(productId, tracking: true, cancellationToken);
@@ -153,7 +160,8 @@ namespace BusinessLogic.Services.Implementations
                 Url = url.Trim(),
                 Alt = alt,
                 SortOrder = existing.Count == 0 ? 0 : existing.Max(i => i.SortOrder) + 1,
-                IsPrimary = makePrimary
+                IsPrimary = makePrimary,
+                VariantId = variantId
             };
 
             await _unitOfWork.Repository<ProductImage>().AddAsync(image, cancellationToken);
@@ -208,6 +216,14 @@ namespace BusinessLogic.Services.Implementations
                 throw new NotFoundException("محصول یافت نشد.", "PRODUCT_NOT_FOUND");
         }
 
+        private async Task EnsureVariantBelongsToProductAsync(int productId, int variantId, CancellationToken cancellationToken)
+        {
+            var exists = await _unitOfWork.Repository<ProductVariant>()
+                .AnyAsync(v => v.VariantId == variantId && v.ProductId == productId, cancellationToken);
+            if (!exists)
+                throw new NotFoundException("تنوع محصول یافت نشد.", "VARIANT_NOT_FOUND");
+        }
+
         private async Task<List<ProductImage>> LoadImagesAsync(
             int productId,
             bool tracking,
@@ -241,7 +257,8 @@ namespace BusinessLogic.Services.Implementations
             Url = image.Url,
             Alt = image.Alt,
             SortOrder = image.SortOrder,
-            IsPrimary = image.IsPrimary
+            IsPrimary = image.IsPrimary,
+            VariantId = image.VariantId
         };
     }
 }

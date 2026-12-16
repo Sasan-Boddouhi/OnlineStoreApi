@@ -27,6 +27,19 @@ namespace BusinessLogic.DTOs.Product
         [MaxLength(250)]
         public string? Description { get; set; }
 
+        [MaxLength(500)]
+        public string? ShortDescription { get; set; }
+
+        public string? FullDescription { get; set; }
+
+        [MaxLength(200)]
+        public string? MetaTitle { get; set; }
+
+        [MaxLength(500)]
+        public string? MetaDescription { get; set; }
+
+        public string? SizeGuideOrSpecJson { get; set; }
+
         public int? BrandId { get; set; }
     }
 }

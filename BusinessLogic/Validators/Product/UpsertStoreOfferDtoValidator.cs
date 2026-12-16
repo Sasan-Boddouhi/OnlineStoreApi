@@ -10,6 +10,15 @@ public sealed class UpsertStoreOfferDtoValidator : AbstractValidator<UpsertStore
         RuleFor(x => x.Price)
             .GreaterThan(0m).WithMessage("قیمت باید بزرگ‌تر از صفر باشد.");
 
+        RuleFor(x => x.CompareAtPrice)
+            .GreaterThan(x => x.Price).When(x => x.CompareAtPrice.HasValue)
+            .WithMessage("قیمت خط‌خورده (CompareAtPrice) باید بزرگ‌تر از قیمت فروش باشد.");
+
+        RuleFor(x => x.SaleEndsAtUtc)
+            .GreaterThan(x => x.SaleStartsAtUtc!.Value)
+            .When(x => x.SaleStartsAtUtc.HasValue && x.SaleEndsAtUtc.HasValue)
+            .WithMessage("زمان پایان تخفیف باید بعد از زمان شروع آن باشد.");
+
         RuleFor(x => x.Status)
             .IsInEnum().WithMessage("وضعیت پیشنهاد فروش معتبر نیست.");
 

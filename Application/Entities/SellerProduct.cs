@@ -36,6 +36,16 @@ namespace Application.Entities
         [Column(TypeName = "decimal(18,2)")]
         public decimal Price { get; set; }
 
+        /// <summary>Phase 16 (Batch 97): قیمت خط‌خورده (پیش از تخفیف). وقتی از <see cref="Price"/> بیشتر باشد درصد تخفیف نمایش داده می‌شود.</summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? CompareAtPrice { get; set; }
+
+        /// <summary>زمان شروع تخفیف زمان‌بندی‌شده (اختیاری، UTC).</summary>
+        public DateTime? SaleStartsAtUtc { get; set; }
+
+        /// <summary>زمان پایان تخفیف زمان‌بندی‌شده (اختیاری، UTC).</summary>
+        public DateTime? SaleEndsAtUtc { get; set; }
+
         public SellerProductStatus Status { get; set; } = SellerProductStatus.Draft;
 
         public virtual ICollection<Inventory> Inventories { get; set; } = new HashSet<Inventory>();

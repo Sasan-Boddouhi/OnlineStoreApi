@@ -14,6 +14,10 @@ namespace BusinessLogic.DTOs.Listing
         [Range(0.01, double.MaxValue, ErrorMessage = "Price must be greater than zero.")]
         public decimal Price { get; set; }
 
+        public decimal? CompareAtPrice { get; set; }
+        public DateTime? SaleStartsAtUtc { get; set; }
+        public DateTime? SaleEndsAtUtc { get; set; }
+
         public SellerProductStatus Status { get; set; } = SellerProductStatus.Draft;
     }
 }

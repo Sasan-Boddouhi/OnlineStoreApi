@@ -7,8 +7,7 @@ using ProductEntity = Application.Entities.Product;
 namespace BusinessLogic.Validators.Products;
 
 /// <summary>
-/// Batch 60 (API-10): پارامترهای نوع‌دار فهرست محصولات؛ خطا از مسیر مدل به 422 VALIDATION_ERROR می‌رسد.
-/// خطای دستوری <c>filter</c> اینجا بررسی نمی‌شود و در کنترلر 400 INVALID_QUERY می‌گیرد.
+/// Batch 60 (API-10) / Phase 16 (Batch 97): پارامترهای نوع‌دار فهرست محصولات؛ خطا از مسیر مدل به 422 VALIDATION_ERROR می‌رسد.
 /// </summary>
 public sealed class ProductListQueryDtoValidator : AbstractValidator<ProductListQueryDto>
 {
@@ -37,9 +36,24 @@ public sealed class ProductListQueryDtoValidator : AbstractValidator<ProductList
             .GreaterThan(0).When(x => x.BrandId.HasValue)
             .WithMessage("شناسهٔ برند باید عددی بزرگ‌تر از صفر باشد.");
 
+        RuleFor(x => x.MinPrice)
+            .GreaterThanOrEqualTo(0m).When(x => x.MinPrice.HasValue)
+            .WithMessage("کمینهٔ قیمت نمی‌تواند منفی باشد.");
+
+        RuleFor(x => x.MaxPrice)
+            .GreaterThanOrEqualTo(0m).When(x => x.MaxPrice.HasValue)
+            .WithMessage("بیشینهٔ قیمت نمی‌تواند منفی باشد.");
+
+        RuleFor(x => x)
+            .Must(x => !x.MinPrice.HasValue || !x.MaxPrice.HasValue || x.MinPrice.Value <= x.MaxPrice.Value)
+            .WithMessage("کمینهٔ قیمت نمی‌تواند از بیشینهٔ قیمت بزرگ‌تر باشد.");
+
+        RuleFor(x => x.Attrs)
+            .MaximumLength(500).WithMessage("پارامتر فیلتر ویژگی‌ها نباید بیش از ۵۰۰ نویسه باشد.");
+
         RuleFor(x => x.Sort)
             .Must(BeKnownSort)
-            .WithMessage("مرتب‌سازی پشتیبانی نمی‌شود؛ مقدارهای مجاز: newest، rating، name یا فیلدهای مجاز با «-» برای نزولی.");
+            .WithMessage("مرتب‌سازی پشتیبانی نمی‌شود؛ مقدارهای مجاز: newest، rating، name، price_asc، price_desc، discount یا فیلدهای مجاز با «-» برای نزولی.");
     }
 
     private static bool BeKnownSort(string? sort)
@@ -50,7 +64,6 @@ public sealed class ProductListQueryDtoValidator : AbstractValidator<ProductList
         if (ProductListCriteria.ParseSortPreset(sort) is not null)
             return true;
 
-        // سازگاری با زبان کوچک: فهرست فیلدهای مجاز با ویرگول، «-» یا « desc» برای نزولی.
         return SortParser.TryParse(sort, SortContext).Success;
     }
 }

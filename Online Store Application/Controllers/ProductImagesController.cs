@@ -68,7 +68,8 @@ public class ProductImagesController : ControllerBase
             file.ContentType ?? "application/octet-stream",
             alt,
             isPrimary,
-            cancellationToken);
+            cancellationToken,
+            form.VariantId);
 
         return CreatedAtAction(nameof(Get), new { productId }, result);
     }
@@ -91,7 +92,8 @@ public class ProductImagesController : ControllerBase
             request.Url,
             request.Alt,
             request.IsPrimary,
-            cancellationToken);
+            cancellationToken,
+            request.VariantId);
 
         return CreatedAtAction(nameof(Get), new { productId }, result);
     }
@@ -127,6 +129,7 @@ public class AddProductImageUrlRequest : System.ComponentModel.DataAnnotations.I
     public string Url { get; set; } = null!;
     public string? Alt { get; set; }
     public bool IsPrimary { get; set; }
+    public int? VariantId { get; set; }
 }
 /// <summary>
 /// Batch 67 (API-05): فیلدهای فرم آپلود تصویر. Swashbuckle ترکیب <c>IFormFile</c> با چند پارامتر
@@ -138,4 +141,5 @@ public sealed class UploadProductImageForm
     public IFormFile? File { get; set; }
     public string? Alt { get; set; }
     public bool IsPrimary { get; set; }
+    public int? VariantId { get; set; }
 }

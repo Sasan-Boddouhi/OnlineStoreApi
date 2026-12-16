@@ -1205,4 +1205,32 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('AttributeDefinition','AttributeOption','CategoryAttribute','ProductSpecValue')"))
             .Should().Be(0, "Rollback must drop all 4 tables cleanly");
     }
+
+    // ==================== Phase 16 Batch 97 — Rich Catalog, Variant Images & Compare-At Pricing ====================
+
+    [Fact]
+    public async Task Phase16_Batch97_RichCatalogVariantImagesAndPricing_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261216103117_Phase16_Batch96_AttributeTemplatesAndSpecs");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.SellerProduct') AND name = 'CompareAtPrice'"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261216105012_Phase16_Batch97_RichCatalogVariantImagesAndPricing");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.SellerProduct') AND name IN ('CompareAtPrice','SaleStartsAtUtc','SaleEndsAtUtc')"))
+            .Should().Be(3);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ProductImage') AND name = 'VariantId'"))
+            .Should().Be(1);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ProductVariant') AND name IN ('WeightGrams','LengthCm','WidthCm','HeightCm')"))
+            .Should().Be(4);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Product') AND name IN ('ShortDescription','FullDescription','MetaTitle','MetaDescription','SizeGuideOrSpecJson','NormalizedSearchText')"))
+            .Should().Be(6);
+
+        await db.MigrateToAsync("20261216103117_Phase16_Batch96_AttributeTemplatesAndSpecs");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.SellerProduct') AND name = 'CompareAtPrice'"))
+            .Should().Be(0, "Rollback must drop CompareAtPrice cleanly");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ProductImage') AND name = 'VariantId'"))
+            .Should().Be(0, "Rollback must drop ProductImage.VariantId cleanly");
+    }
 }

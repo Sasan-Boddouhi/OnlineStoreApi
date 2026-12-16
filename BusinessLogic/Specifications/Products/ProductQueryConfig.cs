@@ -29,6 +29,11 @@ public static class ProductQueryConfig
             Name = p.Name,
             Slug = p.Slug,
             Description = p.Description,
+            ShortDescription = p.ShortDescription,
+            FullDescription = p.FullDescription,
+            MetaTitle = p.MetaTitle,
+            MetaDescription = p.MetaDescription,
+            SizeGuideOrSpecJson = p.SizeGuideOrSpecJson,
             SubcategoryId = p.SubcategoryId,
             SubcategoryName = p.Subcategory != null ? p.Subcategory.SubcategoryName : string.Empty,
             CategoryId = p.CategoryId ?? (p.Subcategory != null ? p.Subcategory.CategoryId : 0),
@@ -92,7 +97,8 @@ public static class ProductQueryConfig
                     Url = i.Url,
                     Alt = i.Alt,
                     SortOrder = i.SortOrder,
-                    IsPrimary = i.IsPrimary
+                    IsPrimary = i.IsPrimary,
+                    VariantId = i.VariantId
                 })
                 .ToList(),
             Variants = p.Variants
@@ -105,6 +111,10 @@ public static class ProductQueryConfig
                     Sku = v.Sku,
                     Barcode = v.Barcode,
                     IsActive = v.IsActive,
+                    WeightGrams = v.WeightGrams,
+                    LengthCm = v.LengthCm,
+                    WidthCm = v.WidthCm,
+                    HeightCm = v.HeightCm,
                     Attributes = v.AttributeValues
                         .OrderBy(av => av.AttributeId)
                         .Select(av => new VariantAttributeDto
@@ -127,6 +137,9 @@ public static class ProductQueryConfig
                             SellerId = l.SellerId,
                             SellerStoreName = l.Seller != null ? l.Seller.StoreName : string.Empty,
                             Price = l.Price,
+                            CompareAtPrice = l.CompareAtPrice,
+                            SaleStartsAtUtc = l.SaleStartsAtUtc,
+                            SaleEndsAtUtc = l.SaleEndsAtUtc,
                             AvailableQuantity = (decimal)l.Inventories.Where(inv => inv.IsActive).Sum(inv => (double)inv.Quantity)
                         })
                         .OrderBy(l => (double)l.Price)

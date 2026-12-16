@@ -27,6 +27,9 @@ public class ProductProfile : Profile
                         ? src.Subcategory.Category.Slug
                         : null)))
             .ForMember(dest => dest.CategoryPath, opt => opt.Ignore())
+            .ForMember(dest => dest.MinCompareAtPrice, opt => opt.Ignore())
+            .ForMember(dest => dest.MaxDiscountPercent, opt => opt.Ignore())
+            .ForMember(dest => dest.Specs, opt => opt.Ignore())
             // Batch 61: همان محاسبه‌های پروجکشن، برای نگاشت درون‌حافظه‌ای.
             .ForMember(dest => dest.MinPrice, opt => opt.MapFrom(src => src.Variants
                 .Where(v => v.IsActive)
@@ -66,7 +69,11 @@ public class ProductProfile : Profile
 
         CreateMap<SellerProduct, VariantListingDto>()
             .ForMember(dest => dest.SellerStoreName, opt => opt.MapFrom(src => src.Seller != null ? src.Seller.StoreName : string.Empty))
-            .ForMember(dest => dest.AvailableQuantity, opt => opt.MapFrom(src => src.Inventories != null ? src.Inventories.Where(inv => inv.IsActive).Sum(inv => inv.Quantity) : 0m));
+            .ForMember(dest => dest.AvailableQuantity, opt => opt.MapFrom(src => src.Inventories != null ? src.Inventories.Where(inv => inv.IsActive).Sum(inv => inv.Quantity) : 0m))
+            .ForMember(dest => dest.DiscountPercent, opt => opt.MapFrom(src =>
+                src.CompareAtPrice.HasValue && src.CompareAtPrice.Value > src.Price
+                    ? (int?)Math.Round((double)((src.CompareAtPrice.Value - src.Price) / src.CompareAtPrice.Value * 100m))
+                    : null));
 
         CreateMap<ProductAttributeValue, VariantAttributeDto>()
             .ForMember(dest => dest.Name,
@@ -78,6 +85,7 @@ public class ProductProfile : Profile
             .ConfigureDbDestination()
             .ForMember(dest => dest.ProductId, opt => opt.Ignore())
             .ForMember(dest => dest.Slug, opt => opt.Ignore())
+            .ForMember(dest => dest.NormalizedSearchText, opt => opt.Ignore())
             .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
             .ForMember(dest => dest.BrandId, opt => opt.MapFrom(src => src.BrandId))
             .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => true))
@@ -87,6 +95,32 @@ public class ProductProfile : Profile
         CreateMap<UpdateProductDto, Product>()
             .ConfigureDbDestination()
             .ForMember(dest => dest.Slug, opt => opt.Ignore())
+            .ForMember(dest => dest.NormalizedSearchText, opt => opt.Ignore())
+            .ForMember(dest => dest.ShortDescription, opt =>
+            {
+                opt.PreCondition(src => src.ShortDescription != null);
+                opt.MapFrom(src => src.ShortDescription);
+            })
+            .ForMember(dest => dest.FullDescription, opt =>
+            {
+                opt.PreCondition(src => src.FullDescription != null);
+                opt.MapFrom(src => src.FullDescription);
+            })
+            .ForMember(dest => dest.MetaTitle, opt =>
+            {
+                opt.PreCondition(src => src.MetaTitle != null);
+                opt.MapFrom(src => src.MetaTitle);
+            })
+            .ForMember(dest => dest.MetaDescription, opt =>
+            {
+                opt.PreCondition(src => src.MetaDescription != null);
+                opt.MapFrom(src => src.MetaDescription);
+            })
+            .ForMember(dest => dest.SizeGuideOrSpecJson, opt =>
+            {
+                opt.PreCondition(src => src.SizeGuideOrSpecJson != null);
+                opt.MapFrom(src => src.SizeGuideOrSpecJson);
+            })
             .ForMember(dest => dest.CategoryId, opt =>
             {
                 opt.PreCondition(src => src.CategoryId.HasValue);

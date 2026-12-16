@@ -1,4 +1,5 @@
 using Application.Entities;
+using BusinessLogic.DTOs.Catalog;
 using BusinessLogic.DTOs.Media;
 using BusinessLogic.DTOs.ProductCategory;
 using System;
@@ -17,6 +18,11 @@ namespace BusinessLogic.DTOs.Product
         /// <summary>Batch 61: شناسهٔ یکتای سئو؛ مسیر <c>GET products/by-slug/{slug}</c>.</summary>
         public required string Slug { get; set; }
         public string? Description { get; set; }
+        public string? ShortDescription { get; set; }
+        public string? FullDescription { get; set; }
+        public string? MetaTitle { get; set; }
+        public string? MetaDescription { get; set; }
+        public string? SizeGuideOrSpecJson { get; set; }
         public required int SubcategoryId { get; set; }
         public bool IsActive { get; set; } = true;
         public required string SubcategoryName { get; set; }
@@ -32,6 +38,12 @@ namespace BusinessLogic.DTOs.Product
 
         /// <summary>Batch 61: کمترین قیمت پیشنهادهای فعال و قابل نمایش؛ null اگر پیشنهادی نباشد.</summary>
         public decimal? MinPrice { get; set; }
+
+        /// <summary>Phase 16 (Batch 97): قیمت خط‌خوردهٔ متناظر با کمترین قیمت (در صورت تخفیف فعال).</summary>
+        public decimal? MinCompareAtPrice { get; set; }
+
+        /// <summary>Phase 16 (Batch 97): بیشترین درصد تخفیف فعال بین پیشنهادهای این محصول (۱ تا ۹۹؛ null بدون تخفیف).</summary>
+        public int? MaxDiscountPercent { get; set; }
 
         /// <summary>Batch 61: دست‌کم یک پیشنهاد قابل خرید با موجودی فعال بیشتر از صفر دارد.</summary>
         public bool InStock { get; set; }
@@ -53,5 +65,8 @@ namespace BusinessLogic.DTOs.Product
 
         /// <summary>Phase 7: تعداد نظرات تأییدشده.</summary>
         public int ReviewCount { get; set; }
+
+        /// <summary>Phase 16 (Batch 97): جدول مشخصات فنی ساختاریافتهٔ محصول.</summary>
+        public List<ProductSpecValueDto> Specs { get; set; } = new();
     }
 }

@@ -15,6 +15,11 @@ namespace BusinessLogic.DTOs.Product
         /// <summary>Phase 16 (Batch 95): شناسهٔ گرهٔ درخت دسته‌بندی؛ null یعنی بدون تغییر.</summary>
         public int? CategoryId { get; set; }
         public string Description { get; set; } = string.Empty;
+        public string? ShortDescription { get; set; }
+        public string? FullDescription { get; set; }
+        public string? MetaTitle { get; set; }
+        public string? MetaDescription { get; set; }
+        public string? SizeGuideOrSpecJson { get; set; }
 
         // Batch 61: Price/Barcode/ImageUrl/ExpirationDate از محصول حذف شدند (قیمت روی Listing،
         // بارکد روی واریانت، تصویر شاخص از گالری).

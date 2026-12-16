@@ -205,6 +205,9 @@ public sealed class StoreSettingsService : IStoreSettingsService
                 SellerId = defaultSeller.SellerId,
                 VariantId = variant.VariantId,
                 Price = dto.Price,
+                CompareAtPrice = dto.CompareAtPrice,
+                SaleStartsAtUtc = dto.SaleStartsAtUtc,
+                SaleEndsAtUtc = dto.SaleEndsAtUtc,
                 Status = dto.Status
             };
             await _unitOfWork.Repository<SellerProduct>().AddAsync(listing, cancellationToken);
@@ -212,6 +215,9 @@ public sealed class StoreSettingsService : IStoreSettingsService
         else
         {
             listing.Price = dto.Price;
+            listing.CompareAtPrice = dto.CompareAtPrice;
+            listing.SaleStartsAtUtc = dto.SaleStartsAtUtc;
+            listing.SaleEndsAtUtc = dto.SaleEndsAtUtc;
             listing.Status = dto.Status;
             _unitOfWork.Repository<SellerProduct>().Update(listing);
         }
@@ -228,6 +234,11 @@ public sealed class StoreSettingsService : IStoreSettingsService
         }
 
         var available = await _inventoryService.GetAvailableAsync(listing.ListingId, cancellationToken);
+        var now = UtcNow;
+        var hasActiveSale = listing.CompareAtPrice.HasValue
+            && listing.CompareAtPrice.Value > listing.Price
+            && (!listing.SaleStartsAtUtc.HasValue || listing.SaleStartsAtUtc.Value <= now)
+            && (!listing.SaleEndsAtUtc.HasValue || listing.SaleEndsAtUtc.Value >= now);
 
         return new StoreOfferDto
         {
@@ -236,6 +247,12 @@ public sealed class StoreSettingsService : IStoreSettingsService
             ProductId = productId,
             VariantId = listing.VariantId,
             Price = listing.Price,
+            CompareAtPrice = listing.CompareAtPrice,
+            DiscountPercent = hasActiveSale
+                ? (int)Math.Round((double)((listing.CompareAtPrice!.Value - listing.Price) / listing.CompareAtPrice.Value * 100m))
+                : null,
+            SaleStartsAtUtc = listing.SaleStartsAtUtc,
+            SaleEndsAtUtc = listing.SaleEndsAtUtc,
             Status = listing.Status,
             AvailableQuantity = available
         };

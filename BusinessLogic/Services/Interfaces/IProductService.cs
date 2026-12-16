@@ -26,6 +26,11 @@ public interface IProductService
         bool includeInactive = false,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Phase 16 (Batch 97): محاسبهٔ فیلترهای جانبی (بازهٔ قیمت، برندها و ویژگی‌های فنی) برای صفحهٔ فروشگاه.</summary>
+    Task<ProductFacetsDto> GetFacetsAsync(
+        ProductListCriteria criteria,
+        CancellationToken cancellationToken = default);
+
     Task<ProductDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 
     /// <summary>Batch 61: محصول فعال بر اساس شناسهٔ یکتای سئو.</summary>

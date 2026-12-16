@@ -5,6 +5,7 @@ using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
+using BusinessLogic.DTOs.Catalog;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.ProductCategory;
 using BusinessLogic.DTOs.Shared;
@@ -12,6 +13,7 @@ using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Products;
 using Microsoft.Extensions.Logging;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq.Expressions;
 
 namespace BusinessLogic.Services.Implementations;
@@ -29,6 +31,9 @@ public sealed class ProductService : IProductService
     private readonly ILogger<ProductService> _logger;
     private readonly IAuditService _auditService;
     private readonly ICacheService? _cacheService;
+    private readonly TimeProvider _timeProvider;
+
+    private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
 
     public ProductService(
         IUnitOfWork unitOfWork,
@@ -36,7 +41,8 @@ public sealed class ProductService : IProductService
         ICurrentUserService currentUserService,
         IAuditService auditService,
         ILogger<ProductService> logger,
-        ICacheService? cacheService = null)
+        ICacheService? cacheService = null,
+        TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -44,6 +50,7 @@ public sealed class ProductService : IProductService
         _auditService = auditService;
         _logger = logger;
         _cacheService = cacheService;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     #region Query
@@ -62,13 +69,15 @@ public sealed class ProductService : IProductService
     {
         using var activity = ActivitySource.StartActivity("Product.GetByQuery", ActivityKind.Internal);
 
-        // Batch 60 (API-10) / Phase 16 (Batch 95): شرط‌های نوع‌دار پیش از ساخت کلید کش در خود query ادغام می‌شوند.
+        // Batch 60 (API-10) / Phase 16 (Batch 95/97): شرط‌های نوع‌دار پیش از ساخت کلید کش در خود query ادغام می‌شوند.
         // در صورت فیلتر روی categoryId، همهٔ دسته‌های زیرشاخه (درخت چندسطحی) نیز در بر گرفته می‌شوند.
         IReadOnlyCollection<int>? expandedCategoryIds = criteria.CategoryId.HasValue
             ? await ResolveDescendantCategoryIdsAsync(criteria.CategoryId.Value, cancellationToken)
             : null;
 
-        query = ApplyCriteria(query, criteria, expandedCategoryIds);
+        var resolvedAttrFilters = await ResolveAttributeFiltersAsync(criteria.Attrs, cancellationToken);
+
+        query = ApplyCriteria(query, criteria, expandedCategoryIds, resolvedAttrFilters, UtcNow);
 
         // Batch 6 (F-15): فهرست با و بدون محصولات غیرفعال کلید کش جدا دارد؛
         // وگرنه پاسخ مدیر کاتالوگ (شامل حذف‌شده‌ها) به کاربر عمومی برمی‌گشت.
@@ -118,6 +127,7 @@ public sealed class ProductService : IProductService
             activity?.SetStatus(ActivityStatusCode.Ok);
 
             await HydrateCategoryPathsAsync(items, cancellationToken);
+            await HydrateProductEnrichmentAsync(items, cancellationToken);
 
             var result = new PagedResult<ProductDto>
             {
@@ -167,7 +177,10 @@ public sealed class ProductService : IProductService
                 .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
 
             if (result != null)
+            {
                 await HydrateCategoryPathsAsync(new[] { result }, cancellationToken);
+                await HydrateProductEnrichmentAsync(new[] { result }, cancellationToken);
+            }
 
             activity?.SetTag("product.found", result != null);
             activity?.SetStatus(ActivityStatusCode.Ok);
@@ -192,10 +205,21 @@ public sealed class ProductService : IProductService
     /// شرط‌های نوع‌دار را با AND به فیلتر زبان کوچک اضافه می‌کند و مرتب‌سازی آماده را (اگر باشد)
     /// جایگزین مرتب‌سازی زبان کوچک می‌کند. صفحه‌بندی دست نمی‌خورد.
     /// </summary>
+    private sealed record ResolvedAttrFilter(
+        int AttributeDefinitionId,
+        AttributeDataType DataType,
+        string[] Values,
+        bool? BoolValue,
+        decimal? MinNumber,
+        decimal? MaxNumber,
+        bool Unmatched);
+
     private static QueryContract<Product> ApplyCriteria(
         QueryContract<Product> query,
         ProductListCriteria criteria,
-        IReadOnlyCollection<int>? expandedCategoryIds = null)
+        IReadOnlyCollection<int>? expandedCategoryIds = null,
+        IReadOnlyList<ResolvedAttrFilter>? attrFilters = null,
+        DateTime? nowUtc = null)
     {
         var filter = query.Filter;
 
@@ -204,7 +228,25 @@ public sealed class ProductService : IProductService
 
         var q = criteria.Q?.Trim();
         if (!string.IsNullOrEmpty(q))
-            AddCondition(Bind<string>((p, s) => p.Name.Contains(s) || (p.Description != null && p.Description.Contains(s)), q));
+        {
+            var normQ = PersianTextNormalizer.Normalize(q);
+            if (!string.IsNullOrEmpty(normQ) && !string.Equals(normQ, q, StringComparison.Ordinal))
+            {
+                AddCondition(Bind<string>((p, s) =>
+                    p.Name.Contains(s)
+                    || (p.Description != null && p.Description.Contains(s))
+                    || (p.ShortDescription != null && p.ShortDescription.Contains(s))
+                    || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(s)), normQ));
+            }
+            else
+            {
+                AddCondition(Bind<string>((p, s) =>
+                    p.Name.Contains(s)
+                    || (p.Description != null && p.Description.Contains(s))
+                    || (p.ShortDescription != null && p.ShortDescription.Contains(s))
+                    || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(s)), q));
+            }
+        }
 
         if (criteria.CategoryId is int categoryId)
         {
@@ -231,6 +273,100 @@ public sealed class ProductService : IProductService
 
         if (criteria.InStock is bool inStock)
             AddCondition(inStock ? InStock : Negate(InStock));
+
+        if (criteria.MinPrice is decimal minPrice)
+        {
+            AddCondition(Bind<decimal>((p, min) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
+                l.Status == SellerProductStatus.Active
+                && l.Seller != null
+                && l.Seller.Status == SellerStatus.Approved
+                && l.Seller.IsActive
+                && l.Price >= min)), minPrice));
+        }
+
+        if (criteria.MaxPrice is decimal maxPrice)
+        {
+            AddCondition(Bind<decimal>((p, max) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
+                l.Status == SellerProductStatus.Active
+                && l.Seller != null
+                && l.Seller.Status == SellerStatus.Approved
+                && l.Seller.IsActive
+                && l.Price <= max)), maxPrice));
+        }
+
+        if (criteria.HasDiscount is bool hasDiscount)
+        {
+            var now = nowUtc ?? TimeProvider.System.GetUtcNow().UtcDateTime;
+            var onSale = Bind<DateTime>((p, current) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
+                l.Status == SellerProductStatus.Active
+                && l.Seller != null
+                && l.Seller.Status == SellerStatus.Approved
+                && l.Seller.IsActive
+                && l.CompareAtPrice != null
+                && l.CompareAtPrice > l.Price
+                && (l.SaleStartsAtUtc == null || l.SaleStartsAtUtc <= current)
+                && (l.SaleEndsAtUtc == null || l.SaleEndsAtUtc >= current))), now);
+
+            AddCondition(hasDiscount ? onSale : Negate(onSale));
+        }
+
+        if (attrFilters is { Count: > 0 })
+        {
+            foreach (var af in attrFilters)
+            {
+                if (af.Unmatched)
+                {
+                    AddCondition(p => false);
+                    continue;
+                }
+
+                var defId = af.AttributeDefinitionId;
+                switch (af.DataType)
+                {
+                    case AttributeDataType.Select:
+                    case AttributeDataType.MultiSelect:
+                    case AttributeDataType.ColorSwatch:
+                        var vals = af.Values;
+                        AddCondition(Bind<int, string[]>(
+                            (p, id, allowed) => p.SpecValues.Any(sv =>
+                                sv.AttributeDefinitionId == id
+                                && sv.AttributeOption != null
+                                && allowed.Contains(sv.AttributeOption.Value)),
+                            defId, vals));
+                        break;
+
+                    case AttributeDataType.Boolean when af.BoolValue.HasValue:
+                        AddCondition(Bind<int, bool>(
+                            (p, id, expected) => p.SpecValues.Any(sv =>
+                                sv.AttributeDefinitionId == id && sv.BoolValue == expected),
+                            defId, af.BoolValue.Value));
+                        break;
+
+                    case AttributeDataType.Number:
+                        if (af.MinNumber.HasValue)
+                            AddCondition(Bind<int, decimal>(
+                                (p, id, min) => p.SpecValues.Any(sv =>
+                                    sv.AttributeDefinitionId == id && sv.NumberValue != null && sv.NumberValue >= min),
+                                defId, af.MinNumber.Value));
+                        if (af.MaxNumber.HasValue)
+                            AddCondition(Bind<int, decimal>(
+                                (p, id, max) => p.SpecValues.Any(sv =>
+                                    sv.AttributeDefinitionId == id && sv.NumberValue != null && sv.NumberValue <= max),
+                                defId, af.MaxNumber.Value));
+                        break;
+
+                    case AttributeDataType.Text:
+                        var textVals = af.Values;
+                        AddCondition(Bind<int, string[]>(
+                            (p, id, allowed) => p.SpecValues.Any(sv =>
+                                sv.AttributeDefinitionId == id
+                                && sv.TextValue != null
+                                && allowed.Contains(sv.TextValue)),
+                            defId, textVals));
+                        break;
+                }
+            }
+        }
 
         var sorts = criteria.Sort is ProductListSort preset ? PresetSorts(preset) : query.Sorts;
 
@@ -268,6 +404,18 @@ public sealed class ProductService : IProductService
         return Expression.Lambda<Func<Product, bool>>(body, template.Parameters[0]);
     }
 
+    private static Expression<Func<Product, bool>> Bind<TArg1, TArg2>(
+        Expression<Func<Product, TArg1, TArg2, bool>> template,
+        TArg1 value1,
+        TArg2 value2)
+    {
+        var body = new ReplaceExpressionVisitor(template.Parameters[1], Expression.Constant(value1, typeof(TArg1)))
+            .Visit(template.Body)!;
+        body = new ReplaceExpressionVisitor(template.Parameters[2], Expression.Constant(value2, typeof(TArg2)))
+            .Visit(body)!;
+        return Expression.Lambda<Func<Product, bool>>(body, template.Parameters[0]);
+    }
+
     private static Expression<Func<Product, bool>> CombineAnd(
         Expression<Func<Product, bool>> left,
         Expression<Func<Product, bool>> right)
@@ -292,6 +440,50 @@ public sealed class ProductService : IProductService
         {
             new PresetSort((Expression<Func<Product, double>>)(p => p.AverageRating), true),
             new PresetSort((Expression<Func<Product, int>>)(p => p.ReviewCount), true),
+            new PresetSort((Expression<Func<Product, int>>)(p => p.ProductId), false)
+        },
+        ProductListSort.PriceAsc => new ISortDefinition<Product>[]
+        {
+            new PresetSort((Expression<Func<Product, double>>)(p =>
+                p.Variants
+                    .Where(v => v.IsActive)
+                    .SelectMany(v => v.Listings)
+                    .Where(l => l.Status == SellerProductStatus.Active
+                                && l.Seller != null
+                                && l.Seller.Status == SellerStatus.Approved
+                                && l.Seller.IsActive)
+                    .Select(l => (double?)l.Price)
+                    .Min() ?? double.MaxValue), false),
+            new PresetSort((Expression<Func<Product, int>>)(p => p.ProductId), false)
+        },
+        ProductListSort.PriceDesc => new ISortDefinition<Product>[]
+        {
+            new PresetSort((Expression<Func<Product, double>>)(p =>
+                p.Variants
+                    .Where(v => v.IsActive)
+                    .SelectMany(v => v.Listings)
+                    .Where(l => l.Status == SellerProductStatus.Active
+                                && l.Seller != null
+                                && l.Seller.Status == SellerStatus.Approved
+                                && l.Seller.IsActive)
+                    .Select(l => (double?)l.Price)
+                    .Min() ?? -1.0), true),
+            new PresetSort((Expression<Func<Product, int>>)(p => p.ProductId), false)
+        },
+        ProductListSort.Discount => new ISortDefinition<Product>[]
+        {
+            new PresetSort((Expression<Func<Product, double>>)(p =>
+                p.Variants
+                    .Where(v => v.IsActive)
+                    .SelectMany(v => v.Listings)
+                    .Where(l => l.Status == SellerProductStatus.Active
+                                && l.Seller != null
+                                && l.Seller.Status == SellerStatus.Approved
+                                && l.Seller.IsActive
+                                && l.CompareAtPrice != null
+                                && l.CompareAtPrice > l.Price)
+                    .Select(l => (double?)(((double)l.CompareAtPrice!.Value - (double)l.Price) / (double)l.CompareAtPrice.Value * 100.0))
+                    .Max() ?? 0.0), true),
             new PresetSort((Expression<Func<Product, int>>)(p => p.ProductId), false)
         },
         _ => new ISortDefinition<Product>[]
@@ -340,6 +532,7 @@ public sealed class ProductService : IProductService
             var entity = _mapper.Map<Product>(dto);
             entity.CategoryId ??= subcategory?.CategoryId;
             entity.Slug = await ResolveUniqueSlugAsync(ProductSlug.FromName(dto.Name), null, cancellationToken);
+            entity.NormalizedSearchText = PersianTextNormalizer.BuildSearchText(entity.Name, entity.ShortDescription, entity.Description);
             await _unitOfWork.Repository<Product>().AddAsync(entity, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -428,6 +621,7 @@ public sealed class ProductService : IProductService
                 entity.Slug = await ResolveUniqueSlugAsync(ProductSlug.FromName(dto.Name), entity.ProductId, cancellationToken);
 
             _mapper.Map(dto, entity);
+            entity.NormalizedSearchText = PersianTextNormalizer.BuildSearchText(entity.Name, entity.ShortDescription, entity.Description);
 
             _unitOfWork.Repository<Product>().Update(entity);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -690,7 +884,10 @@ public sealed class ProductService : IProductService
         var dto = await _unitOfWork.Repository<Product>()
             .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
         if (dto is not null)
+        {
             await HydrateCategoryPathsAsync(new[] { dto }, cancellationToken);
+            await HydrateProductEnrichmentAsync(new[] { dto }, cancellationToken);
+        }
         return dto;
     }
 
@@ -705,9 +902,341 @@ public sealed class ProductService : IProductService
         var dto = await _unitOfWork.Repository<Product>()
             .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
         if (dto is not null)
+        {
             await HydrateCategoryPathsAsync(new[] { dto }, cancellationToken);
+            await HydrateProductEnrichmentAsync(new[] { dto }, cancellationToken);
+        }
         return dto;
     }
+
+    /// <summary>Phase 16 (Batch 97): محاسبهٔ فیلترهای جانبی (بازهٔ قیمت، برندها و ویژگی‌های فنی فیلترپذیر).</summary>
+    public async Task<ProductFacetsDto> GetFacetsAsync(
+        ProductListCriteria criteria,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyCollection<int>? expandedCategoryIds = criteria.CategoryId.HasValue
+            ? await ResolveDescendantCategoryIdsAsync(criteria.CategoryId.Value, cancellationToken)
+            : null;
+        var resolvedAttrFilters = await ResolveAttributeFiltersAsync(criteria.Attrs, cancellationToken);
+        var now = UtcNow;
+
+        var contract = ApplyCriteria(new QueryContract<Product>(), criteria, expandedCategoryIds, resolvedAttrFilters, now);
+        var spec = contract.ToSpec();
+        spec.Where(p => p.IsActive);
+
+        var matched = await _unitOfWork.Repository<Product>()
+            .ListAsync(spec, p => new
+            {
+                p.ProductId,
+                p.BrandId,
+                BrandName = p.Brand != null ? p.Brand.Name : null,
+                BrandSlug = p.Brand != null ? p.Brand.Slug : null,
+                Listings = p.Variants
+                    .Where(v => v.IsActive)
+                    .SelectMany(v => v.Listings)
+                    .Where(l => l.Status == SellerProductStatus.Active
+                                && l.Seller != null
+                                && l.Seller.Status == SellerStatus.Approved
+                                && l.Seller.IsActive)
+                    .Select(l => new
+                    {
+                        l.Price,
+                        l.CompareAtPrice,
+                        l.SaleStartsAtUtc,
+                        l.SaleEndsAtUtc,
+                        HasStock = l.Inventories.Any(inv => inv.IsActive && inv.Quantity > 0)
+                    })
+                    .ToList()
+            }, cancellationToken);
+
+        var facets = new ProductFacetsDto
+        {
+            TotalMatchingProducts = matched.Count
+        };
+
+        if (matched.Count == 0)
+            return facets;
+
+        var allPrices = new List<decimal>();
+        foreach (var item in matched)
+        {
+            var prices = item.Listings.Select(l => l.Price).ToList();
+            if (prices.Count > 0)
+                allPrices.AddRange(prices);
+
+            if (item.Listings.Any(l => l.HasStock))
+                facets.InStockCount++;
+
+            if (item.Listings.Any(l => IsActiveSale(l.Price, l.CompareAtPrice, l.SaleStartsAtUtc, l.SaleEndsAtUtc, now)))
+                facets.OnSaleCount++;
+        }
+
+        if (allPrices.Count > 0)
+        {
+            facets.MinPrice = allPrices.Min();
+            facets.MaxPrice = allPrices.Max();
+        }
+
+        facets.Brands = matched
+            .Where(m => m.BrandId.HasValue && !string.IsNullOrEmpty(m.BrandName))
+            .GroupBy(m => new { BrandId = m.BrandId!.Value, Name = m.BrandName!, Slug = m.BrandSlug ?? string.Empty })
+            .Select(g => new BrandFacetDto
+            {
+                BrandId = g.Key.BrandId,
+                Name = g.Key.Name,
+                Slug = g.Key.Slug,
+                Count = g.Count()
+            })
+            .OrderByDescending(b => b.Count)
+            .ThenBy(b => b.Name)
+            .ToList();
+
+        var specRepo = _unitOfWork.Repository<ProductSpecValue>();
+        if (specRepo is null)
+            return facets;
+
+        var productIds = matched.Select(m => m.ProductId).ToList();
+        var specRows = await specRepo.ListAsync(
+            new Spec<ProductSpecValue>()
+                .Where(sv => productIds.Contains(sv.ProductId))
+                .Include(sv => sv.AttributeDefinition)
+                .Include(sv => sv.AttributeOption),
+            cancellationToken);
+
+        var filterableGroups = specRows
+            .Where(sv => sv.AttributeDefinition is { IsActive: true, IsFilterable: true })
+            .GroupBy(sv => sv.AttributeDefinitionId)
+            .OrderBy(g => g.First().AttributeDefinition!.DisplayOrder)
+            .ThenBy(g => g.First().AttributeDefinition!.DisplayName);
+
+        foreach (var group in filterableGroups)
+        {
+            var def = group.First().AttributeDefinition!;
+            var attrFacet = new AttributeFacetDto
+            {
+                AttributeDefinitionId = def.AttributeDefinitionId,
+                Code = def.Code,
+                DisplayName = def.DisplayName,
+                DataType = def.DataType,
+                Unit = def.Unit
+            };
+
+            switch (def.DataType)
+            {
+                case AttributeDataType.Select:
+                case AttributeDataType.MultiSelect:
+                case AttributeDataType.ColorSwatch:
+                    attrFacet.Options = group
+                        .Where(r => r.AttributeOption is { IsActive: true } && r.AttributeOptionId.HasValue)
+                        .GroupBy(r => r.AttributeOptionId!.Value)
+                        .Select(og =>
+                        {
+                            var opt = og.First().AttributeOption!;
+                            return new AttributeOptionFacetDto
+                            {
+                                AttributeOptionId = opt.AttributeOptionId,
+                                Value = opt.Value,
+                                DisplayLabel = opt.DisplayLabel,
+                                ColorHex = opt.ColorHex,
+                                Count = og.Select(x => x.ProductId).Distinct().Count()
+                            };
+                        })
+                        .OrderByDescending(o => o.Count)
+                        .ThenBy(o => o.DisplayLabel)
+                        .ToList();
+                    break;
+
+                case AttributeDataType.Number:
+                    var numbers = group.Where(r => r.NumberValue.HasValue).Select(r => r.NumberValue!.Value).ToList();
+                    if (numbers.Count > 0)
+                    {
+                        attrFacet.MinNumber = numbers.Min();
+                        attrFacet.MaxNumber = numbers.Max();
+                    }
+                    break;
+
+                case AttributeDataType.Boolean:
+                    attrFacet.TrueCount = group.Where(r => r.BoolValue == true).Select(r => r.ProductId).Distinct().Count();
+                    attrFacet.FalseCount = group.Where(r => r.BoolValue == false).Select(r => r.ProductId).Distinct().Count();
+                    break;
+            }
+
+            facets.Attributes.Add(attrFacet);
+        }
+
+        return facets;
+    }
+
+    private async Task<IReadOnlyList<ResolvedAttrFilter>> ResolveAttributeFiltersAsync(
+        string? attrsQuery,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(attrsQuery))
+            return Array.Empty<ResolvedAttrFilter>();
+
+        var parsed = new List<(string Code, string[] Values)>();
+        foreach (var clause in attrsQuery.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var colon = clause.IndexOf(':');
+            if (colon <= 0 || colon >= clause.Length - 1)
+                continue;
+
+            var code = clause[..colon].Trim().ToLowerInvariant();
+            var vals = clause[(colon + 1)..]
+                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+            if (vals.Length > 0)
+                parsed.Add((code, vals));
+        }
+
+        if (parsed.Count == 0)
+            return Array.Empty<ResolvedAttrFilter>();
+
+        var defRepo = _unitOfWork.Repository<AttributeDefinition>();
+        if (defRepo is null)
+            return Array.Empty<ResolvedAttrFilter>();
+
+        var codes = parsed.Select(p => p.Code).Distinct().ToList();
+        var defs = (await defRepo.ListAsync(
+            new Spec<AttributeDefinition>().Where(a => codes.Contains(a.Code) && a.IsActive),
+            cancellationToken))
+            .ToDictionary(a => a.Code, StringComparer.OrdinalIgnoreCase);
+
+        var result = new List<ResolvedAttrFilter>(parsed.Count);
+        foreach (var (code, vals) in parsed)
+        {
+            if (!defs.TryGetValue(code, out var def))
+            {
+                result.Add(new ResolvedAttrFilter(0, AttributeDataType.Text, vals, null, null, null, Unmatched: true));
+                continue;
+            }
+
+            switch (def.DataType)
+            {
+                case AttributeDataType.Boolean:
+                    if (bool.TryParse(vals[0], out var b))
+                        result.Add(new ResolvedAttrFilter(def.AttributeDefinitionId, def.DataType, vals, b, null, null, false));
+                    else
+                        result.Add(new ResolvedAttrFilter(def.AttributeDefinitionId, def.DataType, vals, null, null, null, Unmatched: true));
+                    break;
+
+                case AttributeDataType.Number:
+                    var raw = vals[0];
+                    decimal? min = null;
+                    decimal? max = null;
+                    var ok = false;
+                    if (raw.Contains("..", StringComparison.Ordinal))
+                    {
+                        var parts = raw.Split("..", 2);
+                        var leftOk = string.IsNullOrWhiteSpace(parts[0]) || decimal.TryParse(parts[0], NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedMin) && (min = parsedMin).HasValue;
+                        var rightOk = string.IsNullOrWhiteSpace(parts[1]) || decimal.TryParse(parts[1], NumberStyles.Number, CultureInfo.InvariantCulture, out var parsedMax) && (max = parsedMax).HasValue;
+                        ok = leftOk && rightOk && (min.HasValue || max.HasValue);
+                    }
+                    else if (decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var exact))
+                    {
+                        min = exact;
+                        max = exact;
+                        ok = true;
+                    }
+
+                    result.Add(new ResolvedAttrFilter(def.AttributeDefinitionId, def.DataType, vals, null, min, max, Unmatched: !ok));
+                    break;
+
+                default:
+                    result.Add(new ResolvedAttrFilter(def.AttributeDefinitionId, def.DataType, vals, null, null, null, false));
+                    break;
+            }
+        }
+
+        return result;
+    }
+
+    private async Task HydrateProductEnrichmentAsync(IEnumerable<ProductDto> products, CancellationToken cancellationToken)
+    {
+        var list = products.ToList();
+        if (list.Count == 0)
+            return;
+
+        var now = UtcNow;
+        foreach (var product in list)
+        {
+            decimal? minCompareAt = null;
+            int? maxDiscount = null;
+
+            foreach (var variant in product.Variants)
+            {
+                foreach (var listing in variant.Listings)
+                {
+                    if (IsActiveSale(listing.Price, listing.CompareAtPrice, listing.SaleStartsAtUtc, listing.SaleEndsAtUtc, now))
+                    {
+                        var pct = ComputeDiscountPercent(listing.Price, listing.CompareAtPrice!.Value);
+                        listing.DiscountPercent = pct;
+                        if (!maxDiscount.HasValue || pct > maxDiscount.Value)
+                            maxDiscount = pct;
+                        if (product.MinPrice.HasValue && listing.Price == product.MinPrice.Value)
+                            minCompareAt = listing.CompareAtPrice;
+                    }
+                    else
+                    {
+                        listing.DiscountPercent = null;
+                    }
+                }
+            }
+
+            product.MinCompareAtPrice = minCompareAt;
+            product.MaxDiscountPercent = maxDiscount;
+        }
+
+        var specRepo = _unitOfWork.Repository<ProductSpecValue>();
+        if (specRepo is null)
+            return;
+
+        var productIds = list.Select(p => p.ProductId).Distinct().ToList();
+        var specRows = await specRepo.ListAsync(
+            new Spec<ProductSpecValue>()
+                .Where(sv => productIds.Contains(sv.ProductId))
+                .Include(sv => sv.AttributeDefinition)
+                .Include(sv => sv.AttributeOption),
+            cancellationToken);
+
+        var byProduct = specRows.GroupBy(r => r.ProductId).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var product in list)
+        {
+            if (!byProduct.TryGetValue(product.ProductId, out var rows))
+                continue;
+
+            product.Specs = rows
+                .OrderBy(r => r.AttributeDefinition?.DisplayOrder ?? 0)
+                .ThenBy(r => r.AttributeDefinition?.DisplayName)
+                .Select(r => new ProductSpecValueDto
+                {
+                    ProductSpecValueId = r.ProductSpecValueId,
+                    ProductId = r.ProductId,
+                    AttributeDefinitionId = r.AttributeDefinitionId,
+                    Code = r.AttributeDefinition?.Code ?? string.Empty,
+                    DisplayName = r.AttributeDefinition?.DisplayName ?? string.Empty,
+                    DataType = r.AttributeDefinition?.DataType ?? AttributeDataType.Text,
+                    Unit = r.AttributeDefinition?.Unit,
+                    AttributeOptionId = r.AttributeOptionId,
+                    OptionValue = r.AttributeOption?.Value,
+                    OptionLabel = r.AttributeOption?.DisplayLabel,
+                    ColorHex = r.AttributeOption?.ColorHex,
+                    TextValue = r.TextValue,
+                    NumberValue = r.NumberValue,
+                    BoolValue = r.BoolValue
+                })
+                .ToList();
+        }
+    }
+
+    private static bool IsActiveSale(decimal price, decimal? compareAtPrice, DateTime? startsAtUtc, DateTime? endsAtUtc, DateTime nowUtc)
+        => compareAtPrice.HasValue
+           && compareAtPrice.Value > price
+           && (!startsAtUtc.HasValue || startsAtUtc.Value <= nowUtc)
+           && (!endsAtUtc.HasValue || endsAtUtc.Value >= nowUtc);
+
+    private static int ComputeDiscountPercent(decimal price, decimal compareAtPrice)
+        => Math.Clamp((int)Math.Round((double)((compareAtPrice - price) / compareAtPrice * 100m)), 1, 99);
 
     #endregion
 
@@ -753,7 +1282,11 @@ public sealed class ProductService : IProductService
             Name = dto.Name,
             Sku = sku,
             Barcode = dto.Barcode,
-            IsActive = dto.IsActive
+            IsActive = dto.IsActive,
+            WeightGrams = dto.WeightGrams,
+            LengthCm = dto.LengthCm,
+            WidthCm = dto.WidthCm,
+            HeightCm = dto.HeightCm
         };
 
         await _unitOfWork.Repository<ProductVariant>().AddAsync(variant, cancellationToken);
@@ -899,6 +1432,10 @@ public sealed class ProductService : IProductService
             variant.Sku = sku;
             variant.Barcode = dto.Barcode;
             variant.IsActive = dto.IsActive;
+            variant.WeightGrams = dto.WeightGrams;
+            variant.LengthCm = dto.LengthCm;
+            variant.WidthCm = dto.WidthCm;
+            variant.HeightCm = dto.HeightCm;
 
             _unitOfWork.Repository<ProductVariant>().Update(variant);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -1088,6 +1625,7 @@ public sealed class ProductService : IProductService
                 .Include(l => l.Inventories),
                 cancellationToken);
 
+        var now = UtcNow;
         dto.Listings = listings
             .Select(l => new VariantListingDto
             {
@@ -1095,6 +1633,12 @@ public sealed class ProductService : IProductService
                 SellerId = l.SellerId,
                 SellerStoreName = l.Seller?.StoreName ?? string.Empty,
                 Price = l.Price,
+                CompareAtPrice = l.CompareAtPrice,
+                DiscountPercent = IsActiveSale(l.Price, l.CompareAtPrice, l.SaleStartsAtUtc, l.SaleEndsAtUtc, now)
+                    ? ComputeDiscountPercent(l.Price, l.CompareAtPrice!.Value)
+                    : null,
+                SaleStartsAtUtc = l.SaleStartsAtUtc,
+                SaleEndsAtUtc = l.SaleEndsAtUtc,
                 AvailableQuantity = l.Inventories.Where(inv => inv.IsActive).Sum(inv => inv.Quantity)
             })
             .Where(l => l.AvailableQuantity > 0)

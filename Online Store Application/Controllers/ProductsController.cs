@@ -103,11 +103,41 @@ public class ProductsController : ControllerBase
             SubcategoryId = query.SubcategoryId,
             BrandId = query.BrandId,
             InStock = query.InStock,
+            MinPrice = query.MinPrice,
+            MaxPrice = query.MaxPrice,
+            HasDiscount = query.HasDiscount,
+            Attrs = query.Attrs,
             Sort = sortPreset
         };
 
         var result = await _productService.GetByQueryAsync(validation.Value!, criteria, canSeeInactive, cancellationToken);
         return Ok(result);
+    }
+
+    // ================= GET FACETS =================
+    /// <summary>Phase 16 (Batch 97): محاسبهٔ فیلترهای جانبی (بازهٔ قیمت، برندها و ویژگی‌های فنی) برای فروشگاه.</summary>
+    [HttpGet("facets")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ProductFacetsDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ProductFacetsDto>> GetProductFacets(
+        [FromQuery] ProductListQueryDto query,
+        CancellationToken cancellationToken = default)
+    {
+        var criteria = new ProductListCriteria
+        {
+            Q = query.Q,
+            CategoryId = query.CategoryId,
+            SubcategoryId = query.SubcategoryId,
+            BrandId = query.BrandId,
+            InStock = query.InStock,
+            MinPrice = query.MinPrice,
+            MaxPrice = query.MaxPrice,
+            HasDiscount = query.HasDiscount,
+            Attrs = query.Attrs
+        };
+
+        return Ok(await _productService.GetFacetsAsync(criteria, cancellationToken));
     }
 
     // ================= GET BY SLUG =================

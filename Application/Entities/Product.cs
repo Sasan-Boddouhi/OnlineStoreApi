@@ -20,6 +20,26 @@ namespace Application.Entities
         [MaxLength(250)]
         public string? Description { get; set; }
 
+        // ---------------- Phase 16 (Batch 97): محتوای غنی محصول و سئو ----------------
+
+        [MaxLength(500)]
+        public string? ShortDescription { get; set; }
+
+        public string? FullDescription { get; set; }
+
+        [MaxLength(200)]
+        public string? MetaTitle { get; set; }
+
+        [MaxLength(500)]
+        public string? MetaDescription { get; set; }
+
+        /// <summary>راهنمای سایز (پوشاک) یا مشخصات/جداول JSON دلخواه هر صنف.</summary>
+        public string? SizeGuideOrSpecJson { get; set; }
+
+        /// <summary>متن نرمال‌شدهٔ فارسی برای جست‌وجوی سریع (ی/ک و ارقام یکدست).</summary>
+        [MaxLength(500)]
+        public string? NormalizedSearchText { get; set; }
+
         /// <summary>
         /// Batch 61 (S3، S9، PM-02): شناسهٔ یکتای سئو. در ساخت/ویرایش از نام ساخته می‌شود و برای رکوردهای
         /// قدیمی در مایگریشن پر می‌شود. قیمت، بارکد، تصویر شاخص و تاریخ انقضا دیگر روی محصول نیستند:

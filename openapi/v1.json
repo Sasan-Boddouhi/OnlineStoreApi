@@ -17491,7 +17491,7 @@
           {
             "name": "Q",
             "in": "query",
-            "description": "جستجوی متنی در نام یا توضیح محصول (شامل‌بودن، حداکثر ۱۰۰ نویسه).",
+            "description": "جستجوی متنی در نام یا توضیح محصول با نرمال‌سازی فارسی (حداکثر ۱۰۰ نویسه).",
             "schema": {
               "type": "string"
             }
@@ -17499,7 +17499,7 @@
           {
             "name": "CategoryId",
             "in": "query",
-            "description": "فقط محصولات زیردسته‌های این دسته.",
+            "description": "فقط محصولات این دسته و تمام دسته‌های زیرشاخهٔ آن در درخت.",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -17526,9 +17526,43 @@
           {
             "name": "InStock",
             "in": "query",
-            "description": "`true`: فقط محصولاتی که دست‌کم یک پیشنهاد فروش قابل خرید دارند (واریانت فعال، پیشنهاد فعال،\n            فروشندهٔ تأییدشده و فعال، موجودی فعال بیشتر از صفر). `false`: فقط محصولاتی که هیچ‌کدام ندارند.",
+            "description": "`true`: فقط کالاهای موجود قابل خرید؛ `false`: فقط ناموجود.",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "MinPrice",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): کمینهٔ قیمت (ریال).",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "MaxPrice",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): بیشینهٔ قیمت (ریال).",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "HasDiscount",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): `true`: فقط کالاهای دارای تخفیف فعال (CompareAtPrice > Price).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Attrs",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): فیلتر ویژگی‌های فنی به قالب `code:v1,v2;code2:true;wattage:500..1500`.\nبین ویژگی‌ها AND و بین مقدارهای یک ویژگی OR برقرار است.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -17542,7 +17576,7 @@
           {
             "name": "Sort",
             "in": "query",
-            "description": "یکی از `newest`، `rating`، `name`؛ یا برای سازگاری، فهرست فیلدهای مجاز با ویرگول\nو `-` برای نزولی (مثل `-name`). مقدار ناشناخته ← 422.",
+            "description": "یکی از `newest`، `rating`، `name`، `price_asc`، `price_desc`، `discount`؛\nیا فهرست فیلدهای مجاز با ویرگول و `-` برای نزولی.",
             "schema": {
               "type": "string"
             }
@@ -18048,6 +18082,269 @@
               "PHONE_NOT_VERIFIED",
               "QUANTITY_INVALID_FOR_UNIT"
             ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/products/facets": {
+      "get": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Phase 16 (Batch 97): محاسبهٔ فیلترهای جانبی (بازهٔ قیمت، برندها و ویژگی‌های فنی) برای فروشگاه.",
+        "operationId": "Products_GetProductFacets",
+        "parameters": [
+          {
+            "name": "Q",
+            "in": "query",
+            "description": "جستجوی متنی در نام یا توضیح محصول با نرمال‌سازی فارسی (حداکثر ۱۰۰ نویسه).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "CategoryId",
+            "in": "query",
+            "description": "فقط محصولات این دسته و تمام دسته‌های زیرشاخهٔ آن در درخت.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "SubcategoryId",
+            "in": "query",
+            "description": "فقط محصولات این زیردسته.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "BrandId",
+            "in": "query",
+            "description": "فقط محصولات این برند.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "InStock",
+            "in": "query",
+            "description": "`true`: فقط کالاهای موجود قابل خرید؛ `false`: فقط ناموجود.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "MinPrice",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): کمینهٔ قیمت (ریال).",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "MaxPrice",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): بیشینهٔ قیمت (ریال).",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "HasDiscount",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): `true`: فقط کالاهای دارای تخفیف فعال (CompareAtPrice > Price).",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "Attrs",
+            "in": "query",
+            "description": "Phase 16 (Batch 97): فیلتر ویژگی‌های فنی به قالب `code:v1,v2;code2:true;wattage:500..1500`.\nبین ویژگی‌ها AND و بین مقدارهای یک ویژگی OR برقرار است.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Filter",
+            "in": "query",
+            "description": "فیلتر زبان کوچک؛ دستور زبان در `docs/api-query-syntax.md`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Sort",
+            "in": "query",
+            "description": "یکی از `newest`، `rating`، `name`، `price_asc`، `price_desc`، `discount`؛\nیا فهرست فیلدهای مجاز با ویرگول و `-` برای نزولی.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "PageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "PageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "IncludeInactive",
+            "in": "query",
+            "description": "فقط برای دارندهٔ مجوز مدیریت کاتالوگ اثر دارد؛ برای بقیه بی‌صدا نادیده گرفته می‌شود.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFacetsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFacetsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFacetsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
           },
           "429": {
             "description": "Rate limit exceeded; see the Retry-After header.",
@@ -19996,6 +20293,10 @@
                   },
                   "IsPrimary": {
                     "type": "boolean"
+                  },
+                  "VariantId": {
+                    "type": "integer",
+                    "format": "int32"
                   }
                 }
               },
@@ -20007,6 +20308,9 @@
                   "style": "form"
                 },
                 "IsPrimary": {
+                  "style": "form"
+                },
+                "VariantId": {
                   "style": "form"
                 }
               }
@@ -37331,6 +37635,11 @@
           },
           "isPrimary": {
             "type": "boolean"
+          },
+          "variantId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -37598,6 +37907,62 @@
         },
         "additionalProperties": false
       },
+      "AttributeFacetDto": {
+        "required": [
+          "attributeDefinitionId",
+          "code",
+          "dataType",
+          "displayName",
+          "falseCount",
+          "options",
+          "trueCount"
+        ],
+        "type": "object",
+        "properties": {
+          "attributeDefinitionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "dataType": {
+            "$ref": "#/components/schemas/AttributeDataType"
+          },
+          "unit": {
+            "type": "string",
+            "nullable": true
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributeOptionFacetDto"
+            }
+          },
+          "minNumber": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxNumber": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "trueCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "falseCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "AttributeOptionDto": {
         "required": [
           "attributeDefinitionId",
@@ -37633,6 +37998,36 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "AttributeOptionFacetDto": {
+        "required": [
+          "attributeOptionId",
+          "count",
+          "displayLabel",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "attributeOptionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "value": {
+            "type": "string"
+          },
+          "displayLabel": {
+            "type": "string"
+          },
+          "colorHex": {
+            "type": "string",
+            "nullable": true
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -37788,6 +38183,32 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BrandFacetDto": {
+        "required": [
+          "brandId",
+          "count",
+          "name",
+          "slug"
+        ],
+        "type": "object",
+        "properties": {
+          "brandId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         },
         "additionalProperties": false
@@ -38903,6 +39324,29 @@
             "type": "string",
             "nullable": true
           },
+          "shortDescription": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "fullDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaTitle": {
+            "maxLength": 200,
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "sizeGuideOrSpecJson": {
+            "type": "string",
+            "nullable": true
+          },
           "brandId": {
             "type": "integer",
             "format": "int32",
@@ -38978,6 +39422,26 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "weightGrams": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lengthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "widthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           },
           "attributes": {
             "type": "array",
@@ -39138,6 +39602,21 @@
             "minimum": 0.01,
             "type": "number",
             "format": "double"
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "saleStartsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "saleEndsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "status": {
             "$ref": "#/components/schemas/SellerProductStatus"
@@ -40862,6 +41341,7 @@
           "reviewCount",
           "sellerCount",
           "slug",
+          "specs",
           "subcategoryId",
           "subcategoryName",
           "unit",
@@ -40881,6 +41361,26 @@
             "description": "Batch 61: شناسهٔ یکتای سئو؛ مسیر `GET products/by-slug/{slug}`."
           },
           "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "shortDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "fullDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeGuideOrSpecJson": {
             "type": "string",
             "nullable": true
           },
@@ -40930,6 +41430,18 @@
             "format": "double",
             "nullable": true
           },
+          "minCompareAtPrice": {
+            "type": "number",
+            "description": "Phase 16 (Batch 97): قیمت خط‌خوردهٔ متناظر با کمترین قیمت (در صورت تخفیف فعال).",
+            "format": "double",
+            "nullable": true
+          },
+          "maxDiscountPercent": {
+            "type": "integer",
+            "description": "Phase 16 (Batch 97): بیشترین درصد تخفیف فعال بین پیشنهادهای این محصول (۱ تا ۹۹؛ null بدون تخفیف).",
+            "format": "int32",
+            "nullable": true
+          },
           "inStock": {
             "type": "boolean",
             "description": "Batch 61: دست‌کم یک پیشنهاد قابل خرید با موجودی فعال بیشتر از صفر دارد."
@@ -40967,6 +41479,13 @@
             "type": "integer",
             "description": "Phase 7: تعداد نظرات تأییدشده.",
             "format": "int32"
+          },
+          "specs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSpecValueDto"
+            },
+            "description": "Phase 16 (Batch 97): جدول مشخصات فنی ساختاریافتهٔ محصول."
           }
         },
         "additionalProperties": false
@@ -41017,6 +41536,54 @@
         },
         "additionalProperties": false
       },
+      "ProductFacetsDto": {
+        "required": [
+          "attributes",
+          "brands",
+          "inStockCount",
+          "onSaleCount",
+          "totalMatchingProducts"
+        ],
+        "type": "object",
+        "properties": {
+          "totalMatchingProducts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "maxPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "inStockCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "onSaleCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "brands": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrandFacetDto"
+            }
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttributeFacetDto"
+            }
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 16 (Batch 97) — خروجی فیلترهای جانبی (Faceted Search) برای فروشگاه‌ساز."
+      },
       "ProductImageDto": {
         "required": [
           "isPrimary",
@@ -41048,6 +41615,11 @@
           },
           "isPrimary": {
             "type": "boolean"
+          },
+          "variantId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -41329,6 +41901,26 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "weightGrams": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lengthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "widthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           },
           "attributes": {
             "type": "array",
@@ -42617,6 +43209,21 @@
             "type": "number",
             "format": "double"
           },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "saleStartsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "saleEndsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "$ref": "#/components/schemas/SellerProductStatus"
           }
@@ -43304,6 +43911,26 @@
             "type": "number",
             "format": "double"
           },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "saleStartsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "saleEndsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "$ref": "#/components/schemas/SellerProductStatus"
           },
@@ -43313,7 +43940,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Phase 16 (Batch 94) — نتیجهٔ ثبت یا ویرایش پیشنهاد فروش مستقیم فروشگاه."
+        "description": "Phase 16 (Batch 94/97) — نتیجهٔ ثبت یا ویرایش پیشنهاد فروش مستقیم فروشگاه."
       },
       "SubcategoryCountDto": {
         "required": [
@@ -43883,6 +44510,26 @@
           "description": {
             "type": "string"
           },
+          "shortDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "fullDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "sizeGuideOrSpecJson": {
+            "type": "string",
+            "nullable": true
+          },
           "unit": {
             "$ref": "#/components/schemas/UnitOfMeasurement"
           },
@@ -43959,6 +44606,26 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "weightGrams": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "lengthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "widthCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "heightCm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
           },
           "attributes": {
             "type": "array",
@@ -44081,6 +44748,21 @@
           "price": {
             "type": "number",
             "format": "double"
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "saleStartsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "saleEndsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "status": {
             "$ref": "#/components/schemas/SellerProductStatus"
@@ -44342,6 +45024,21 @@
             "type": "number",
             "format": "double"
           },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "saleStartsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "saleEndsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "status": {
             "$ref": "#/components/schemas/SellerProductStatus"
           },
@@ -44359,7 +45056,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Phase 16 (Batch 94) — ثبت یا ویرایش سریع قیمت و موجودی یک تنوع محصول برای خودِ فروشگاه\n(بدون نیاز به ثبت‌نام فروشنده یا KYC؛ مناسب حالت تک‌فروشنده و مدیریت مستقیم کاتالوگ)."
+        "description": "Phase 16 (Batch 94/97) — ثبت یا ویرایش سریع قیمت، قیمت خط‌خورده و موجودی یک تنوع محصول برای خودِ فروشگاه\n(بدون نیاز به ثبت‌نام فروشنده یا KYC؛ مناسب حالت تک‌فروشنده و مدیریت مستقیم کاتالوگ)."
       },
       "UserDto": {
         "required": [
@@ -44628,6 +45325,26 @@
           "price": {
             "type": "number",
             "format": "double"
+          },
+          "compareAtPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "discountPercent": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "saleStartsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "saleEndsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "availableQuantity": {
             "type": "number",

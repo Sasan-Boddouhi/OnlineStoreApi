@@ -91,7 +91,12 @@ public static class RialJsonConvention
         "discountPercentage",
         "commissionRate",
         "vatRate",
-        "numberValue"
+        "numberValue",
+        "lengthCm",
+        "widthCm",
+        "heightCm",
+        "minNumber",
+        "maxNumber"
     };
 
     public static void Apply(JsonTypeInfo typeInfo)

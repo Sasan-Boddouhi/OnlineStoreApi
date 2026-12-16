@@ -674,7 +674,14 @@ namespace DataLayer.Context
                     .HasForeignKey(i => i.ProductId)
                     .OnDelete(DeleteBehavior.Cascade);
 
+                // Phase 16 (Batch 97): Restrict برای جلوگیری از چند مسیر Cascade در SQL Server.
+                entity.HasOne(i => i.Variant)
+                    .WithMany(v => v.Images)
+                    .HasForeignKey(i => i.VariantId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 entity.HasIndex(i => new { i.ProductId, i.SortOrder });
+                entity.HasIndex(i => i.VariantId);
 
                 // حداکثر یک تصویر شاخص برای هر محصول — در سطح دیتابیس، نه فقط کد.
                 entity.HasIndex(i => i.ProductId)
@@ -739,9 +746,17 @@ namespace DataLayer.Context
 
             modelBuilder.Entity<SellerProduct>(entity =>
             {
+                entity.Property(sp => sp.CompareAtPrice).HasPrecision(18, 2);
                 entity.Property(sp => sp.RowVersion)
                     .IsRowVersion()
                     .IsConcurrencyToken();
+            });
+
+            modelBuilder.Entity<ProductVariant>(entity =>
+            {
+                entity.Property(v => v.LengthCm).HasPrecision(10, 2);
+                entity.Property(v => v.WidthCm).HasPrecision(10, 2);
+                entity.Property(v => v.HeightCm).HasPrecision(10, 2);
             });
 
             modelBuilder.Entity<Payment>(entity =>
