@@ -611,6 +611,9 @@ The repository documentation is maintained in English.
 
 | Document | Purpose |
 |---|---|
+| [`docs/api-contract.md`](docs/api-contract.md) | Frozen OpenAPI v1 contract, error codes, and client-facing change log |
+| [`docs/white-label-setup.md`](docs/white-label-setup.md) | White-Label per-client Docker setup and niche store bootstrap guide |
+| [`docs/plans/universal-ecommerce-roadmap.md`](docs/plans/universal-ecommerce-roadmap.md) | Phase 16 completed summary and Phase 17 frontend implementation plan |
 | [`docs/architecture.md`](docs/architecture.md) | Architecture, layers, dependencies, and application structure |
 | [`docs/authentication.md`](docs/authentication.md) | Authentication, JWT, sessions, refresh tokens, and authorization |
 | [`docs/deployment.md`](docs/deployment.md) | Docker and production deployment behavior |
@@ -668,8 +671,12 @@ Documentation-only changes are excluded from the push-triggered CI workflow by t
 - [x] OpenTelemetry + Jaeger + Prometheus + Grafana
 - [x] CI/CD Pipeline with Rollback Automation
 - [x] API Versioning
-- [x] Background Processing
-- [ ] CQRS + MediatR
+- [x] Background Processing & Transactional Notification Outbox
+- [x] Dual-Mode White-Label Store (`SingleVendor` / `Marketplace`) & Dynamic `StoreSettings`
+- [x] Multi-Level Nested Categories, Inherited Attribute Templates & Niche Presets (`clothing`, `tools`)
+- [x] Faceted Search, Persian Text Normalization, Variant Images & Compare-At Pricing
+- [x] Lightweight Storefront CMS (Banners, Static Pages, Menus), Wishlist & Back-in-Stock Alerts
+- [ ] Phase 17: Universal SSR Storefront & Admin/Seller Frontend (Next.js + TypeScript)
 - [ ] Kubernetes Deployment
 
 ---
