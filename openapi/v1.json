@@ -407,6 +407,2063 @@
         }
       }
     },
+    "/api/v1/admin/storefront/banners": {
+      "get": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "summary": "فهرست تمام بنرها (شامل زمان‌بندی‌شده و غیرفعال) برای پنل ادمین.",
+        "operationId": "StorefrontCms_GetAllBanners",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_CreateBanner",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreBannerDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreBannerDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreBannerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/admin/storefront/banners/{id}": {
+      "put": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_UpdateBanner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreBannerDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreBannerDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreBannerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_DeleteBanner",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/admin/storefront/menus": {
+      "post": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_CreateMenuItem",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNavigationMenuItemDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNavigationMenuItemDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNavigationMenuItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationMenuItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationMenuItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationMenuItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/admin/storefront/menus/{id}": {
+      "put": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_UpdateMenuItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNavigationMenuItemDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNavigationMenuItemDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertNavigationMenuItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationMenuItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationMenuItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NavigationMenuItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_DeleteMenuItem",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/admin/storefront/pages": {
+      "get": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_GetAllPages",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaticPageDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaticPageDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaticPageDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_CreatePage",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStaticPageDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStaticPageDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStaticPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/admin/storefront/pages/{id}": {
+      "put": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_UpdatePage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStaticPageDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStaticPageDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStaticPageDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "operationId": "StorefrontCms_DeletePage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Not authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "UNAUTHENTICATED",
+              "TOKEN_EXPIRED",
+              "TOKEN_INVALID",
+              "SESSION_REVOKED",
+              "SESSION_DEVICE_MISMATCH"
+            ]
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/app/config": {
       "get": {
         "tags": [
@@ -18377,6 +20434,356 @@
         }
       }
     },
+    "/api/v1/products/variants/{variantId}/stock-alert": {
+      "post": {
+        "tags": [
+          "Wishlist"
+        ],
+        "summary": "ثبت درخواست «موجود شد خبرم کن» برای یک واریانت (مهمان با شماره موبایل یا کاربر لاگین‌شده).",
+        "operationId": "Wishlist_SubscribeStockAlert",
+        "parameters": [
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockAlertDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockAlertDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStockAlertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAlertSubscriptionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAlertSubscriptionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockAlertSubscriptionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Wishlist"
+        ],
+        "summary": "لغو اشتراک اطلاع‌رسانی موجودی کاربر جاری برای یک واریانت.",
+        "operationId": "Wishlist_UnsubscribeStockAlert",
+        "parameters": [
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}": {
       "get": {
         "tags": [
@@ -32798,6 +35205,191 @@
         }
       }
     },
+    "/api/v1/stock-alerts/my": {
+      "get": {
+        "tags": [
+          "Wishlist"
+        ],
+        "summary": "دریافت اشتراک‌های اطلاع‌رسانی موجودی کاربر جاری.",
+        "operationId": "Wishlist_GetMyStockAlerts",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockAlertSubscriptionDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockAlertSubscriptionDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockAlertSubscriptionDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/store/settings": {
       "get": {
         "tags": [
@@ -32872,6 +35464,634 @@
               "ROUTE_NOT_FOUND",
               "SESSION_NOT_FOUND"
             ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/storefront/banners": {
+      "get": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "summary": "دریافت بنرهای فعال در بازهٔ زمانی جاری (قابل فیلتر بر اساس جایگاه نمایش).",
+        "operationId": "StorefrontCms_GetPublicBanners",
+        "parameters": [
+          {
+            "name": "placement",
+            "in": "query",
+            "description": "Phase 16 (Batch 98) — جایگاه نمایش بنر در ویترین فروشگاه.",
+            "schema": {
+              "$ref": "#/components/schemas/BannerPlacement"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/storefront/menus": {
+      "get": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "summary": "دریافت درخت منوهای ناوبری (هدر، فوتر، موبایل).",
+        "operationId": "StorefrontCms_GetPublicMenus",
+        "parameters": [
+          {
+            "name": "location",
+            "in": "query",
+            "description": "Phase 16 (Batch 98) — محل نمایش منوی ناوبری.",
+            "schema": {
+              "$ref": "#/components/schemas/MenuLocation"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationMenuItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationMenuItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NavigationMenuItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/storefront/pages": {
+      "get": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "summary": "دریافت فهرست صفحات ثابت منتشرشده.",
+        "operationId": "StorefrontCms_GetPublishedPages",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaticPageDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaticPageDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaticPageDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/storefront/pages/{slug}": {
+      "get": {
+        "tags": [
+          "StorefrontCms"
+        ],
+        "summary": "دریافت یک صفحهٔ ثابت منتشرشده بر اساس اسلاگ (مثلاً about، terms، return-policy).",
+        "operationId": "StorefrontCms_GetPublishedPageBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaticPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "409": {
             "description": "Conflict with the current state.",
@@ -37597,6 +40817,552 @@
           }
         }
       }
+    },
+    "/api/v1/wishlist": {
+      "get": {
+        "tags": [
+          "Wishlist"
+        ],
+        "summary": "دریافت لیست علاقه‌مندی‌های کاربر جاری.",
+        "operationId": "Wishlist_GetMyWishlist",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WishlistItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WishlistItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/WishlistItemDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/wishlist/{productId}": {
+      "post": {
+        "tags": [
+          "Wishlist"
+        ],
+        "summary": "افزودن محصول به لیست علاقه‌مندی‌ها (idempotent).",
+        "operationId": "Wishlist_AddToWishlist",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistItemDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistItemDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WishlistItemDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Wishlist"
+        ],
+        "summary": "حذف محصول از لیست علاقه‌مندی‌ها.",
+        "operationId": "Wishlist_RemoveFromWishlist",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
     }
   },
   "components": {
@@ -38157,6 +41923,22 @@
           }
         },
         "additionalProperties": false
+      },
+      "BannerPlacement": {
+        "enum": [
+          "HeroSlider",
+          "MidPromo",
+          "CategoryStrip",
+          "Sidebar"
+        ],
+        "type": "string",
+        "description": "Phase 16 (Batch 98) — جایگاه نمایش بنر در ویترین فروشگاه.",
+        "x-enum-varnames": [
+          "HeroSlider",
+          "MidPromo",
+          "CategoryStrip",
+          "Sidebar"
+        ]
       },
       "BrandDto": {
         "required": [
@@ -39683,6 +43465,17 @@
         },
         "additionalProperties": false
       },
+      "CreateStockAlertDto": {
+        "type": "object",
+        "properties": {
+          "phoneNumber": {
+            "type": "string",
+            "description": "اختیاری برای کاربر لاگین‌شده (از شمارهٔ حساب استفاده می‌شود)؛ الزامی برای کاربر مهمان.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "CreateUserDto": {
         "required": [
           "firstName",
@@ -40088,6 +43881,75 @@
             "description": "Batch 44 (اختیاری): مبلغ خالصی که ادمین واقعاً واریز کرده است (همان `netAmount` فهرست). اگر با مبلغ خالص\nمحاسبه‌شده هنگام ثبت برابر نباشد، پاسخ 409 PAYOUT_NET_CHANGED است و پرداخت ثبت نمی‌شود.",
             "format": "double",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "MenuLocation": {
+        "enum": [
+          "Header",
+          "Footer",
+          "Mobile"
+        ],
+        "type": "string",
+        "description": "Phase 16 (Batch 98) — محل نمایش منوی ناوبری.",
+        "x-enum-varnames": [
+          "Header",
+          "Footer",
+          "Mobile"
+        ]
+      },
+      "NavigationMenuItemDto": {
+        "required": [
+          "children",
+          "isActive",
+          "label",
+          "menuLocation",
+          "navigationMenuItemId",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "navigationMenuItemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "menuLocation": {
+            "$ref": "#/components/schemas/MenuLocation"
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "categorySlug": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NavigationMenuItemDto"
+            }
           }
         },
         "additionalProperties": false
@@ -43867,6 +47729,149 @@
         },
         "additionalProperties": false
       },
+      "StaticPageDto": {
+        "required": [
+          "contentHtml",
+          "isPublished",
+          "slug",
+          "staticPageId",
+          "title",
+          "updatedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "staticPageId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "contentHtml": {
+            "type": "string"
+          },
+          "metaTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPublished": {
+            "type": "boolean"
+          },
+          "updatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
+      },
+      "StockAlertSubscriptionDto": {
+        "required": [
+          "createdAtUtc",
+          "maskedPhoneNumber",
+          "productId",
+          "productName",
+          "stockAlertSubscriptionId",
+          "variantId"
+        ],
+        "type": "object",
+        "properties": {
+          "stockAlertSubscriptionId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "variantId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "variantName": {
+            "type": "string",
+            "nullable": true
+          },
+          "maskedPhoneNumber": {
+            "type": "string"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notifiedAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "StoreBannerDto": {
+        "required": [
+          "imageUrl",
+          "isActive",
+          "placement",
+          "sortOrder",
+          "storeBannerId",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "storeBannerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "placement": {
+            "$ref": "#/components/schemas/BannerPlacement"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "linkUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "StoreMode": {
         "enum": [
           "SingleVendor",
@@ -45013,6 +49018,128 @@
         },
         "additionalProperties": false
       },
+      "UpsertNavigationMenuItemDto": {
+        "required": [
+          "isActive",
+          "label",
+          "menuLocation",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "menuLocation": {
+            "$ref": "#/components/schemas/MenuLocation"
+          },
+          "parentId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "label": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpsertStaticPageDto": {
+        "required": [
+          "contentHtml",
+          "isPublished",
+          "slug",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "contentHtml": {
+            "type": "string"
+          },
+          "metaTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpsertStoreBannerDto": {
+        "required": [
+          "imageUrl",
+          "isActive",
+          "placement",
+          "sortOrder",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "placement": {
+            "$ref": "#/components/schemas/BannerPlacement"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string"
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "linkUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "startsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAtUtc": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
       "UpsertStoreOfferDto": {
         "required": [
           "price",
@@ -45442,6 +49569,50 @@
           "hasNext": {
             "type": "boolean",
             "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "WishlistItemDto": {
+        "required": [
+          "createdAtUtc",
+          "inStock",
+          "productId",
+          "productName",
+          "productSlug",
+          "wishlistItemId"
+        ],
+        "type": "object",
+        "properties": {
+          "wishlistItemId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "productSlug": {
+            "type": "string"
+          },
+          "primaryImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "minPrice": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
           }
         },
         "additionalProperties": false

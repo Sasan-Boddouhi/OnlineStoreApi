@@ -24,19 +24,22 @@ public sealed class InventoryService : IInventoryService
     private readonly InventorySettings _settings;
     private readonly ICurrentUserService _currentUser;
     private readonly IMapper _mapper;
+    private readonly INotificationOutboxService? _outbox;
 
     public InventoryService(
         IUnitOfWork unitOfWork,
         IOptions<InventorySettings> settings,
         ICurrentUserService currentUser,
         IMapper mapper,
-        ILogger<InventoryService> logger)
+        ILogger<InventoryService> logger,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _settings = settings.Value;
         _currentUser = currentUser;
         _mapper = mapper;
         _logger = logger;
+        _outbox = outbox;
     }
 
     public InventoryService(
@@ -166,6 +169,8 @@ public sealed class InventoryService : IInventoryService
 
         EnsureWarehouseUsableForListing(warehouse, listing);
 
+        var previousAvailable = await GetAvailableAsync(listingId, cancellationToken);
+
         var row = await _unitOfWork.Repository<Inventory>()
             .FirstOrDefaultAsync(
                 new Spec<Inventory>()
@@ -196,6 +201,10 @@ public sealed class InventoryService : IInventoryService
                 "Inventory increased for listing {ListingId} in warehouse {WarehouseId} by {Quantity}.",
                 listingId, warehouse.WarehouseId, quantity);
         }
+
+        // Phase 16 (Batch 98): اگر موجودی از صفر به مثبت برگشت، اعلان‌های «موجود شد خبرم کن» در همان SaveChanges ثبت می‌شوند.
+        if (previousAvailable <= 0m && quantity > 0m && _outbox is not null)
+            await _outbox.EnqueueStockAvailableForVariantAsync(listing.VariantId, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

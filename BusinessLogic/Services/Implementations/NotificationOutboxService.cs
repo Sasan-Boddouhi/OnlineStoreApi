@@ -175,6 +175,56 @@ public sealed class NotificationOutboxService : INotificationOutboxService
             cancellationToken);
     }
 
+    public async Task EnqueueStockAvailableForVariantAsync(int variantId, CancellationToken cancellationToken = default)
+    {
+        var subRepo = _unitOfWork.Repository<StockAlertSubscription>();
+        if (subRepo is null)
+            return;
+
+        var pending = await subRepo.ListAsync(
+            new Spec<StockAlertSubscription>()
+                .Where(s => s.VariantId == variantId && s.NotifiedAtUtc == null)
+                .AsTracking(),
+            cancellationToken);
+
+        if (pending.Count == 0)
+            return;
+
+        var variant = await _unitOfWork.Repository<ProductVariant>()
+            .FirstOrDefaultAsync(
+                new Spec<ProductVariant>().Where(v => v.VariantId == variantId).Include(v => v.Product),
+                cancellationToken);
+
+        var productName = variant?.Product?.Name ?? "محصول";
+        var variantName = variant?.Name ?? string.Empty;
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        foreach (var sub in pending)
+        {
+            var phone = IranianPhoneNumber.NormalizeOrNull(sub.PhoneNumber);
+            sub.NotifiedAtUtc = now;
+            subRepo.Update(sub);
+
+            if (phone is null)
+                continue;
+
+            var payload = JsonSerializer.Serialize(new
+            {
+                subscriptionId = sub.StockAlertSubscriptionId,
+                variantId,
+                productName,
+                variantName
+            });
+
+            await AddIfNotDuplicateAsync(
+                OutboxEventTypes.StockAvailable,
+                phone,
+                payload,
+                $"stock-available:{sub.StockAlertSubscriptionId}",
+                cancellationToken);
+        }
+    }
+
     private async Task<string?> ResolveOrderPhoneAsync(Order order, CancellationToken cancellationToken)
     {
         var fromShipping = IranianPhoneNumber.NormalizeOrNull(order.ShippingPhoneNumber);

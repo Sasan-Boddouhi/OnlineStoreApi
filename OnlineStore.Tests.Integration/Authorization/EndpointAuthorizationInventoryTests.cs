@@ -249,6 +249,28 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["POST api/v{version:apiVersion}/admin/catalog/apply-preset/{presetName}"] = AdminOnly,
         // Phase 16 (Batch 97): فیلترهای جانبی محصولات (Faceted Search).
         ["GET api/v{version:apiVersion}/Products/facets"] = Anonymous,
+        // Phase 16 (Batch 98): CMS ویترین، لیست علاقه‌مندی‌ها و اطلاع‌رسانی موجودشدن کالا.
+        ["GET api/v{version:apiVersion}/storefront/banners"] = Anonymous,
+        ["GET api/v{version:apiVersion}/storefront/pages"] = Anonymous,
+        ["GET api/v{version:apiVersion}/storefront/pages/{slug}"] = Anonymous,
+        ["GET api/v{version:apiVersion}/storefront/menus"] = Anonymous,
+        ["GET api/v{version:apiVersion}/admin/storefront/banners"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/storefront/banners"] = AdminOnly,
+        ["PUT api/v{version:apiVersion}/admin/storefront/banners/{id:int}"] = AdminOnly,
+        ["DELETE api/v{version:apiVersion}/admin/storefront/banners/{id:int}"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/admin/storefront/pages"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/storefront/pages"] = AdminOnly,
+        ["PUT api/v{version:apiVersion}/admin/storefront/pages/{id:int}"] = AdminOnly,
+        ["DELETE api/v{version:apiVersion}/admin/storefront/pages/{id:int}"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/storefront/menus"] = AdminOnly,
+        ["PUT api/v{version:apiVersion}/admin/storefront/menus/{id:int}"] = AdminOnly,
+        ["DELETE api/v{version:apiVersion}/admin/storefront/menus/{id:int}"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/wishlist"] = Authenticated,
+        ["POST api/v{version:apiVersion}/wishlist/{productId:int}"] = Authenticated,
+        ["DELETE api/v{version:apiVersion}/wishlist/{productId:int}"] = Authenticated,
+        ["GET api/v{version:apiVersion}/stock-alerts/my"] = Authenticated,
+        ["POST api/v{version:apiVersion}/products/variants/{variantId:int}/stock-alert"] = Anonymous,
+        ["DELETE api/v{version:apiVersion}/products/variants/{variantId:int}/stock-alert"] = Authenticated,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

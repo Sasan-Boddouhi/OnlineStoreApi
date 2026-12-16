@@ -18,6 +18,7 @@ public static class OutboxSmsTemplateRenderer
             OutboxEventTypes.OrderShipped => RenderOrderShipped(root),
             OutboxEventTypes.RefundConfirmed => RenderRefundConfirmed(root),
             OutboxEventTypes.PayoutPaid => RenderPayoutPaid(root),
+            OutboxEventTypes.StockAvailable => RenderStockAvailable(root),
             _ => throw new InvalidOperationException($"Unsupported outbox event type: '{eventType}'.")
         };
     }
@@ -66,6 +67,16 @@ public static class OutboxSmsTemplateRenderer
         return string.IsNullOrWhiteSpace(bankReference)
             ? $"تسویه فروشنده به مبلغ {FormatRial(netAmount)} ریال واریز شد."
             : $"تسویه فروشنده به مبلغ {FormatRial(netAmount)} ریال (مرجع: {bankReference}) واریز شد.";
+    }
+
+    private static string RenderStockAvailable(JsonElement root)
+    {
+        var productName = GetString(root, "productName");
+        var variantName = GetString(root, "variantName");
+        var variantPart = string.IsNullOrWhiteSpace(variantName) || string.Equals(variantName, "Default", StringComparison.OrdinalIgnoreCase)
+            ? string.Empty
+            : $" ({variantName})";
+        return $"کالای «{productName}»{variantPart} دوباره موجود شد و هم‌اکنون قابل خرید است.";
     }
 
     private static string FormatRial(decimal amount)

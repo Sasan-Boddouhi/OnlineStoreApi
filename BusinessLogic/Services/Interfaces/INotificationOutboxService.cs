@@ -17,4 +17,7 @@ public interface INotificationOutboxService
     Task EnqueueReturnRefundConfirmedAsync(ReturnRequest returnRequest, CancellationToken cancellationToken = default);
 
     Task EnqueuePayoutPaidAsync(SellerPayout payout, Seller seller, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 16 (Batch 98): درج پیامک «موجود شد خبرم کن» برای مشترکان منتظر یک واریانت (داخل همان SaveChanges).</summary>
+    Task EnqueueStockAvailableForVariantAsync(int variantId, CancellationToken cancellationToken = default);
 }

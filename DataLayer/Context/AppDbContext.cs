@@ -100,6 +100,13 @@ namespace DataLayer.Context
         public DbSet<CategoryAttribute> CategoryAttribute { get; set; }
         public DbSet<ProductSpecValue> ProductSpecValue { get; set; }
 
+        // Phase 16 (Batch 98) — CMS سبک ویترین، علاقه‌مندی‌ها و اطلاع‌رسانی موجودشدن کالا
+        public DbSet<StoreBanner> StoreBanner { get; set; }
+        public DbSet<StaticPage> StaticPage { get; set; }
+        public DbSet<NavigationMenuItem> NavigationMenuItem { get; set; }
+        public DbSet<WishlistItem> WishlistItem { get; set; }
+        public DbSet<StockAlertSubscription> StockAlertSubscription { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -996,6 +1003,67 @@ namespace DataLayer.Context
                 entity.HasIndex(v => new { v.ProductId, v.AttributeDefinitionId });
                 entity.HasIndex(v => new { v.AttributeDefinitionId, v.AttributeOptionId });
                 entity.HasIndex(v => new { v.AttributeDefinitionId, v.NumberValue });
+            });
+
+            // Phase 16 (Batch 98): CMS ویترین، علاقه‌مندی‌ها و هشدار موجودی.
+            modelBuilder.Entity<StoreBanner>(entity =>
+            {
+                entity.HasIndex(b => new { b.Placement, b.IsActive, b.SortOrder });
+            });
+
+            modelBuilder.Entity<StaticPage>(entity =>
+            {
+                entity.HasIndex(p => p.Slug).IsUnique();
+            });
+
+            modelBuilder.Entity<NavigationMenuItem>(entity =>
+            {
+                entity.HasOne(m => m.Parent)
+                    .WithMany(m => m.Children)
+                    .HasForeignKey(m => m.ParentId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(m => m.Category)
+                    .WithMany()
+                    .HasForeignKey(m => m.CategoryId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(m => new { m.MenuLocation, m.IsActive, m.SortOrder });
+            });
+
+            modelBuilder.Entity<WishlistItem>(entity =>
+            {
+                entity.HasOne(w => w.User)
+                    .WithMany()
+                    .HasForeignKey(w => w.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(w => w.Product)
+                    .WithMany()
+                    .HasForeignKey(w => w.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(w => new { w.UserId, w.ProductId }).IsUnique();
+            });
+
+            modelBuilder.Entity<StockAlertSubscription>(entity =>
+            {
+                entity.HasOne(s => s.User)
+                    .WithMany()
+                    .HasForeignKey(s => s.UserId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(s => s.Variant)
+                    .WithMany()
+                    .HasForeignKey(s => s.VariantId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(s => new { s.PhoneNumber, s.VariantId })
+                    .IsUnique()
+                    .HasFilter("[NotifiedAtUtc] IS NULL")
+                    .HasDatabaseName("UX_StockAlert_ActivePerPhoneVariant");
+
+                entity.HasIndex(s => new { s.VariantId, s.NotifiedAtUtc });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

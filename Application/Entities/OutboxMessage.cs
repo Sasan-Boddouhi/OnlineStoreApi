@@ -83,4 +83,5 @@ public static class OutboxEventTypes
     public const string OrderShipped = "Order.Shipped";
     public const string RefundConfirmed = "Refund.Confirmed";
     public const string PayoutPaid = "Payout.Paid";
+    public const string StockAvailable = "Stock.Available";
 }

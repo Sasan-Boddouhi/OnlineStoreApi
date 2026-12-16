@@ -1233,4 +1233,26 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ProductImage') AND name = 'VariantId'"))
             .Should().Be(0, "Rollback must drop ProductImage.VariantId cleanly");
     }
+
+    // ==================== Phase 16 Batch 98 — Storefront CMS, Wishlist & Stock Alerts ====================
+
+    [Fact]
+    public async Task Phase16_Batch98_StorefrontCmsAndEngagement_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261216105012_Phase16_Batch97_RichCatalogVariantImagesAndPricing");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('StoreBanner','StaticPage','NavigationMenuItem','WishlistItem','StockAlertSubscription')"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261216111950_Phase16_Batch98_StorefrontCmsAndEngagement");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('StoreBanner','StaticPage','NavigationMenuItem','WishlistItem','StockAlertSubscription')"))
+            .Should().Be(5, "Batch 98 creates all 5 storefront CMS and engagement tables");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE name = 'UX_StockAlert_ActivePerPhoneVariant' AND is_unique = 1"))
+            .Should().Be(1);
+
+        await db.MigrateToAsync("20261216105012_Phase16_Batch97_RichCatalogVariantImagesAndPricing");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('StoreBanner','StaticPage','NavigationMenuItem','WishlistItem','StockAlertSubscription')"))
+            .Should().Be(0, "Rollback must drop all 5 tables cleanly");
+    }
 }
