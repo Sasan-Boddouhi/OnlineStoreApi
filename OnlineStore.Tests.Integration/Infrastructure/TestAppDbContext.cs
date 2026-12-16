@@ -61,5 +61,10 @@ public class TestAppDbContext : AppDbContext
         modelBuilder.Entity<SellerDebt>()
             .Property(d => d.RowVersion)
             .ValueGeneratedNever();
+
+        // Phase 16 (Batch 94): StoreSettings RowVersion for SQLite
+        modelBuilder.Entity<StoreSettings>()
+            .Property(s => s.RowVersion)
+            .ValueGeneratedNever();
     }
 }

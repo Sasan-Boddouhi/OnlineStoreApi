@@ -227,6 +227,10 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["PUT api/v{version:apiVersion}/carts/items/{listingId:int}"] = Anonymous,
         ["PUT api/v{version:apiVersion}/coupons/{id:int}"] = AdminOnly,
         ["PUT api/v{version:apiVersion}/shipping-methods/{id:int}"] = AdminOnly,
+        // Phase 16 (Batch 94): تنظیمات عمومی فروشگاه، تنظیمات ادمین و ثبت پیشنهاد فروش مستقیم فروشگاه.
+        ["GET api/v{version:apiVersion}/store/settings"] = Anonymous,
+        ["PUT api/v{version:apiVersion}/admin/store/settings"] = AdminOnly,
+        ["PUT api/v{version:apiVersion}/Products/{productId:int}/variants/{variantId:int}/offer"] = CanManageCatalog,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

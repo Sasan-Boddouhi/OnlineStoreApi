@@ -1125,4 +1125,30 @@ INSERT INTO [OrderSellerGroup] (OrderId,SellerId,SubTotal,CommissionRate,Commiss
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'OutboxMessage'"))
             .Should().Be(0, "Rollback must drop OutboxMessage cleanly");
     }
+
+    // ==================== Phase 16 Batch 94 — StoreSettings & Dual Mode ====================
+
+    [Fact]
+    public async Task Phase16_Batch94_StoreSettingsAndMode_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261213123001_Phase15_Batch92_Outbox");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'StoreSettings'"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261216092611_Phase16_Batch94_StoreSettingsAndMode");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'StoreSettings'"))
+            .Should().Be(1, "Batch 94 creates StoreSettings table");
+        (await db.ScalarAsync<int>("SELECT [StoreMode] FROM [StoreSettings] WHERE [Id] = 1"))
+            .Should().Be(1, "default StoreSettings row must be seeded in Marketplace mode for backwards compatibility");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE name = 'UX_Seller_SingleStoreDefault' AND is_unique = 1"))
+            .Should().Be(1, "filtered unique index must enforce at most one default store seller");
+
+        await db.MigrateToAsync("20261213123001_Phase15_Batch92_Outbox");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'StoreSettings'"))
+            .Should().Be(0, "Rollback must drop StoreSettings cleanly");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Seller') AND name = 'IsStoreDefault'"))
+            .Should().Be(0, "Rollback must drop Seller.IsStoreDefault cleanly");
+    }
 }

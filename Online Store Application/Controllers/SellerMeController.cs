@@ -5,6 +5,7 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Online_Store_Application.Filters;
 
 namespace Online_Store_Application.Controllers;
 
@@ -16,6 +17,7 @@ namespace Online_Store_Application.Controllers;
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/sellers/me")]
 [Authorize]
+[MarketplaceOnly]
 public class SellerMeController : ControllerBase
 {
     private readonly ISellerMeService _sellerMeService;

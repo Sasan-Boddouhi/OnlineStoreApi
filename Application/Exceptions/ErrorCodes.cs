@@ -53,6 +53,9 @@ public static class ErrorCodes
     // Batch 56 (SEC-18): تازه‌سازی توکن از دستگاه دیگری؛ نشست باطل می‌شود.
     public static readonly ErrorCodeInfo SessionDeviceMismatch = new("SESSION_DEVICE_MISMATCH", 401, "درخواست تازه‌سازی از دستگاه دیگری است؛ نشست باطل شد.");
 
+    // Phase 16 (Batch 94): حالت مارکت‌پلیس غیرفعال است (فروشگاه در حالت تک‌فروشنده است).
+    public static readonly ErrorCodeInfo MarketplaceDisabled = new("MARKETPLACE_DISABLED", 409, "حالت مارکت‌پلیس در این فروشگاه غیرفعال است.");
+
     /// <summary>همهٔ ورودی‌های ثبت‌شده؛ منبع تولید <c>openapi/error-codes.json</c>.</summary>
     public static IReadOnlyList<ErrorCodeInfo> All { get; } = new[]
     {
@@ -63,7 +66,8 @@ public static class ErrorCodes
         OtpInvalid, OtpExpired, OtpTooManyAttempts, PhoneNotVerified, OtpSendUnavailable,
         QuantityInvalidForUnit,
         TooManyAttempts, CurrentPasswordInvalid, SessionNotFound,
-        SellerBankAccountRequired, AppUpdateRequired, SessionDeviceMismatch
+        SellerBankAccountRequired, AppUpdateRequired, SessionDeviceMismatch,
+        MarketplaceDisabled
     };
 
     /// <summary>کد پیش‌فرض یک وضعیت HTTP برای پاسخ‌های بدون کد صریح (MVC)؛ فقط وضعیت‌هایی که دقیقاً یک ورودی عمومی دارند.</summary>

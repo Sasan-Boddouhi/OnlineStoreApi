@@ -20,6 +20,7 @@ using Asp.Versioning;
 public class ProductsController : ControllerBase
 {
     private readonly IProductService _productService;
+    private readonly IStoreSettingsService _storeSettingsService;
     private readonly IAuthorizationService _authorizationService;
 
     private static readonly QueryParseContext<Product> QueryContext = new()
@@ -29,9 +30,13 @@ public class ProductsController : ControllerBase
         CaseInsensitive = true
     };
 
-    public ProductsController(IProductService productService, IAuthorizationService authorizationService)
+    public ProductsController(
+        IProductService productService,
+        IStoreSettingsService storeSettingsService,
+        IAuthorizationService authorizationService)
     {
         _productService = productService;
+        _storeSettingsService = storeSettingsService;
         _authorizationService = authorizationService;
     }
 
@@ -306,4 +311,23 @@ public class ProductsController : ControllerBase
 
         return NoContent();
     }
+
+    /// <summary>
+    /// Phase 16 (Batch 94) — ثبت یا ویرایش سریع قیمت و موجودی یک واریانت روی فروشندهٔ رسمی فروشگاه.
+    /// در حالت تک‌فروشنده (SingleVendor) بدون نیاز به ساخت فروشنده یا KYC، کالا بلافاصله قابل خرید می‌شود.
+    /// </summary>
+    [HttpPut("{productId:int}/variants/{variantId:int}/offer")]
+    [Authorize(Policy = "CanManageCatalog")]
+    [ProducesResponseType(typeof(StoreOfferDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<StoreOfferDto>> UpsertStoreOffer(
+        int productId,
+        int variantId,
+        [FromBody] UpsertStoreOfferDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _storeSettingsService.UpsertStoreOfferAsync(productId, variantId, dto, cancellationToken));
 }

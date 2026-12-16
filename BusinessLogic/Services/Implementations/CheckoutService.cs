@@ -30,6 +30,7 @@ public sealed class CheckoutService : ICheckoutService
     private readonly PaymentGatewaySettings _gatewaySettings;
     private readonly CommissionSettings _commissionSettings;
     private readonly TimeProvider _timeProvider;
+    private readonly IStoreSettingsService? _storeSettingsService;
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -42,7 +43,8 @@ public sealed class CheckoutService : ICheckoutService
         IPricingService pricingService,
         IOptions<PaymentGatewaySettings> gatewaySettings,
         IOptions<CommissionSettings> commissionSettings,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IStoreSettingsService? storeSettingsService = null)
     {
         _unitOfWork = unitOfWork;
         _logger = logger;
@@ -53,6 +55,7 @@ public sealed class CheckoutService : ICheckoutService
         _gatewaySettings = gatewaySettings.Value;
         _commissionSettings = commissionSettings.Value;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _storeSettingsService = storeSettingsService;
     }
 
     public async Task<CartQuoteDto> QuoteAsync(
@@ -88,9 +91,14 @@ public sealed class CheckoutService : ICheckoutService
             })
             .ToList();
 
+        var effectiveShippingFeePerParcel = await ApplyFreeShippingThresholdAsync(
+            shippingFeePerParcel,
+            groups.Sum(g => g.SubTotal),
+            cancellationToken);
+
         var pricing = _pricingService.Calculate(new PricingRequest(
             groups,
-            shippingFeePerParcel,
+            effectiveShippingFeePerParcel,
             coupon?.Pricing,
             _gatewaySettings.MinimumAmountRial));
 
@@ -158,6 +166,11 @@ public sealed class CheckoutService : ICheckoutService
 
         var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
         var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
+        var cartItemsTotal = cart.Items.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].Price));
+        var effectiveShippingFeePerParcel = await ApplyFreeShippingThresholdAsync(
+            shippingFeePerParcel,
+            cartItemsTotal,
+            cancellationToken);
         var coupon = await ResolveCouponAsync(dto.CouponCode, customer.CustomerId, cart, listings, cancellationToken);
         var couponEntity = coupon?.Entity;
         var pricingCoupon = coupon?.Pricing;
@@ -202,7 +215,7 @@ public sealed class CheckoutService : ICheckoutService
 
             if (orderEntity is not null)
             {
-                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, shippingFeePerParcel, pricingCoupon, couponId);
+                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId);
                 _unitOfWork.Repository<Order>().Update(orderEntity);
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 result = _mapper.Map<OrderDto>(orderEntity);
@@ -354,6 +367,21 @@ public sealed class CheckoutService : ICheckoutService
         }
 
         return listings;
+    }
+
+    private async Task<decimal> ApplyFreeShippingThresholdAsync(
+        decimal shippingFeePerParcel,
+        decimal itemsTotal,
+        CancellationToken cancellationToken)
+    {
+        if (shippingFeePerParcel <= 0m || _storeSettingsService is null)
+            return shippingFeePerParcel;
+
+        var settings = await _storeSettingsService.GetSettingsAsync(cancellationToken);
+        if (settings.FreeShippingThresholdRial is > 0m && itemsTotal >= settings.FreeShippingThresholdRial.Value)
+            return 0m;
+
+        return shippingFeePerParcel;
     }
 
     private async Task<decimal> ResolveShippingFeePerParcelAsync(

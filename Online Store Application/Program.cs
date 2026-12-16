@@ -250,6 +250,9 @@ builder.Services.AddHostedService<AbandonedOrderCleanupService>();
 builder.Services.Configure<OutboxOptions>(builder.Configuration.GetSection(OutboxOptions.SectionName));
 builder.Services.AddHostedService<NotificationOutboxHostedService>();
 
+// Phase 16 (Batch 94): پیش‌فرض‌های استقرار فروشگاه (White-Label).
+builder.Services.Configure<StoreDefaultsOptions>(builder.Configuration.GetSection(StoreDefaultsOptions.SectionName));
+
 builder.Services.AddInfrastructure();
 
 // Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.

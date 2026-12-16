@@ -308,6 +308,14 @@ public sealed class InventoryService : IInventoryService
         if (await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
             return;
 
+        // Phase 16 (Batch 94): در پیشنهاد فروش رسمی فروشگاه (IsStoreDefault)، دارندهٔ مجوز catalog.products.write هم مجاز است.
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.CatalogProductsWrite, cancellationToken))
+        {
+            var listingSeller = await _unitOfWork.Repository<Seller>().GetByIdAsync(listing.SellerId, cancellationToken);
+            if (listingSeller?.IsStoreDefault == true)
+                return;
+        }
+
         throw new ForbiddenException(
             "برای ثبت موجودی این پیشنهاد فروش دسترسی ندارید.", "FORBIDDEN");
     }

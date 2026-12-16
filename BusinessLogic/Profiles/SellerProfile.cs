@@ -40,7 +40,8 @@ public class SellerProfile : Profile
             .ForMember(dest => dest.KycReviewedAtUtc, opt => opt.Ignore())
             .ForMember(dest => dest.KycReviewedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.KycReviewNote, opt => opt.Ignore())
-            .ForMember(dest => dest.BankAccount, opt => opt.Ignore());
+            .ForMember(dest => dest.BankAccount, opt => opt.Ignore())
+            .ForMember(dest => dest.IsStoreDefault, opt => opt.Ignore());
 
         CreateMap<UpdateSellerDto, Seller>()
             .ConfigureDbDestination()
@@ -64,7 +65,8 @@ public class SellerProfile : Profile
             .ForMember(dest => dest.KycReviewedAtUtc, opt => opt.Ignore())
             .ForMember(dest => dest.KycReviewedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.KycReviewNote, opt => opt.Ignore())
-            .ForMember(dest => dest.BankAccount, opt => opt.Ignore());
+            .ForMember(dest => dest.BankAccount, opt => opt.Ignore())
+            .ForMember(dest => dest.IsStoreDefault, opt => opt.Ignore());
 
         CreateMap<UpdateSellerProfileDto, Seller>()
             .ConfigureDbDestination()
@@ -85,6 +87,7 @@ public class SellerProfile : Profile
             .ForMember(dest => dest.KycReviewedAtUtc, opt => opt.Ignore())
             .ForMember(dest => dest.KycReviewedByUserId, opt => opt.Ignore())
             .ForMember(dest => dest.KycReviewNote, opt => opt.Ignore())
-            .ForMember(dest => dest.BankAccount, opt => opt.Ignore());
+            .ForMember(dest => dest.BankAccount, opt => opt.Ignore())
+            .ForMember(dest => dest.IsStoreDefault, opt => opt.Ignore());
     }
 }

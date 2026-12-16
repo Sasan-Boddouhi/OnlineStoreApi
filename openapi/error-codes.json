@@ -42,6 +42,12 @@
     "type": "urn:onlinestore:error:invalid-query"
   },
   {
+    "code": "MARKETPLACE_DISABLED",
+    "status": 409,
+    "message": "حالت مارکت‌پلیس در این فروشگاه غیرفعال است.",
+    "type": "urn:onlinestore:error:marketplace-disabled"
+  },
+  {
     "code": "METHOD_NOT_ALLOWED",
     "status": 405,
     "message": "این متد HTTP برای مسیر درخواستی مجاز نیست.",

@@ -91,6 +91,9 @@ namespace DataLayer.Context
         // Batch 92 — صف خروجی اعلان‌ها (Transactional Outbox)
         public DbSet<OutboxMessage> OutboxMessage { get; set; }
 
+        // Phase 16 (Batch 94) — تنظیمات پویای فروشگاه و حالت دوگانه
+        public DbSet<StoreSettings> StoreSettings { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -208,6 +211,11 @@ namespace DataLayer.Context
                 .HasIndex(s => s.Slug)
                 .IsUnique()
                 .HasFilter("[Slug] IS NOT NULL");
+            modelBuilder.Entity<Seller>()
+                .HasIndex(s => s.IsStoreDefault)
+                .IsUnique()
+                .HasFilter("[IsStoreDefault] = 1")
+                .HasDatabaseName("UX_Seller_SingleStoreDefault");
 
             // Batch 50 (CEO-03): هر فروشنده حداکثر یک حساب بانکی دارد.
             modelBuilder.Entity<SellerBankAccount>().HasIndex(b => b.SellerId).IsUnique();
@@ -870,6 +878,17 @@ namespace DataLayer.Context
 
                 entity.HasIndex(o => new { o.Status, o.NextAttemptAtUtc, o.OutboxMessageId })
                     .HasDatabaseName("IX_OutboxMessage_Status_NextAttemptAtUtc");
+            });
+
+            // Phase 16 (Batch 94): تنظیمات فروشگاه (تک‌ردیف).
+            modelBuilder.Entity<StoreSettings>(entity =>
+            {
+                entity.Property(s => s.FreeShippingThresholdRial)
+                    .HasPrecision(18, 0);
+
+                entity.Property(s => s.RowVersion)
+                    .IsRowVersion()
+                    .IsConcurrencyToken();
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

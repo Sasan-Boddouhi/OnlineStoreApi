@@ -5,12 +5,217 @@
     "version": "1.0"
   },
   "paths": {
+    "/api/v1/admin/store/settings": {
+      "put": {
+        "tags": [
+          "StoreSettings"
+        ],
+        "summary": "ویرایش تنظیمات فروشگاه، برندینگ، آستانهٔ ارسال رایگان و حالت SingleVendor/Marketplace توسط ادمین.",
+        "operationId": "StoreSettings_UpdateSettings",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStoreSettingsDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStoreSettingsDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateStoreSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStoreSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStoreSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStoreSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/app/config": {
       "get": {
         "tags": [
           "App"
         ],
-        "summary": "نسخه‌های کمینه و آدرس‌های به‌روزرسانی؛ همین endpoint حتی برای اپ قدیمی باز است.",
+        "summary": "حالت فروشگاه، نسخه‌های کمینه و آدرس‌های به‌روزرسانی؛ همین endpoint حتی برای اپ قدیمی باز است.",
         "operationId": "App_GetConfig",
         "parameters": [
           {
@@ -96,7 +301,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -341,7 +547,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -525,7 +732,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -691,7 +899,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -849,7 +1058,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -1024,7 +1234,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -1185,7 +1396,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -1374,7 +1586,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -1565,7 +1778,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -1734,7 +1948,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -1906,7 +2121,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -2095,7 +2311,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -2454,7 +2671,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -2626,7 +2844,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -2777,7 +2996,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -2982,7 +3202,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -3138,7 +3359,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -3357,7 +3579,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -3534,7 +3757,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -3916,7 +4140,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -4047,7 +4272,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -4222,7 +4448,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -4414,7 +4641,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -4579,7 +4807,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -4762,7 +4991,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -5092,7 +5322,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -5297,7 +5528,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -5451,7 +5683,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -5607,7 +5840,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -5809,7 +6043,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -5995,7 +6230,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -6175,7 +6411,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -6380,7 +6617,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -6543,7 +6781,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -6699,7 +6938,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -6901,7 +7141,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -7087,7 +7328,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -7287,7 +7529,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -7492,7 +7735,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -7688,7 +7932,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -7907,7 +8152,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -8084,7 +8330,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -8298,7 +8545,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -8543,7 +8791,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -8747,7 +8996,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -8898,7 +9148,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -9087,7 +9338,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -9271,7 +9523,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -9460,7 +9713,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -9628,7 +9882,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -9833,7 +10088,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -9993,7 +10249,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -10149,7 +10406,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -10351,7 +10609,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -10528,7 +10787,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -10749,7 +11009,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -10953,7 +11214,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -11146,7 +11408,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -11383,7 +11646,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -11572,7 +11836,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -12148,7 +12413,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -12773,7 +13039,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -13013,7 +13280,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -13415,7 +13683,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -13623,7 +13892,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -13831,7 +14101,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -14234,7 +14505,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -15126,7 +15398,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -15334,7 +15607,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -15492,7 +15766,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -15648,7 +15923,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -15867,7 +16143,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -16047,7 +16324,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -16207,7 +16485,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -16421,7 +16700,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -16581,7 +16861,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -16795,7 +17076,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -17005,7 +17287,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -17191,7 +17474,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -17351,7 +17635,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -17578,7 +17863,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -17794,7 +18080,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -17982,7 +18269,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -18001,6 +18289,234 @@
               "PHONE_NOT_VERIFIED",
               "QUANTITY_INVALID_FOR_UNIT"
             ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/products/{productId}/variants/{variantId}/offer": {
+      "put": {
+        "tags": [
+          "Products"
+        ],
+        "summary": "Phase 16 (Batch 94) — ثبت یا ویرایش سریع قیمت و موجودی یک واریانت روی فروشندهٔ رسمی فروشگاه.\nدر حالت تک‌فروشنده (SingleVendor) بدون نیاز به ساخت فروشنده یا KYC، کالا بلافاصله قابل خرید می‌شود.",
+        "operationId": "Products_UpsertStoreOffer",
+        "parameters": [
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "variantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreOfferDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreOfferDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertStoreOfferDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOfferDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOfferDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreOfferDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            }
           },
           "429": {
             "description": "Rate limit exceeded; see the Retry-After header.",
@@ -18162,7 +18678,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -18367,7 +18884,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -18526,7 +19044,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -18728,7 +19247,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -18914,7 +19434,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -19128,7 +19649,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -19772,7 +20294,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -19951,7 +20474,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -20130,7 +20654,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -20299,7 +20824,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -20506,7 +21032,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -20685,7 +21212,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -20885,7 +21413,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -21064,7 +21593,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -21243,7 +21773,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -21422,7 +21953,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -21591,7 +22123,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -21798,7 +22331,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -21989,7 +22523,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -22194,7 +22729,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -22392,7 +22928,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -22583,7 +23120,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -22779,7 +23317,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -22975,7 +23514,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -23177,7 +23717,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -23357,7 +23898,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -23557,7 +24099,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -23750,7 +24293,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -23952,7 +24496,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -24374,7 +24919,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -24575,7 +25121,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -24755,7 +25302,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -24962,7 +25510,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -25401,7 +25950,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -25602,7 +26152,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -25801,7 +26352,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -26012,7 +26564,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -26242,7 +26795,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -26398,7 +26952,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -26617,7 +27172,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -26797,7 +27353,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -27018,7 +27575,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -27889,7 +28447,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -28101,7 +28660,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -28315,7 +28875,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -28466,7 +29027,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -28671,7 +29233,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -28827,7 +29390,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -29046,7 +29610,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -29223,7 +29788,151 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/store/settings": {
+      "get": {
+        "tags": [
+          "StoreSettings"
+        ],
+        "summary": "دریافت تنظیمات عمومی و هویت بصری فروشگاه (بدون نیاز به احراز هویت؛ برای بوت فرانت‌اند).",
+        "operationId": "StoreSettings_GetPublicSettings",
+        "parameters": [
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStoreSettingsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStoreSettingsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStoreSettingsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -29403,7 +30112,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -29608,7 +30318,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -29762,7 +30473,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -29918,7 +30630,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -30120,7 +30833,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -30306,7 +31020,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -30526,7 +31241,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -30940,7 +31656,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -31118,7 +31835,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -31302,7 +32020,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -31500,7 +32219,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -31717,7 +32437,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -31890,7 +32611,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -32094,7 +32816,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -33082,7 +33805,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -33280,7 +34004,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -33479,7 +34204,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -33681,7 +34407,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -33861,7 +34588,8 @@
               "PAYOUT_NET_CHANGED",
               "USER_IS_SYSTEM",
               "PLATFORM_WAREHOUSE_EXISTS",
-              "SELLER_BANK_ACCOUNT_REQUIRED"
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
             ]
           },
           "422": {
@@ -34031,8 +34759,14 @@
         "additionalProperties": false
       },
       "AppConfigDto": {
+        "required": [
+          "storeMode"
+        ],
         "type": "object",
         "properties": {
+          "storeMode": {
+            "$ref": "#/components/schemas/StoreMode"
+          },
           "minimumWebVersion": {
             "type": "string",
             "nullable": true
@@ -34055,7 +34789,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "Batch 56: پیکربندی عمومی برنامه برای کلاینت (بدون احراز هویت)."
+        "description": "Batch 56 / Phase 16 (Batch 94): پیکربندی عمومی برنامه برای کلاینت (بدون احراز هویت)."
       },
       "AssignRolesDto": {
         "required": [
@@ -37496,6 +38230,85 @@
         },
         "additionalProperties": false
       },
+      "PublicStoreSettingsDto": {
+        "required": [
+          "currencyLabel",
+          "storeMode",
+          "storeName",
+          "updatedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "storeMode": {
+            "$ref": "#/components/schemas/StoreMode"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "faviconUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "primaryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "secondaryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "supportPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "supportEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "enamadHtml": {
+            "type": "string",
+            "nullable": true
+          },
+          "socialLinksJson": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "freeShippingThresholdRial": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currencyLabel": {
+            "type": "string"
+          },
+          "updatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 16 (Batch 94) — تنظیمات عمومی و هویت بصری فروشگاه برای فرانت‌اند."
+      },
       "RefreshTokenDto": {
         "required": [
           "refreshToken"
@@ -39223,6 +40036,61 @@
         },
         "additionalProperties": false
       },
+      "StoreMode": {
+        "enum": [
+          "SingleVendor",
+          "Marketplace"
+        ],
+        "type": "string",
+        "description": "Phase 16 (Batch 94) — حالت عملیاتی فروشگاه.\n<list type=\"bullet\"><item>Application.Entities.StoreMode.SingleVendor: فروشگاه تک‌فروشنده؛ مسیرهای مارکت‌پلیس/فروشندگان بسته و فروش روی فروشندهٔ پیش‌فرض فروشگاه انجام می‌شود.</item><item>Application.Entities.StoreMode.Marketplace: مارکت‌پلیس چندفروشنده با ثبت‌نام فروشندگان، KYC، کمیسیون و تسویه‌حساب.</item></list>",
+        "x-enum-varnames": [
+          "SingleVendor",
+          "Marketplace"
+        ]
+      },
+      "StoreOfferDto": {
+        "required": [
+          "availableQuantity",
+          "listingId",
+          "price",
+          "productId",
+          "sellerId",
+          "status",
+          "variantId"
+        ],
+        "type": "object",
+        "properties": {
+          "listingId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sellerId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "variantId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SellerProductStatus"
+          },
+          "availableQuantity": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 16 (Batch 94) — نتیجهٔ ثبت یا ویرایش پیشنهاد فروش مستقیم فروشگاه."
+      },
       "SubcategoryCountDto": {
         "required": [
           "categoryId",
@@ -39971,6 +40839,80 @@
         },
         "additionalProperties": false
       },
+      "UpdateStoreSettingsDto": {
+        "required": [
+          "currencyLabel",
+          "storeMode",
+          "storeName"
+        ],
+        "type": "object",
+        "properties": {
+          "storeMode": {
+            "$ref": "#/components/schemas/StoreMode"
+          },
+          "storeName": {
+            "type": "string"
+          },
+          "tagline": {
+            "type": "string",
+            "nullable": true
+          },
+          "logoUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "faviconUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "primaryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "secondaryColor": {
+            "type": "string",
+            "nullable": true
+          },
+          "supportPhone": {
+            "type": "string",
+            "nullable": true
+          },
+          "supportEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "address": {
+            "type": "string",
+            "nullable": true
+          },
+          "enamadHtml": {
+            "type": "string",
+            "nullable": true
+          },
+          "socialLinksJson": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "seoDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "freeShippingThresholdRial": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "currencyLabel": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 16 (Batch 94) — بدنهٔ به‌روزرسانی تنظیمات فروشگاه توسط ادمین."
+      },
       "UpdateUserDto": {
         "required": [
           "firstName",
@@ -40075,6 +41017,36 @@
           }
         },
         "additionalProperties": false
+      },
+      "UpsertStoreOfferDto": {
+        "required": [
+          "price",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SellerProductStatus"
+          },
+          "addedQuantity": {
+            "type": "number",
+            "description": "اختیاری: مقدار موجودی برای افزودن به انبار پیش‌فرض (یا انبار مشخص‌شده).",
+            "format": "double",
+            "nullable": true
+          },
+          "warehouseId": {
+            "type": "integer",
+            "description": "اختیاری: شناسهٔ انبار هدف؛ در صورت خالی بودن از انبار پلتفرم استفاده می‌شود.",
+            "format": "int32",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 16 (Batch 94) — ثبت یا ویرایش سریع قیمت و موجودی یک تنوع محصول برای خودِ فروشگاه\n(بدون نیاز به ثبت‌نام فروشنده یا KYC؛ مناسب حالت تک‌فروشنده و مدیریت مستقیم کاتالوگ)."
       },
       "UserDto": {
         "required": [

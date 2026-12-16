@@ -37,6 +37,12 @@ namespace Application.Entities
         public bool IsActive { get; set; } = true;
 
         /// <summary>
+        /// Phase 16 (Batch 94): فروشندهٔ پیش‌فرض خودِ فروشگاه برای حالت <see cref="StoreMode.SingleVendor"/>
+        /// و مسیر سادهٔ ثبت قیمت/موجودی محصول. حداکثر یک فروشنده در کل دیتابیس می‌تواند این پرچم را داشته باشد.
+        /// </summary>
+        public bool IsStoreDefault { get; set; }
+
+        /// <summary>
         /// Phase 3: نرخ کمیسیون اختصاصی فروشنده (درصد). null یعنی نرخ پیش‌فرض پلتفرم
         /// از <c>CommissionSettings:DefaultRate</c> خوانده شود.
         /// </summary>
