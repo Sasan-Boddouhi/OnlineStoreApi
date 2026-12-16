@@ -17,6 +17,9 @@ namespace BusinessLogic.DTOs.Product
         [Required(ErrorMessage = "زیردسته‌بندی باید انتخاب شود.")]
         public int SubcategoryId { get; set; }
 
+        /// <summary>Phase 16 (Batch 95): شناسهٔ اختیاری گرهٔ درخت دسته‌بندی (در صورت خالی بودن از زیردسته‌بندی گرفته می‌شود).</summary>
+        public int? CategoryId { get; set; }
+
         /// <summary>Batch 61: بارکد به واریانت پیش‌فرض منتقل می‌شود.</summary>
         [MaxLength(20)]
         public string? Barcode { get; set; }

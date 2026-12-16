@@ -10,6 +10,10 @@ public static class ProductCategoryQueryConfig
     public static readonly string[] AllowedFields =
     {
         "categoryname",
+        "slug",
+        "parentcategoryid",
+        "depth",
+        "displayorder",
         "isactive"
     };
 
@@ -19,6 +23,16 @@ public static class ProductCategoryQueryConfig
         {
             ProductCategoryId = pc.CategoryId,
             Name = pc.CategoryName,
-            IsActive = pc.IsActive
+            IsActive = pc.IsActive,
+            ParentCategoryId = pc.ParentCategoryId,
+            Slug = pc.Slug,
+            MaterializedPath = pc.MaterializedPath,
+            Depth = pc.Depth,
+            DisplayOrder = pc.DisplayOrder,
+            Description = pc.Description,
+            ImageUrl = pc.ImageUrl,
+            IconUrl = pc.IconUrl,
+            MetaTitle = pc.MetaTitle,
+            MetaDescription = pc.MetaDescription
         };
 }

@@ -122,6 +122,9 @@ namespace DataLayer.Context
             // Batch 61: اسلاگ یکتای سئو جای بارکدِ محصول را می‌گیرد (بارکد روی واریانت است).
             modelBuilder.Entity<Product>().HasIndex(p => p.Slug).IsUnique();
             modelBuilder.Entity<ProductCategory>().HasIndex(c => c.CategoryName).IsUnique();
+            modelBuilder.Entity<ProductCategory>().HasIndex(c => c.Slug).IsUnique();
+            modelBuilder.Entity<ProductCategory>().HasIndex(c => c.ParentCategoryId);
+            modelBuilder.Entity<ProductCategory>().HasIndex(c => c.MaterializedPath);
             modelBuilder.Entity<ProductSubcategory>().HasIndex(sc => sc.SubcategoryName).IsUnique();
             // Phase 2: نام انبار به‌ازای فروشنده یکتاست، نه سراسری.
             modelBuilder.Entity<Warehouse>()
@@ -160,6 +163,7 @@ namespace DataLayer.Context
             modelBuilder.Entity<Address>().HasIndex(a => a.CityId);
             modelBuilder.Entity<City>().HasIndex(c => c.ProvinceId);
             modelBuilder.Entity<Product>().HasIndex(p => p.SubcategoryId);
+            modelBuilder.Entity<Product>().HasIndex(p => p.CategoryId);
             modelBuilder.Entity<Product>().HasIndex(p => p.IsActive);
             modelBuilder.Entity<ProductVariant>().HasIndex(v => v.ProductId);
             // Phase 9: فیلتر صریح اعلام می‌شود تا مدل با اسکیما یکی باشد.
@@ -258,6 +262,20 @@ namespace DataLayer.Context
             modelBuilder.Entity<User>()
                 .HasIndex(u => u.Email)
                 .IsUnique();
+
+            // ProductCategory : ProductCategory (Self-referencing tree — Phase 16 Batch 95)
+            modelBuilder.Entity<ProductCategory>()
+                .HasOne(c => c.ParentCategory)
+                .WithMany(c => c.Children)
+                .HasForeignKey(c => c.ParentCategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // ProductCategory : Product (1:N direct link — Phase 16 Batch 95)
+            modelBuilder.Entity<Product>()
+                .HasOne(p => p.Category)
+                .WithMany(c => c.Products)
+                .HasForeignKey(p => p.CategoryId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // ProductCategory : ProductSubcategory (1:N)
             modelBuilder.Entity<ProductCategory>()

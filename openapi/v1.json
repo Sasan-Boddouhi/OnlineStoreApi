@@ -5583,12 +5583,168 @@
         }
       }
     },
+    "/api/v1/categories/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Phase 16 (Batch 95): دریافت دسته‌بندی فعال بر اساس شناسهٔ یکتای سئو همراه با مسیر ناوبری (Breadcrumbs).",
+        "operationId": "Categories_GetBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCategoryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCategoryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductCategoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/categories/tree": {
       "get": {
         "tags": [
           "Categories"
         ],
-        "summary": "دریافت ساختار درختی دسته‌بندی‌ها به همراه زیردسته‌ها.",
+        "summary": "دریافت ساختار درختی چندسطحی دسته‌بندی‌ها به همراه فرزندان و زیردسته‌ها.",
         "operationId": "Categories_GetTree",
         "parameters": [
           {
@@ -35178,12 +35334,12 @@
         "additionalProperties": false,
         "description": "Batch 63 — ورودی پیش‌فاکتور سبد: فقط کوپن و روش ارسال.\nهیچ چیزی ذخیره، رزرو یا مصرف نمی‌شود؛ اعداد همان اعدادی هستند که checkout ثبت می‌کند."
       },
-      "CategoryTreeDto": {
+      "CategoryBreadcrumbDto": {
         "required": [
           "categoryId",
-          "isActive",
+          "depth",
           "name",
-          "subcategories"
+          "slug"
         ],
         "type": "object",
         "properties": {
@@ -35194,8 +35350,69 @@
           "name": {
             "type": "string"
           },
+          "slug": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 16 (Batch 95) — یک گام در مسیر ناوبری (Breadcrumb) درخت دسته‌بندی."
+      },
+      "CategoryTreeDto": {
+        "required": [
+          "categoryId",
+          "children",
+          "depth",
+          "displayOrder",
+          "isActive",
+          "name",
+          "slug",
+          "subcategories"
+        ],
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parentCategoryId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "isActive": {
             "type": "boolean"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryTreeDto"
+            }
           },
           "subcategories": {
             "type": "array",
@@ -35813,6 +36030,7 @@
       },
       "CreateProductCategoryDto": {
         "required": [
+          "displayOrder",
           "name"
         ],
         "type": "object",
@@ -35821,6 +36039,45 @@
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "parentCategoryId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "slug": {
+            "maxLength": 150,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "maxLength": 250,
+            "type": "string",
+            "nullable": true
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "imageUrl": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "iconUrl": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "metaTitle": {
+            "maxLength": 200,
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -35844,6 +36101,12 @@
           "subcategoryId": {
             "type": "integer",
             "format": "int32"
+          },
+          "categoryId": {
+            "type": "integer",
+            "description": "Phase 16 (Batch 95): شناسهٔ اختیاری گرهٔ درخت دسته‌بندی (در صورت خالی بودن از زیردسته‌بندی گرفته می‌شود).",
+            "format": "int32",
+            "nullable": true
           },
           "barcode": {
             "maxLength": 20,
@@ -37725,9 +37988,14 @@
       },
       "ProductCategoryDto": {
         "required": [
+          "breadcrumbs",
+          "depth",
+          "displayOrder",
           "isActive",
+          "materializedPath",
           "name",
           "productCategoryId",
+          "slug",
           "subcategories"
         ],
         "type": "object",
@@ -37741,6 +38009,51 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "parentCategoryId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "slug": {
+            "type": "string"
+          },
+          "materializedPath": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "iconUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "type": "string",
+            "nullable": true
+          },
+          "breadcrumbs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryBreadcrumbDto"
+            }
           },
           "subcategories": {
             "type": "array",
@@ -37756,6 +38069,7 @@
           "averageRating",
           "categoryId",
           "categoryName",
+          "categoryPath",
           "images",
           "inStock",
           "isActive",
@@ -37802,6 +38116,17 @@
           },
           "categoryName": {
             "type": "string"
+          },
+          "categorySlug": {
+            "type": "string",
+            "description": "Phase 16 (Batch 95): شناسهٔ سئو و مسیر ناوبری (Breadcrumb) دستهٔ محصول در درخت.",
+            "nullable": true
+          },
+          "categoryPath": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryBreadcrumbDto"
+            }
           },
           "unit": {
             "$ref": "#/components/schemas/UnitOfMeasurement"
@@ -40528,6 +40853,7 @@
       },
       "UpdateProductCategoryDto": {
         "required": [
+          "clearParent",
           "name",
           "productCategoryId"
         ],
@@ -40541,6 +40867,51 @@
             "maxLength": 100,
             "minLength": 1,
             "type": "string"
+          },
+          "parentCategoryId": {
+            "type": "integer",
+            "description": "والد تازه؛ null بدون BusinessLogic.DTOs.ProductCategory.UpdateProductCategoryDto.ClearParent یعنی والد فعلی دست نخورد.",
+            "format": "int32",
+            "nullable": true
+          },
+          "clearParent": {
+            "type": "boolean",
+            "description": "true یعنی انتقال دسته به ریشه (ParentCategoryId = null)."
+          },
+          "slug": {
+            "maxLength": 150,
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "maxLength": 250,
+            "type": "string",
+            "nullable": true
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "imageUrl": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "iconUrl": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
+          },
+          "metaTitle": {
+            "maxLength": 200,
+            "type": "string",
+            "nullable": true
+          },
+          "metaDescription": {
+            "maxLength": 500,
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -40566,6 +40937,12 @@
           "subcategoryId": {
             "type": "integer",
             "format": "int32"
+          },
+          "categoryId": {
+            "type": "integer",
+            "description": "Phase 16 (Batch 95): شناسهٔ گرهٔ درخت دسته‌بندی؛ null یعنی بدون تغییر.",
+            "format": "int32",
+            "nullable": true
           },
           "description": {
             "type": "string"

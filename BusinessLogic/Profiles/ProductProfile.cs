@@ -13,11 +13,20 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.SubcategoryName,
                 opt => opt.MapFrom(src => src.Subcategory != null ? src.Subcategory.SubcategoryName : null))
             .ForMember(dest => dest.CategoryId,
-                opt => opt.MapFrom(src => src.Subcategory != null ? src.Subcategory.CategoryId : 0))
+                opt => opt.MapFrom(src => src.CategoryId ?? (src.Subcategory != null ? src.Subcategory.CategoryId : 0)))
             .ForMember(dest => dest.CategoryName,
-                opt => opt.MapFrom(src => src.Subcategory != null && src.Subcategory.Category != null
-                    ? src.Subcategory.Category.CategoryName
-                    : null))
+                opt => opt.MapFrom(src => src.Category != null
+                    ? src.Category.CategoryName
+                    : (src.Subcategory != null && src.Subcategory.Category != null
+                        ? src.Subcategory.Category.CategoryName
+                        : null)))
+            .ForMember(dest => dest.CategorySlug,
+                opt => opt.MapFrom(src => src.Category != null
+                    ? src.Category.Slug
+                    : (src.Subcategory != null && src.Subcategory.Category != null
+                        ? src.Subcategory.Category.Slug
+                        : null)))
+            .ForMember(dest => dest.CategoryPath, opt => opt.Ignore())
             // Batch 61: همان محاسبه‌های پروجکشن، برای نگاشت درون‌حافظه‌ای.
             .ForMember(dest => dest.MinPrice, opt => opt.MapFrom(src => src.Variants
                 .Where(v => v.IsActive)
@@ -65,29 +74,24 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.Type,
                 opt => opt.MapFrom(src => src.Attribute != null ? src.Attribute.Type : AttributeType.Text));
 
-        // Phase 0: Unit, Barcode, ImageUrl و ExpirationDate قبلاً Ignore می‌شدند و
-        // در نتیجه هنگام Create دور ریخته می‌شدند.
         CreateMap<CreateProductDto, Product>()
             .ConfigureDbDestination()
             .ForMember(dest => dest.ProductId, opt => opt.Ignore())
-            // Batch 61: اسلاگ در سرویس از نام ساخته می‌شود، نه از ورودی.
             .ForMember(dest => dest.Slug, opt => opt.Ignore())
-            // Batch 49 (F-30): BrandId پیش‌تر Ignore می‌شد و برند هرگز ثبت نمی‌شد.
-            // اعتبار برند (موجود و فعال) در ProductService بررسی می‌شود.
+            .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
             .ForMember(dest => dest.BrandId, opt => opt.MapFrom(src => src.BrandId))
             .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => true))
-            // Phase 9 (R33): کش امتیاز ورودی کاربر نیست.
             .ForMember(dest => dest.AverageRating, opt => opt.Ignore())
             .ForMember(dest => dest.ReviewCount, opt => opt.Ignore());
 
-        // Phase 0: فیلدهای nullable فقط وقتی مقدار دارند روی موجودیت اعمال می‌شوند
-        // تا Update جزئی، مقدار فعلی را صفر/خالی نکند.
         CreateMap<UpdateProductDto, Product>()
             .ConfigureDbDestination()
-            // Batch 61: اسلاگ فقط با تغییر نام و در سرویس بازسازی می‌شود.
             .ForMember(dest => dest.Slug, opt => opt.Ignore())
-            // Batch 49 (F-30): مانند Unit/IsActive، null یعنی «بدون تغییر»، نه «حذف برند».
-            // Batch 49b: حذف برند فقط با پرچم صریح ClearBrand (ترکیب آن با BrandId پیش‌تر 422 شده است).
+            .ForMember(dest => dest.CategoryId, opt =>
+            {
+                opt.PreCondition(src => src.CategoryId.HasValue);
+                opt.MapFrom(src => src.CategoryId);
+            })
             .ForMember(dest => dest.BrandId, opt =>
             {
                 opt.PreCondition(src => src.BrandId.HasValue || src.ClearBrand);
@@ -106,7 +110,6 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.AverageRating, opt => opt.Ignore())
             .ForMember(dest => dest.ReviewCount, opt => opt.Ignore());
 
-        // M7.1: Variant Update mapping
         CreateMap<UpdateProductVariantDto, ProductVariant>()
             .ConfigureDbDestination()
             .ForMember(dest => dest.VariantId, opt => opt.Ignore())

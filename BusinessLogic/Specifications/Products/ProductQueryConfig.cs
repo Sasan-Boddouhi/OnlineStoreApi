@@ -31,10 +31,17 @@ public static class ProductQueryConfig
             Description = p.Description,
             SubcategoryId = p.SubcategoryId,
             SubcategoryName = p.Subcategory != null ? p.Subcategory.SubcategoryName : string.Empty,
-            CategoryId = p.Subcategory != null ? p.Subcategory.CategoryId : 0,
-            CategoryName = p.Subcategory != null && p.Subcategory.Category != null
-                ? p.Subcategory.Category.CategoryName
-                : string.Empty,
+            CategoryId = p.CategoryId ?? (p.Subcategory != null ? p.Subcategory.CategoryId : 0),
+            CategoryName = p.Category != null
+                ? p.Category.CategoryName
+                : (p.Subcategory != null && p.Subcategory.Category != null
+                    ? p.Subcategory.Category.CategoryName
+                    : string.Empty),
+            CategorySlug = p.Category != null
+                ? p.Category.Slug
+                : (p.Subcategory != null && p.Subcategory.Category != null
+                    ? p.Subcategory.Category.Slug
+                    : null),
             BrandId = p.BrandId,
             BrandName = p.Brand != null ? p.Brand.Name : null,
             IsActive = p.IsActive,

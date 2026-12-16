@@ -1260,6 +1260,9 @@ namespace DataLayer.Migrations
                     b.Property<int?>("BrandId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("CreatedById")
                         .HasColumnType("int");
 
@@ -1301,6 +1304,8 @@ namespace DataLayer.Migrations
                     b.HasKey("ProductId");
 
                     b.HasIndex("BrandId");
+
+                    b.HasIndex("CategoryId");
 
                     b.HasIndex("IsActive");
 
@@ -1413,12 +1418,39 @@ namespace DataLayer.Migrations
                     b.Property<DateTime>("CreatedOn")
                         .HasColumnType("datetime2");
 
+                    b.Property<int>("Depth")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("IconUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
+
+                    b.Property<string>("MaterializedPath")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MetaDescription")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MetaTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.Property<int?>("ModifiedById")
                         .HasColumnType("int");
@@ -1426,9 +1458,24 @@ namespace DataLayer.Migrations
                     b.Property<DateTime>("ModifiedOn")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ParentCategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
                     b.HasKey("CategoryId");
 
                     b.HasIndex("CategoryName")
+                        .IsUnique();
+
+                    b.HasIndex("MaterializedPath");
+
+                    b.HasIndex("ParentCategoryId");
+
+                    b.HasIndex("Slug")
                         .IsUnique();
 
                     b.ToTable("ProductCategory");
@@ -2898,6 +2945,11 @@ namespace DataLayer.Migrations
                         .HasForeignKey("BrandId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Application.Entities.ProductCategory", "Category")
+                        .WithMany("Products")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Application.Entities.ProductSubcategory", "Subcategory")
                         .WithMany("Products")
                         .HasForeignKey("SubcategoryId")
@@ -2905,6 +2957,8 @@ namespace DataLayer.Migrations
                         .IsRequired();
 
                     b.Navigation("Brand");
+
+                    b.Navigation("Category");
 
                     b.Navigation("Subcategory");
                 });
@@ -2937,6 +2991,16 @@ namespace DataLayer.Migrations
                     b.Navigation("Attribute");
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductCategory", b =>
+                {
+                    b.HasOne("Application.Entities.ProductCategory", "ParentCategory")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("ParentCategory");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductImage", b =>
@@ -3312,6 +3376,10 @@ namespace DataLayer.Migrations
 
             modelBuilder.Entity("Application.Entities.ProductCategory", b =>
                 {
+                    b.Navigation("Children");
+
+                    b.Navigation("Products");
+
                     b.Navigation("Subcategories");
                 });
 

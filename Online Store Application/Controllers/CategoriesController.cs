@@ -35,7 +35,7 @@ public class CategoriesController : ControllerBase
         return Ok(result);
     }
 
-    /// <summary>دریافت ساختار درختی دسته‌بندی‌ها به همراه زیردسته‌ها.</summary>
+    /// <summary>دریافت ساختار درختی چندسطحی دسته‌بندی‌ها به همراه فرزندان و زیردسته‌ها.</summary>
     [HttpGet("tree")]
     [AllowAnonymous]
     [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
@@ -44,6 +44,18 @@ public class CategoriesController : ControllerBase
     {
         var result = await _categoryService.GetTreeAsync(cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>Phase 16 (Batch 95): دریافت دسته‌بندی فعال بر اساس شناسهٔ یکتای سئو همراه با مسیر ناوبری (Breadcrumbs).</summary>
+    [HttpGet("by-slug/{slug}")]
+    [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
+    [ProducesResponseType(typeof(ProductCategoryDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProductCategoryDto>> GetBySlug(string slug, CancellationToken cancellationToken)
+    {
+        var result = await _categoryService.GetBySlugAsync(slug, cancellationToken);
+        return result == null ? NotFound() : Ok(result);
     }
 
     /// <summary>دریافت مشخصات یک دسته‌بندی بر اساس شناسه.</summary>

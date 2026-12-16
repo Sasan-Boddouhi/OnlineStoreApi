@@ -1,5 +1,6 @@
 using Application.Entities;
 using BusinessLogic.DTOs.Media;
+using BusinessLogic.DTOs.ProductCategory;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +22,10 @@ namespace BusinessLogic.DTOs.Product
         public required string SubcategoryName { get; set; }
         public required int CategoryId { get; set; }
         public required string CategoryName { get; set; }
+
+        /// <summary>Phase 16 (Batch 95): شناسهٔ سئو و مسیر ناوبری (Breadcrumb) دستهٔ محصول در درخت.</summary>
+        public string? CategorySlug { get; set; }
+        public List<CategoryBreadcrumbDto> CategoryPath { get; set; } = new();
         public UnitOfMeasurement Unit { get; set; }
         public int? BrandId { get; set; }
         public string? BrandName { get; set; }

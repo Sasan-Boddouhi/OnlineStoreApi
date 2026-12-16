@@ -38,6 +38,15 @@ namespace Application.Entities
         [ForeignKey("SubcategoryId")]
         public virtual ProductSubcategory Subcategory { get; set; } = null!;
 
+        /// <summary>
+        /// Phase 16 (Batch 95): پیوند مستقیم محصول به گرهٔ درخت دسته‌بندی چندسطحی.
+        /// اگر در ساخت محصول ارسال نشود، به‌طور خودکار برابر <c>Subcategory.CategoryId</c> تنظیم می‌شود.
+        /// </summary>
+        public int? CategoryId { get; set; }
+
+        [ForeignKey(nameof(CategoryId))]
+        public virtual ProductCategory? Category { get; set; }
+
         public int? BrandId { get; set; }
 
         [ForeignKey(nameof(BrandId))]

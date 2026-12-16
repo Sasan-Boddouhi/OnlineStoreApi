@@ -6,6 +6,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Product;
+using BusinessLogic.DTOs.ProductCategory;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Products;
@@ -61,9 +62,13 @@ public sealed class ProductService : IProductService
     {
         using var activity = ActivitySource.StartActivity("Product.GetByQuery", ActivityKind.Internal);
 
-        // Batch 60 (API-10): شرط‌های نوع‌دار پیش از ساخت کلید کش در خود query ادغام می‌شوند،
-        // پس کلید کش آن‌ها را هم در بر دارد (همهٔ مقدارها ثابت‌اند، نه متغیر بسته‌شده).
-        query = ApplyCriteria(query, criteria);
+        // Batch 60 (API-10) / Phase 16 (Batch 95): شرط‌های نوع‌دار پیش از ساخت کلید کش در خود query ادغام می‌شوند.
+        // در صورت فیلتر روی categoryId، همهٔ دسته‌های زیرشاخه (درخت چندسطحی) نیز در بر گرفته می‌شوند.
+        IReadOnlyCollection<int>? expandedCategoryIds = criteria.CategoryId.HasValue
+            ? await ResolveDescendantCategoryIdsAsync(criteria.CategoryId.Value, cancellationToken)
+            : null;
+
+        query = ApplyCriteria(query, criteria, expandedCategoryIds);
 
         // Batch 6 (F-15): فهرست با و بدون محصولات غیرفعال کلید کش جدا دارد؛
         // وگرنه پاسخ مدیر کاتالوگ (شامل حذف‌شده‌ها) به کاربر عمومی برمی‌گشت.
@@ -112,6 +117,8 @@ public sealed class ProductService : IProductService
             activity?.SetTag("page.size", pageSize);
             activity?.SetStatus(ActivityStatusCode.Ok);
 
+            await HydrateCategoryPathsAsync(items, cancellationToken);
+
             var result = new PagedResult<ProductDto>
             {
                 Items = items,
@@ -159,6 +166,9 @@ public sealed class ProductService : IProductService
             var result = await _unitOfWork.Repository<Product>()
                 .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
 
+            if (result != null)
+                await HydrateCategoryPathsAsync(new[] { result }, cancellationToken);
+
             activity?.SetTag("product.found", result != null);
             activity?.SetStatus(ActivityStatusCode.Ok);
 
@@ -182,7 +192,10 @@ public sealed class ProductService : IProductService
     /// شرط‌های نوع‌دار را با AND به فیلتر زبان کوچک اضافه می‌کند و مرتب‌سازی آماده را (اگر باشد)
     /// جایگزین مرتب‌سازی زبان کوچک می‌کند. صفحه‌بندی دست نمی‌خورد.
     /// </summary>
-    private static QueryContract<Product> ApplyCriteria(QueryContract<Product> query, ProductListCriteria criteria)
+    private static QueryContract<Product> ApplyCriteria(
+        QueryContract<Product> query,
+        ProductListCriteria criteria,
+        IReadOnlyCollection<int>? expandedCategoryIds = null)
     {
         var filter = query.Filter;
 
@@ -194,7 +207,21 @@ public sealed class ProductService : IProductService
             AddCondition(Bind<string>((p, s) => p.Name.Contains(s) || (p.Description != null && p.Description.Contains(s)), q));
 
         if (criteria.CategoryId is int categoryId)
-            AddCondition(Bind<int>((p, id) => p.Subcategory.CategoryId == id, categoryId));
+        {
+            if (expandedCategoryIds is { Count: > 1 })
+            {
+                var ids = expandedCategoryIds.OrderBy(i => i).ToArray();
+                AddCondition(Bind<int[]>(
+                    (p, set) => (p.CategoryId.HasValue && set.Contains(p.CategoryId.Value)) || set.Contains(p.Subcategory.CategoryId),
+                    ids));
+            }
+            else
+            {
+                AddCondition(Bind<int>(
+                    (p, id) => p.CategoryId == id || p.Subcategory.CategoryId == id,
+                    categoryId));
+            }
+        }
 
         if (criteria.SubcategoryId is int subcategoryId)
             AddCondition(Bind<int>((p, id) => p.SubcategoryId == id, subcategoryId));
@@ -302,12 +329,16 @@ public sealed class ProductService : IProductService
         if (dto.BrandId.HasValue)
             await EnsureBrandAssignableAsync(dto.BrandId.Value, cancellationToken);
 
+        if (dto.CategoryId.HasValue)
+            await EnsureCategoryAssignableAsync(dto.CategoryId.Value, cancellationToken);
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
         try
         {
-            await EnsureValidProductCreationAsync(dto, cancellationToken);
+            var subcategory = await EnsureValidProductCreationAsync(dto, cancellationToken);
             var entity = _mapper.Map<Product>(dto);
+            entity.CategoryId ??= subcategory?.CategoryId;
             entity.Slug = await ResolveUniqueSlugAsync(ProductSlug.FromName(dto.Name), null, cancellationToken);
             await _unitOfWork.Repository<Product>().AddAsync(entity, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -387,6 +418,9 @@ public sealed class ProductService : IProductService
 
             if (dto.BrandId.HasValue && dto.BrandId != entity.BrandId)
                 await EnsureBrandAssignableAsync(dto.BrandId.Value, cancellationToken);
+
+            if (dto.CategoryId.HasValue && dto.CategoryId != entity.CategoryId)
+                await EnsureCategoryAssignableAsync(dto.CategoryId.Value, cancellationToken);
 
             // Batch 61: نام که عوض شود، شناسهٔ سئو هم بازسازی می‌شود (یکتا با پسوند عددی).
             var nameChanged = !string.Equals(entity.Name, dto.Name, StringComparison.Ordinal);
@@ -483,7 +517,7 @@ public sealed class ProductService : IProductService
 
     #region Validation
 
-    private async Task EnsureValidProductCreationAsync(
+    private async Task<ProductSubcategory?> EnsureValidProductCreationAsync(
         CreateProductDto dto,
         CancellationToken cancellationToken)
     {
@@ -493,15 +527,123 @@ public sealed class ProductService : IProductService
         if (dto.SubcategoryId <= 0)
             throw new BusinessException("زیردسته‌بندی نامعتبر است.", "INVALID_SUBCATEGORY");
 
-        var subcategoryExists = await _unitOfWork.Repository<ProductSubcategory>()
-            .AnyAsync(x => x.SubcategoryId == dto.SubcategoryId, cancellationToken);
-        if (!subcategoryExists)
-            throw new NotFoundException("زیردسته‌بندی انتخاب‌شده وجود ندارد.", "SUBCATEGORY_NOT_FOUND");
+        var subcategoryRepo = _unitOfWork.Repository<ProductSubcategory>();
+        var subcategory = await subcategoryRepo.GetByIdAsync(dto.SubcategoryId, cancellationToken);
+        if (subcategory is null)
+        {
+            var subcategoryExists = await subcategoryRepo.AnyAsync(x => x.SubcategoryId == dto.SubcategoryId, cancellationToken);
+            if (!subcategoryExists)
+                throw new NotFoundException("زیردسته‌بندی انتخاب‌شده وجود ندارد.", "SUBCATEGORY_NOT_FOUND");
+        }
 
         var duplicateName = await _unitOfWork.Repository<Product>()
             .AnyAsync(x => x.Name == dto.Name, cancellationToken);
         if (duplicateName)
             throw new ConflictException("محصولی با این نام قبلاً ثبت شده است.", "PRODUCT_NAME_DUPLICATE");
+
+        return subcategory;
+    }
+
+    private async Task EnsureCategoryAssignableAsync(int categoryId, CancellationToken cancellationToken)
+    {
+        var categoryRepo = _unitOfWork.Repository<ProductCategory>();
+        if (categoryRepo is null)
+            return;
+
+        var assignable = await categoryRepo.AnyAsync(c => c.CategoryId == categoryId && c.IsActive, cancellationToken);
+        if (!assignable)
+            throw new UnprocessableEntityException("دسته‌بندی انتخاب‌شده وجود ندارد یا غیرفعال است.", "INVALID_CATEGORY");
+    }
+
+    private async Task<IReadOnlyCollection<int>> ResolveDescendantCategoryIdsAsync(int rootCategoryId, CancellationToken cancellationToken)
+    {
+        var categoryRepo = _unitOfWork.Repository<ProductCategory>();
+        if (categoryRepo is null)
+            return new[] { rootCategoryId };
+
+        var allCategories = await categoryRepo.ListAsync(
+            new Spec<ProductCategory>().Where(c => c.IsActive),
+            cancellationToken);
+
+        var root = allCategories.FirstOrDefault(c => c.CategoryId == rootCategoryId);
+        if (root is null)
+            return new[] { rootCategoryId };
+
+        var ids = new HashSet<int> { rootCategoryId };
+
+        if (!string.IsNullOrWhiteSpace(root.MaterializedPath) && root.MaterializedPath.Length > 1)
+        {
+            foreach (var c in allCategories)
+            {
+                if (!string.IsNullOrWhiteSpace(c.MaterializedPath)
+                    && c.MaterializedPath.StartsWith(root.MaterializedPath, StringComparison.Ordinal))
+                {
+                    ids.Add(c.CategoryId);
+                }
+            }
+        }
+
+        var queue = new Queue<int>(ids);
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            foreach (var child in allCategories.Where(c => c.ParentCategoryId == current))
+            {
+                if (ids.Add(child.CategoryId))
+                    queue.Enqueue(child.CategoryId);
+            }
+        }
+
+        return ids;
+    }
+
+    private async Task HydrateCategoryPathsAsync(IEnumerable<ProductDto> products, CancellationToken cancellationToken)
+    {
+        var list = products.Where(p => p.CategoryId > 0).ToList();
+        if (list.Count == 0)
+            return;
+
+        var categoryRepo = _unitOfWork.Repository<ProductCategory>();
+        if (categoryRepo is null)
+            return;
+
+        var allCategories = await categoryRepo.ListAsync(
+            new Spec<ProductCategory>().Where(c => c.IsActive),
+            cancellationToken);
+
+        if (allCategories.Count == 0)
+            return;
+
+        var byId = allCategories.ToDictionary(c => c.CategoryId);
+
+        foreach (var product in list)
+        {
+            if (!byId.TryGetValue(product.CategoryId, out var leaf))
+                continue;
+
+            var chain = new List<CategoryBreadcrumbDto>();
+            var visited = new HashSet<int>();
+            var current = leaf;
+            var guard = 0;
+
+            while (current is not null && visited.Add(current.CategoryId) && guard++ < 16)
+            {
+                chain.Add(new CategoryBreadcrumbDto
+                {
+                    CategoryId = current.CategoryId,
+                    Name = current.CategoryName,
+                    Slug = current.Slug,
+                    Depth = current.Depth
+                });
+
+                current = current.ParentCategoryId.HasValue && byId.TryGetValue(current.ParentCategoryId.Value, out var parent)
+                    ? parent
+                    : null;
+            }
+
+            chain.Reverse();
+            product.CategoryPath = chain;
+        }
     }
 
     /// <summary>
@@ -545,8 +687,11 @@ public sealed class ProductService : IProductService
     private async Task<ProductDto?> LoadProductDtoAsync(int id, CancellationToken cancellationToken)
     {
         var spec = new Spec<Product>().Where(p => p.ProductId == id && p.IsActive);
-        return await _unitOfWork.Repository<Product>()
+        var dto = await _unitOfWork.Repository<Product>()
             .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
+        if (dto is not null)
+            await HydrateCategoryPathsAsync(new[] { dto }, cancellationToken);
+        return dto;
     }
 
     /// <summary>Batch 61: محصول فعال بر اساس شناسهٔ سئو؛ null اگر نباشد یا حذف‌شده باشد.</summary>
@@ -557,8 +702,11 @@ public sealed class ProductService : IProductService
 
         var normalized = slug.Trim();
         var spec = new Spec<Product>().Where(p => p.Slug == normalized && p.IsActive);
-        return await _unitOfWork.Repository<Product>()
+        var dto = await _unitOfWork.Repository<Product>()
             .FirstOrDefaultAsync(spec, ProductQueryConfig.Projection, cancellationToken);
+        if (dto is not null)
+            await HydrateCategoryPathsAsync(new[] { dto }, cancellationToken);
+        return dto;
     }
 
     #endregion

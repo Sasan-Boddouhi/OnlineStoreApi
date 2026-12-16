@@ -1151,4 +1151,36 @@ INSERT INTO [OrderSellerGroup] (OrderId,SellerId,SubTotal,CommissionRate,Commiss
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Seller') AND name = 'IsStoreDefault'"))
             .Should().Be(0, "Rollback must drop Seller.IsStoreDefault cleanly");
     }
+
+    // ==================== Phase 16 Batch 95 — Nested Categories & SEO Slugs ====================
+
+    [Fact]
+    public async Task Phase16_Batch95_NestedCategories_BackfillsSlugPathAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261216092611_Phase16_Batch94_StoreSettingsAndMode");
+        await db.ExecuteAsync(@"
+DECLARE @now datetime2 = SYSUTCDATETIME();
+INSERT INTO [ProductCategory] ([CategoryName], [IsActive], [CreatedOn], [ModifiedOn]) VALUES (N'B95-Cat-1', 1, @now, @now);
+DECLARE @c1 int = SCOPE_IDENTITY();
+INSERT INTO [ProductCategory] ([CategoryName], [IsActive], [CreatedOn], [ModifiedOn]) VALUES (N'B95-Cat-2', 1, @now, @now);
+INSERT INTO [ProductSubcategory] ([SubcategoryName], [CategoryId], [IsActive], [CreatedOn], [ModifiedOn]) VALUES (N'B95-Sub-1', @c1, 1, @now, @now);
+DECLARE @s1 int = SCOPE_IDENTITY();
+INSERT INTO [Product] ([Name], [Slug], [Unit], [SubcategoryId], [IsActive], [AverageRating], [ReviewCount], [CreatedOn], [ModifiedOn])
+VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
+
+        await db.MigrateToAsync("20261216095436_Phase16_Batch95_NestedCategories");
+
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [ProductCategory] WHERE [Slug] LIKE 'category-%' AND [MaterializedPath] LIKE '/%/'"))
+            .Should().Be(2, "existing categories must receive unique slugs and materialized paths");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [Product] WHERE [Slug] = N'b95-prod-1' AND [CategoryId] IS NOT NULL"))
+            .Should().Be(1, "existing products must be backfilled with CategoryId from Subcategory");
+
+        await db.MigrateToAsync("20261216092611_Phase16_Batch94_StoreSettingsAndMode");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('dbo.ProductCategory') AND name = 'ParentCategoryId'"))
+            .Should().Be(0, "Rollback must drop nested category columns cleanly");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [ProductCategory]"))
+            .Should().Be(2, "Rollback must preserve existing categories");
+    }
 }
