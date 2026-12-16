@@ -1,0 +1,177 @@
+# ==============================================================================
+# OnlineStoreApi — White-Label Client Deployment Stack (Phase 16, Batch 99)
+# ==============================================================================
+# Usage for each client store:
+#   1) Copy .env.store.example to .env.<client> and fill secrets + STORE_MODE
+#   2) First-time DB user setup:
+#        docker compose -f docker-compose.store.yml --env-file .env.<client> --profile setup run --rm db-init
+#   3) Launch full store stack (migrator runs automatically before API):
+#        docker compose -f docker-compose.store.yml --env-file .env.<client> up -d --build
+#   4) Optional: configure branding & niche preset (clothing | tools):
+#        pwsh scripts/bootstrap-store.ps1 -BaseUrl http://127.0.0.1:5000 -AdminPhone 09... -AdminPassword ... -Preset clothing
+# ==============================================================================
+
+name: ${STORE_SLUG:-onlinestore}
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}
+      MSSQL_PID: ${MSSQL_PID:-Express}
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-1638}
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD", "/opt/mssql-tools18/bin/sqlcmd", "-S", "localhost", "-U", "sa", "-C", "-b", "-l", "5", "-Q", "SELECT 1", "-o", "/dev/null"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks:
+      - store-network
+    restart: unless-stopped
+    mem_limit: ${MSSQL_MEM_LIMIT:-2g}
+
+  db-init:
+    image: mcr.microsoft.com/mssql/server:2022-CU26-ubuntu-22.04
+    profiles: ["setup"]
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    entrypoint: ["/opt/mssql-tools18/bin/sqlcmd"]
+    command: ["-S", "sqlserver", "-U", "sa", "-C", "-b", "-i", "/scripts/create-app-login.sql"]
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD is required}
+      DB_NAME: ${DB_NAME:-ShopDB}
+      APP_DB_USER: ${APP_DB_USER:?APP_DB_USER is required}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?APP_DB_PASSWORD is required}
+      MIGRATION_DB_USER: ${MIGRATION_DB_USER:?MIGRATION_DB_USER is required}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?MIGRATION_DB_PASSWORD is required}
+    volumes:
+      - ./scripts/sql:/scripts:ro
+    networks:
+      - store-network
+    restart: "no"
+
+  migrator:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: migrator
+    image: ${STORE_IMAGE_PREFIX:-onlinestore}:${IMAGE_TAG:-local}-migrator
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__DefaultConnection: >-
+        Server=sqlserver;
+        Database=${DB_NAME:-ShopDB};
+        User Id=${MIGRATION_DB_USER:?MIGRATION_DB_USER is required};
+        Password=${MIGRATION_DB_PASSWORD:?MIGRATION_DB_PASSWORD is required};
+        TrustServerCertificate=True;
+    networks:
+      - store-network
+    restart: "no"
+    mem_limit: 512m
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "${REDIS_MAXMEMORY:-96mb}", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - store-network
+    restart: unless-stopped
+    mem_limit: 128m
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: final
+    image: ${STORE_IMAGE_PREFIX:-onlinestore}:${IMAGE_TAG:-local}
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: "http://0.0.0.0:80"
+      Swagger__Enabled: "${SWAGGER_ENABLED:-false}"
+
+      ConnectionStrings__DefaultConnection: >-
+        Server=sqlserver;
+        Database=${DB_NAME:-ShopDB};
+        User Id=${APP_DB_USER:?APP_DB_USER is required};
+        Password=${APP_DB_PASSWORD:?APP_DB_PASSWORD is required};
+        TrustServerCertificate=True;
+      Database__AutoMigrate: "false"
+
+      # White-Label Store Defaults (applied on first boot; editable dynamically via Admin API)
+      StoreDefaults__InitialStoreMode: "${STORE_MODE:-SingleVendor}"
+      StoreDefaults__StoreName: "${STORE_NAME:-فروشگاه آنلاین}"
+      StoreDefaults__CurrencyLabel: "${CURRENCY_LABEL:-ریال}"
+
+      Jwt__Key: ${JWT_KEY:?JWT_KEY is required}
+      Jwt__Issuer: "${JWT_ISSUER:-OnlineStoreApi}"
+      Jwt__Audience: "${JWT_AUDIENCE:-OnlineStoreClient}"
+
+      PaymentGatewaySettings__Provider: "${PAYMENT_PROVIDER:-Zarinpal}"
+      PaymentGatewaySettings__EnableRealGateway: "${PAYMENT_ENABLE_REAL:-true}"
+      PaymentGatewaySettings__MerchantId: "${ZARINPAL_MERCHANT_ID:-}"
+      PaymentGatewaySettings__CallbackUrl: "${PAYMENT_CALLBACK_URL:-}"
+      CorsOrigins__0: "${CORS_ORIGIN_0:-}"
+
+      Otp__HmacKey: ${OTP_HMAC_KEY:?OTP_HMAC_KEY is required}
+      Sms__Provider: "${SMS_PROVIDER:-Logging}"
+
+      PlatformWarehouse__Name: "${PLATFORM_WAREHOUSE_NAME:-انبار مرکزی فروشگاه}"
+      PlatformWarehouse__ProvinceName: "${PLATFORM_WAREHOUSE_PROVINCE:-تهران}"
+      PlatformWarehouse__CityName: "${PLATFORM_WAREHOUSE_CITY:-تهران}"
+      PlatformWarehouse__StreetAddress: "${PLATFORM_WAREHOUSE_STREET_ADDRESS:-}"
+      PlatformWarehouse__Plaque: "${PLATFORM_WAREHOUSE_PLAQUE:-1}"
+      PlatformWarehouse__Unit: "${PLATFORM_WAREHOUSE_UNIT:-1}"
+      PlatformWarehouse__PostalCode: "${PLATFORM_WAREHOUSE_POSTAL_CODE:-}"
+      PlatformWarehouse__RecipientFirstName: "${PLATFORM_WAREHOUSE_RECIPIENT_FIRST_NAME:-مسئول}"
+      PlatformWarehouse__RecipientLastName: "${PLATFORM_WAREHOUSE_RECIPIENT_LAST_NAME:-انبار}"
+      PlatformWarehouse__PhoneNumber: "${PLATFORM_WAREHOUSE_PHONE:-}"
+
+      SuperAdmin__PhoneNumber: "${SUPERADMIN_PHONE:-}"
+      SuperAdmin__Password: "${SUPERADMIN_PASSWORD:-}"
+
+      AllowedHosts: "${ALLOWED_HOSTS:-*}"
+      ForwardedHeaders__KnownNetworks__0: "${TRUSTED_PROXY_NETWORK:-}"
+      ForwardedHeaders__KnownProxies__0: "${TRUSTED_PROXY_IP:-}"
+      ForwardedHeaders__ForwardLimit: "1"
+
+      Redis__Configuration: "redis:6379"
+      Redis__InstanceName: "${STORE_SLUG:-onlinestore}:"
+      OpenTelemetry__Enabled: "${OTEL_ENABLED:-false}"
+    volumes:
+      - uploads_data:/app/wwwroot/uploads
+    ports:
+      - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-5000}:80"
+    mem_limit: 512m
+    networks:
+      - store-network
+    restart: unless-stopped
+
+volumes:
+  sqlserver_data:
+  redis_data:
+  uploads_data:
+
+networks:
+  store-network:
+    driver: bridge
