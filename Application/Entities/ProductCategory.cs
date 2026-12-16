@@ -58,5 +58,6 @@ namespace Application.Entities
 
         public virtual ICollection<ProductSubcategory> Subcategories { get; set; } = new HashSet<ProductSubcategory>();
         public virtual ICollection<Product> Products { get; set; } = new HashSet<Product>();
+        public virtual ICollection<CategoryAttribute> CategoryAttributes { get; set; } = new HashSet<CategoryAttribute>();
     }
 }

@@ -233,6 +233,20 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["PUT api/v{version:apiVersion}/Products/{productId:int}/variants/{variantId:int}/offer"] = CanManageCatalog,
         // Phase 16 (Batch 95): دریافت دسته‌بندی با اسلاگ سئو.
         ["GET api/v{version:apiVersion}/Categories/by-slug/{slug}"] = Anonymous,
+        // Phase 16 (Batch 96): قالب ویژگی‌های دسته‌بندی، مشخصات فنی محصول و پریست‌های صنفی.
+        ["GET api/v{version:apiVersion}/attributes"] = Anonymous,
+        ["GET api/v{version:apiVersion}/attributes/{id:int}"] = Anonymous,
+        ["POST api/v{version:apiVersion}/attributes"] = CanManageCatalog,
+        ["PUT api/v{version:apiVersion}/attributes/{id:int}"] = CanManageCatalog,
+        ["DELETE api/v{version:apiVersion}/attributes/{id:int}"] = CanManageCatalog,
+        ["POST api/v{version:apiVersion}/attributes/{id:int}/options"] = CanManageCatalog,
+        ["DELETE api/v{version:apiVersion}/attributes/{id:int}/options/{optionId:int}"] = CanManageCatalog,
+        ["GET api/v{version:apiVersion}/categories/{categoryId:int}/attributes"] = Anonymous,
+        ["POST api/v{version:apiVersion}/categories/{categoryId:int}/attributes"] = CanManageCatalog,
+        ["DELETE api/v{version:apiVersion}/categories/{categoryId:int}/attributes/{attributeDefinitionId:int}"] = CanManageCatalog,
+        ["GET api/v{version:apiVersion}/products/{productId:int}/specs"] = Anonymous,
+        ["PUT api/v{version:apiVersion}/products/{productId:int}/specs"] = CanManageCatalog,
+        ["POST api/v{version:apiVersion}/admin/catalog/apply-preset/{presetName}"] = AdminOnly,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

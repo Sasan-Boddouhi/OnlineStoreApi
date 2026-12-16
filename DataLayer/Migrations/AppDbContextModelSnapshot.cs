@@ -96,6 +96,119 @@ namespace DataLayer.Migrations
                     b.ToTable("Address");
                 });
 
+            modelBuilder.Entity("Application.Entities.AttributeDefinition", b =>
+                {
+                    b.Property<int>("AttributeDefinitionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AttributeDefinitionId"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DataType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFilterable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsSearchable")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsVariantAxis")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Unit")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.HasKey("AttributeDefinitionId");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "IsFilterable");
+
+                    b.ToTable("AttributeDefinition");
+                });
+
+            modelBuilder.Entity("Application.Entities.AttributeOption", b =>
+                {
+                    b.Property<int>("AttributeOptionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AttributeOptionId"));
+
+                    b.Property<int>("AttributeDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ColorHex")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DisplayLabel")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("AttributeOptionId");
+
+                    b.HasIndex("AttributeDefinitionId", "Value")
+                        .IsUnique();
+
+                    b.ToTable("AttributeOption");
+                });
+
             modelBuilder.Entity("Application.Entities.AuditLog", b =>
                 {
                     b.Property<long>("AuditLogId")
@@ -278,6 +391,42 @@ namespace DataLayer.Migrations
                         .IsUnique();
 
                     b.ToTable("CartItem");
+                });
+
+            modelBuilder.Entity("Application.Entities.CategoryAttribute", b =>
+                {
+                    b.Property<int>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AttributeDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("InheritToChildren")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsRequired")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("CategoryId", "AttributeDefinitionId");
+
+                    b.HasIndex("AttributeDefinitionId");
+
+                    b.ToTable("CategoryAttribute");
                 });
 
             modelBuilder.Entity("Application.Entities.City", b =>
@@ -1366,7 +1515,13 @@ namespace DataLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ValueId"));
 
+                    b.Property<int?>("AttributeDefinitionId")
+                        .HasColumnType("int");
+
                     b.Property<int>("AttributeId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AttributeOptionId")
                         .HasColumnType("int");
 
                     b.Property<int?>("CreatedById")
@@ -1391,7 +1546,11 @@ namespace DataLayer.Migrations
 
                     b.HasKey("ValueId");
 
+                    b.HasIndex("AttributeDefinitionId");
+
                     b.HasIndex("AttributeId");
+
+                    b.HasIndex("AttributeOptionId");
 
                     b.HasIndex("VariantId", "AttributeId")
                         .IsUnique();
@@ -1582,6 +1741,59 @@ namespace DataLayer.Migrations
                     b.HasIndex("ProductId", "Status");
 
                     b.ToTable("ProductReview");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductSpecValue", b =>
+                {
+                    b.Property<int>("ProductSpecValueId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductSpecValueId"));
+
+                    b.Property<int>("AttributeDefinitionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("AttributeOptionId")
+                        .HasColumnType("int");
+
+                    b.Property<bool?>("BoolValue")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("NumberValue")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TextValue")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("ProductSpecValueId");
+
+                    b.HasIndex("AttributeOptionId");
+
+                    b.HasIndex("AttributeDefinitionId", "AttributeOptionId");
+
+                    b.HasIndex("AttributeDefinitionId", "NumberValue");
+
+                    b.HasIndex("ProductId", "AttributeDefinitionId");
+
+                    b.ToTable("ProductSpecValue");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductSubcategory", b =>
@@ -2737,6 +2949,17 @@ namespace DataLayer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Application.Entities.AttributeOption", b =>
+                {
+                    b.HasOne("Application.Entities.AttributeDefinition", "AttributeDefinition")
+                        .WithMany("Options")
+                        .HasForeignKey("AttributeDefinitionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AttributeDefinition");
+                });
+
             modelBuilder.Entity("Application.Entities.Cart", b =>
                 {
                     b.HasOne("Application.Entities.User", "User")
@@ -2770,6 +2993,25 @@ namespace DataLayer.Migrations
                     b.Navigation("Listing");
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("Application.Entities.CategoryAttribute", b =>
+                {
+                    b.HasOne("Application.Entities.AttributeDefinition", "AttributeDefinition")
+                        .WithMany("CategoryAttributes")
+                        .HasForeignKey("AttributeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.ProductCategory", "Category")
+                        .WithMany("CategoryAttributes")
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AttributeDefinition");
+
+                    b.Navigation("Category");
                 });
 
             modelBuilder.Entity("Application.Entities.City", b =>
@@ -2976,11 +3218,21 @@ namespace DataLayer.Migrations
 
             modelBuilder.Entity("Application.Entities.ProductAttributeValue", b =>
                 {
+                    b.HasOne("Application.Entities.AttributeDefinition", "AttributeDefinition")
+                        .WithMany()
+                        .HasForeignKey("AttributeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Application.Entities.ProductAttribute", "Attribute")
                         .WithMany("Values")
                         .HasForeignKey("AttributeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Application.Entities.AttributeOption", "AttributeOption")
+                        .WithMany()
+                        .HasForeignKey("AttributeOptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Application.Entities.ProductVariant", "Variant")
                         .WithMany("AttributeValues")
@@ -2989,6 +3241,10 @@ namespace DataLayer.Migrations
                         .IsRequired();
 
                     b.Navigation("Attribute");
+
+                    b.Navigation("AttributeDefinition");
+
+                    b.Navigation("AttributeOption");
 
                     b.Navigation("Variant");
                 });
@@ -3037,6 +3293,32 @@ namespace DataLayer.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("OrderItem");
+
+                    b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductSpecValue", b =>
+                {
+                    b.HasOne("Application.Entities.AttributeDefinition", "AttributeDefinition")
+                        .WithMany("ProductSpecValues")
+                        .HasForeignKey("AttributeDefinitionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.AttributeOption", "AttributeOption")
+                        .WithMany()
+                        .HasForeignKey("AttributeOptionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Application.Entities.Product", "Product")
+                        .WithMany("SpecValues")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AttributeDefinition");
+
+                    b.Navigation("AttributeOption");
 
                     b.Navigation("Product");
                 });
@@ -3296,6 +3578,15 @@ namespace DataLayer.Migrations
                     b.Navigation("Warehouses");
                 });
 
+            modelBuilder.Entity("Application.Entities.AttributeDefinition", b =>
+                {
+                    b.Navigation("CategoryAttributes");
+
+                    b.Navigation("Options");
+
+                    b.Navigation("ProductSpecValues");
+                });
+
             modelBuilder.Entity("Application.Entities.Brand", b =>
                 {
                     b.Navigation("Products");
@@ -3366,6 +3657,8 @@ namespace DataLayer.Migrations
 
                     b.Navigation("Reviews");
 
+                    b.Navigation("SpecValues");
+
                     b.Navigation("Variants");
                 });
 
@@ -3376,6 +3669,8 @@ namespace DataLayer.Migrations
 
             modelBuilder.Entity("Application.Entities.ProductCategory", b =>
                 {
+                    b.Navigation("CategoryAttributes");
+
                     b.Navigation("Children");
 
                     b.Navigation("Products");

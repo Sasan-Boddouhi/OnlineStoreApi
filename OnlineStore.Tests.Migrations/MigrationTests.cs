@@ -1183,4 +1183,26 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM [ProductCategory]"))
             .Should().Be(2, "Rollback must preserve existing categories");
     }
+
+    // ==================== Phase 16 Batch 96 — Attribute Templates & Product Specs ====================
+
+    [Fact]
+    public async Task Phase16_Batch96_AttributeTemplatesAndSpecs_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261216095436_Phase16_Batch95_NestedCategories");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('AttributeDefinition','AttributeOption','CategoryAttribute','ProductSpecValue')"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261216103117_Phase16_Batch96_AttributeTemplatesAndSpecs");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('AttributeDefinition','AttributeOption','CategoryAttribute','ProductSpecValue')"))
+            .Should().Be(4, "Batch 96 creates all 4 attribute template and spec tables");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.indexes WHERE name = 'IX_AttributeDefinition_Code' AND is_unique = 1"))
+            .Should().Be(1);
+
+        await db.MigrateToAsync("20261216095436_Phase16_Batch95_NestedCategories");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('AttributeDefinition','AttributeOption','CategoryAttribute','ProductSpecValue')"))
+            .Should().Be(0, "Rollback must drop all 4 tables cleanly");
+    }
 }

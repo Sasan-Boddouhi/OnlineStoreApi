@@ -94,6 +94,12 @@ namespace DataLayer.Context
         // Phase 16 (Batch 94) — تنظیمات پویای فروشگاه و حالت دوگانه
         public DbSet<StoreSettings> StoreSettings { get; set; }
 
+        // Phase 16 (Batch 96) — قالب ویژگی‌های دسته‌بندی و مشخصات فنی محصول
+        public DbSet<AttributeDefinition> AttributeDefinition { get; set; }
+        public DbSet<AttributeOption> AttributeOption { get; set; }
+        public DbSet<CategoryAttribute> CategoryAttribute { get; set; }
+        public DbSet<ProductSpecValue> ProductSpecValue { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -395,6 +401,18 @@ namespace DataLayer.Context
                 .HasOne(av => av.Attribute)
                 .WithMany(a => a.Values)
                 .HasForeignKey(av => av.AttributeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ProductAttributeValue>()
+                .HasOne(av => av.AttributeDefinition)
+                .WithMany()
+                .HasForeignKey(av => av.AttributeDefinitionId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ProductAttributeValue>()
+                .HasOne(av => av.AttributeOption)
+                .WithMany()
+                .HasForeignKey(av => av.AttributeOptionId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Phase 6 — SKU یکتاست (وقتی مقدار دارد).
@@ -907,6 +925,62 @@ namespace DataLayer.Context
                 entity.Property(s => s.RowVersion)
                     .IsRowVersion()
                     .IsConcurrencyToken();
+            });
+
+            // Phase 16 (Batch 96): قالب ویژگی‌های دسته‌بندی و مشخصات فنی محصول.
+            modelBuilder.Entity<AttributeDefinition>(entity =>
+            {
+                entity.HasIndex(a => a.Code).IsUnique();
+                entity.HasIndex(a => new { a.IsActive, a.IsFilterable });
+            });
+
+            modelBuilder.Entity<AttributeOption>(entity =>
+            {
+                entity.HasOne(o => o.AttributeDefinition)
+                    .WithMany(d => d.Options)
+                    .HasForeignKey(o => o.AttributeDefinitionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(o => new { o.AttributeDefinitionId, o.Value }).IsUnique();
+            });
+
+            modelBuilder.Entity<CategoryAttribute>(entity =>
+            {
+                entity.HasKey(ca => new { ca.CategoryId, ca.AttributeDefinitionId });
+
+                entity.HasOne(ca => ca.Category)
+                    .WithMany(c => c.CategoryAttributes)
+                    .HasForeignKey(ca => ca.CategoryId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(ca => ca.AttributeDefinition)
+                    .WithMany(d => d.CategoryAttributes)
+                    .HasForeignKey(ca => ca.AttributeDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<ProductSpecValue>(entity =>
+            {
+                entity.Property(v => v.NumberValue).HasPrecision(18, 4);
+
+                entity.HasOne(v => v.Product)
+                    .WithMany(p => p.SpecValues)
+                    .HasForeignKey(v => v.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(v => v.AttributeDefinition)
+                    .WithMany(d => d.ProductSpecValues)
+                    .HasForeignKey(v => v.AttributeDefinitionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasOne(v => v.AttributeOption)
+                    .WithMany()
+                    .HasForeignKey(v => v.AttributeOptionId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(v => new { v.ProductId, v.AttributeDefinitionId });
+                entity.HasIndex(v => new { v.AttributeDefinitionId, v.AttributeOptionId });
+                entity.HasIndex(v => new { v.AttributeDefinitionId, v.NumberValue });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

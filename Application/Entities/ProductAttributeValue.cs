@@ -28,5 +28,16 @@ namespace Application.Entities
         [Required]
         [MaxLength(200)]
         public string Value { get; set; } = null!;
+
+        /// <summary>Phase 16 (Batch 96): اتصال اختیاری به تعریف سراسری ویژگی برای فیلتر جانبی یکپارچه.</summary>
+        public int? AttributeDefinitionId { get; set; }
+
+        [ForeignKey(nameof(AttributeDefinitionId))]
+        public virtual AttributeDefinition? AttributeDefinition { get; set; }
+
+        public int? AttributeOptionId { get; set; }
+
+        [ForeignKey(nameof(AttributeOptionId))]
+        public virtual AttributeOption? AttributeOption { get; set; }
     }
 }
