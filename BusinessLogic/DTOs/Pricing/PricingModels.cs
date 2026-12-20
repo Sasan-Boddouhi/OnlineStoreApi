@@ -14,12 +14,14 @@ public sealed record PricingGroupInput(int SellerId, decimal SubTotal, decimal C
 /// <param name="FundedBy">تأمین‌کنندهٔ هزینهٔ تخفیف (تصمیم N5).</param>
 /// <param name="DiscountType">Batch 72: درصدی یا مبلغ ثابت.</param>
 /// <param name="FixedAmount">Batch 72: مبلغ تخفیف ثابت (ریال کامل)؛ برای کوپن درصدی null.</param>
+/// <param name="EligibleItemsTotal">Phase 17 (Batch 103): جمع اقلام مشمول کوپن هدفمند؛ null یعنی همهٔ اقلام سبد مشمول‌اند.</param>
 public sealed record PricingCoupon(
     decimal DiscountPercentage,
     decimal? MaxDiscountAmount,
     CouponFundingSource FundedBy,
     CouponDiscountType DiscountType = CouponDiscountType.Percentage,
-    decimal? FixedAmount = null);
+    decimal? FixedAmount = null,
+    decimal? EligibleItemsTotal = null);
 
 /// <summary>Batch 45: ورودی کامل قیمت‌گذاری یک سفارش. سرویس به دیتابیس دست نمی‌زند.</summary>
 /// <param name="Groups">گروه‌های فروشنده (دست‌کم یکی).</param>

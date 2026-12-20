@@ -23,6 +23,18 @@ public class CouponDto
 
     /// <summary>Batch 45: تأمین‌کنندهٔ هزینهٔ تخفیف — "Platform" (پیش‌فرض) یا "Seller". فقط خواندنی.</summary>
     public string FundedBy { get; set; } = string.Empty;
+
+    /// <summary>Phase 17 (Batch 103): محدودیت دسته‌بندی کوپن (اختیاری).</summary>
+    public int? CategoryId { get; set; }
+
+    /// <summary>Phase 17 (Batch 103): محدودیت برند کوپن (اختیاری).</summary>
+    public int? BrandId { get; set; }
+
+    /// <summary>Phase 17 (Batch 103): محدودیت محصول کوپن (اختیاری).</summary>
+    public int? ProductId { get; set; }
+
+    /// <summary>Phase 17 (Batch 103): محدود به اولین سفارش مشتری.</summary>
+    public bool FirstOrderOnly { get; set; }
 }
 
 public class CreateCouponDto
@@ -40,6 +52,10 @@ public class CreateCouponDto
     public bool IsActive { get; set; } = true;
     public int? UsageLimit { get; set; }
     public int? UsageLimitPerUser { get; set; }
+    public int? CategoryId { get; set; }
+    public int? BrandId { get; set; }
+    public int? ProductId { get; set; }
+    public bool FirstOrderOnly { get; set; }
 }
 
 public class UpdateCouponDto
@@ -57,4 +73,8 @@ public class UpdateCouponDto
     public bool IsActive { get; set; }
     public int? UsageLimit { get; set; }
     public int? UsageLimitPerUser { get; set; }
+    public int? CategoryId { get; set; }
+    public int? BrandId { get; set; }
+    public int? ProductId { get; set; }
+    public bool FirstOrderOnly { get; set; }
 }

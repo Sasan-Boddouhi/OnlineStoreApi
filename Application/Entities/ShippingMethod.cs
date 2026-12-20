@@ -30,5 +30,8 @@ namespace Application.Entities
         public int EstimatedDays { get; set; } = 3;
 
         public bool IsActive { get; set; } = true;
+
+        /// <summary>Phase 17 (Batch 103): تعرفه‌های استانی این روش ارسال.</summary>
+        public virtual ICollection<ShippingMethodZone> Zones { get; set; } = new HashSet<ShippingMethodZone>();
     }
 }

@@ -51,6 +51,18 @@ namespace Application.Entities
         /// </summary>
         public CouponFundingSource FundedBy { get; set; } = CouponFundingSource.Platform;
 
+        /// <summary>Phase 17 (Batch 103): محدودکردن کوپن به یک دسته‌بندی (شامل زیرمجموعه‌ها). null یعنی همهٔ دسته‌ها.</summary>
+        public int? CategoryId { get; set; }
+
+        /// <summary>Phase 17 (Batch 103): محدودکردن کوپن به یک برند. null یعنی همهٔ برندها.</summary>
+        public int? BrandId { get; set; }
+
+        /// <summary>Phase 17 (Batch 103): محدودکردن کوپن به یک محصول مشخص. null یعنی همهٔ محصولات.</summary>
+        public int? ProductId { get; set; }
+
+        /// <summary>Phase 17 (Batch 103): اگر true باشد کوپن فقط برای اولین سفارش غیرلغوشدهٔ مشتری معتبر است.</summary>
+        public bool FirstOrderOnly { get; set; } = false;
+
         [Timestamp]
         public byte[] RowVersion { get; set; } = new byte[8];
     }

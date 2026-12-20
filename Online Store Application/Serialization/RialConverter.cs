@@ -97,7 +97,8 @@ public static class RialJsonConvention
         "widthCm",
         "heightCm",
         "minNumber",
-        "maxNumber"
+        "maxNumber",
+        "minQuantity"
     };
 
     public static void Apply(JsonTypeInfo typeInfo)

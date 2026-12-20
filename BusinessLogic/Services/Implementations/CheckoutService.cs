@@ -78,14 +78,19 @@ public sealed class CheckoutService : ICheckoutService
                 .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId.Value), cancellationToken))?.CustomerId
             : null;
 
-        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
+        var totalWeightGrams = CalculateTotalWeightGrams(cart, listings);
+        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(
+            dto.ShippingMethodId,
+            dto.ProvinceId,
+            totalWeightGrams,
+            cancellationToken);
         var coupon = await ResolveCouponAsync(dto.CouponCode, customerId, cart, listings, cancellationToken);
 
         var groups = cart.Items
             .GroupBy(i => listings[i.ListingId].SellerId)
             .Select(g =>
             {
-                var subTotal = g.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].Price));
+                var subTotal = g.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].ResolveUnitPrice(i.Quantity)));
                 var rate = listings[g.First().ListingId].Seller?.CommissionRate ?? _commissionSettings.DefaultRate;
                 return new PricingGroupInput(g.Key, subTotal, rate);
             })
@@ -140,7 +145,7 @@ public sealed class CheckoutService : ICheckoutService
                 "CHECKOUT_REQUIRES_LOGIN");
 
         var idempotencyKey = NormalizeIdempotencyKey(dto.IdempotencyKey);
-        var (shippingFullName, shippingAddress, shippingProvince, shippingCity, shippingPostalCode) =
+        var (shippingFullName, shippingAddress, shippingProvince, shippingCity, shippingPostalCode, resolvedProvinceId) =
             await ResolveShippingInfoAsync(userId.Value, dto, cancellationToken);
         var shippingPhone = IranianPhoneNumber.NormalizeOrThrow(dto.ShippingPhoneNumber);
 
@@ -165,8 +170,13 @@ public sealed class CheckoutService : ICheckoutService
             throw new BusinessException("سبد خرید خالی است.", "CART_EMPTY");
 
         var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
-        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(dto.ShippingMethodId, cancellationToken);
-        var cartItemsTotal = cart.Items.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].Price));
+        var totalWeightGrams = CalculateTotalWeightGrams(cart, listings);
+        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(
+            dto.ShippingMethodId,
+            resolvedProvinceId,
+            totalWeightGrams,
+            cancellationToken);
+        var cartItemsTotal = cart.Items.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].ResolveUnitPrice(i.Quantity)));
         var effectiveShippingFeePerParcel = await ApplyFreeShippingThresholdAsync(
             shippingFeePerParcel,
             cartItemsTotal,
@@ -324,7 +334,7 @@ public sealed class CheckoutService : ICheckoutService
         }
     }
 
-    private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode)>
+    private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode, int? ProvinceId)>
         ResolveShippingInfoAsync(int userId, CheckoutDto dto, CancellationToken cancellationToken)
     {
         if (dto.AddressId.HasValue)
@@ -340,7 +350,7 @@ public sealed class CheckoutService : ICheckoutService
             || string.IsNullOrWhiteSpace(dto.ShippingPhoneNumber))
             throw new BusinessException("اطلاعات ارسال سفارش کامل نیست.", "CHECKOUT_SHIPPING_REQUIRED");
 
-        return (dto.ShippingFullName, dto.ShippingAddress, dto.ShippingProvince, dto.ShippingCity, dto.ShippingPostalCode);
+        return (dto.ShippingFullName, dto.ShippingAddress, dto.ShippingProvince, dto.ShippingCity, dto.ShippingPostalCode, dto.ProvinceId);
     }
 
     private async Task<Dictionary<int, SellerProduct>> LoadAndValidateItemsAsync(
@@ -384,8 +394,22 @@ public sealed class CheckoutService : ICheckoutService
         return shippingFeePerParcel;
     }
 
+    private static int CalculateTotalWeightGrams(Cart cart, IReadOnlyDictionary<int, SellerProduct> listings)
+    {
+        decimal total = 0m;
+        foreach (var item in cart.Items)
+        {
+            if (listings.TryGetValue(item.ListingId, out var listing) && listing.Variant?.WeightGrams is > 0)
+                total += item.Quantity * listing.Variant.WeightGrams.Value;
+        }
+
+        return total <= 0m ? 0 : (int)Math.Ceiling(total);
+    }
+
     private async Task<decimal> ResolveShippingFeePerParcelAsync(
         int? shippingMethodId,
+        int? provinceId,
+        int totalWeightGrams,
         CancellationToken cancellationToken)
     {
         if (shippingMethodId.HasValue)
@@ -395,7 +419,37 @@ public sealed class CheckoutService : ICheckoutService
             if (shippingMethod is null || !shippingMethod.IsActive)
                 throw new UnprocessableEntityException("روش ارسال نامعتبر یا غیرفعال است.", "INVALID_SHIPPING_METHOD");
 
-            return shippingMethod.BaseCost;
+            var baseCost = shippingMethod.BaseCost;
+            var costPerKg = shippingMethod.CostPerKg;
+
+            if (provinceId.HasValue)
+            {
+                var zone = await _unitOfWork.Repository<ShippingMethodZone>()
+                    .FirstOrDefaultAsync(
+                        new Spec<ShippingMethodZone>()
+                            .Where(z => z.ShippingMethodId == shippingMethodId.Value && z.ProvinceId == provinceId.Value),
+                        cancellationToken);
+
+                if (zone is not null)
+                {
+                    if (!zone.IsAvailable)
+                        throw new UnprocessableEntityException(
+                            "این روش ارسال برای استان انتخاب‌شده در دسترس نیست.",
+                            "SHIPPING_METHOD_NOT_AVAILABLE_IN_PROVINCE");
+
+                    baseCost = zone.BaseCost;
+                    costPerKg = zone.CostPerKg;
+                }
+            }
+
+            var weightSurcharge = 0m;
+            if (costPerKg > 0m && totalWeightGrams > 0)
+            {
+                var billableKg = Math.Ceiling(totalWeightGrams / 1000m);
+                weightSurcharge = RialMoney.Round(billableKg * costPerKg);
+            }
+
+            return RialMoney.Round(baseCost) + weightSurcharge;
         }
 
         if (await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.IsActive, cancellationToken))
@@ -436,6 +490,22 @@ public sealed class CheckoutService : ICheckoutService
         if (couponEntity.UsageLimit.HasValue && couponEntity.UsedCount >= couponEntity.UsageLimit.Value)
             throw new UnprocessableEntityException("ظرفیت استفاده از این کد تخفیف به پایان رسیده است.", "COUPON_LIMIT_REACHED");
 
+        if (couponEntity.FirstOrderOnly)
+        {
+            if (!customerId.HasValue)
+                throw new UnprocessableEntityException(
+                    "برای استفاده از کد تخفیف اولین سفارش باید وارد حساب کاربری شوید.",
+                    "COUPON_FIRST_ORDER_ONLY");
+
+            var hasPriorOrder = await _unitOfWork.Repository<Order>()
+                .AnyAsync(o => o.CustomerId == customerId.Value && o.Status != OrderStatus.Cancelled, cancellationToken);
+
+            if (hasPriorOrder)
+                throw new UnprocessableEntityException(
+                    "این کد تخفیف فقط برای اولین سفارش قابل استفاده است.",
+                    "COUPON_FIRST_ORDER_ONLY");
+        }
+
         if (customerId.HasValue && couponEntity.UsageLimitPerUser.HasValue)
         {
             var userUsageCount = await _unitOfWork.Repository<Order>()
@@ -450,10 +520,21 @@ public sealed class CheckoutService : ICheckoutService
         var itemsTotal = cart.Items.Sum(i =>
         {
             listings.TryGetValue(i.ListingId, out var l);
-            return RialMoney.LineTotal(i.Quantity, l?.Price ?? i.UnitPrice);
+            return RialMoney.LineTotal(i.Quantity, l?.ResolveUnitPrice(i.Quantity) ?? i.UnitPrice);
         });
 
-        if (couponEntity.MinOrderAmount.HasValue && itemsTotal < couponEntity.MinOrderAmount.Value)
+        decimal? eligibleItemsTotal = null;
+        if (couponEntity.CategoryId.HasValue || couponEntity.BrandId.HasValue || couponEntity.ProductId.HasValue)
+        {
+            eligibleItemsTotal = await CalculateTargetedEligibleTotalAsync(couponEntity, cart, listings, cancellationToken);
+            if (eligibleItemsTotal.Value <= 0m)
+                throw new UnprocessableEntityException(
+                    "این کد تخفیف شامل کالاهای موجود در سبد خرید شما نمی‌شود.",
+                    "COUPON_NOT_APPLICABLE");
+        }
+
+        var thresholdBase = eligibleItemsTotal ?? itemsTotal;
+        if (couponEntity.MinOrderAmount.HasValue && thresholdBase < couponEntity.MinOrderAmount.Value)
             throw new UnprocessableEntityException(
                 $"حداقل مبلغ سفارش برای اعمال این کد تخفیف {couponEntity.MinOrderAmount.Value:N0} است.",
                 "COUPON_MIN_AMOUNT_NOT_MET");
@@ -465,10 +546,100 @@ public sealed class CheckoutService : ICheckoutService
                 couponEntity.MaxDiscountAmount,
                 couponEntity.FundedBy,
                 couponEntity.DiscountType,
-                couponEntity.FixedAmount));
+                couponEntity.FixedAmount,
+                eligibleItemsTotal));
     }
 
-    private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode)>
+    private async Task<decimal> CalculateTargetedEligibleTotalAsync(
+        Coupon coupon,
+        Cart cart,
+        IReadOnlyDictionary<int, SellerProduct> listings,
+        CancellationToken cancellationToken)
+    {
+        var productIds = listings.Values
+            .Select(l => l.Variant?.ProductId ?? 0)
+            .Where(id => id > 0)
+            .Distinct()
+            .ToList();
+
+        if (productIds.Count == 0)
+            return 0m;
+
+        var products = (await _unitOfWork.Repository<Product>()
+            .ListAsync(
+                new Spec<Product>()
+                    .Where(p => productIds.Contains(p.ProductId))
+                    .Include(p => p.Subcategory),
+                cancellationToken))
+            .ToDictionary(p => p.ProductId);
+
+        HashSet<int>? eligibleCategoryIds = null;
+        if (coupon.CategoryId.HasValue)
+            eligibleCategoryIds = await ResolveCategoryWithDescendantsAsync(coupon.CategoryId.Value, cancellationToken);
+
+        decimal eligibleTotal = 0m;
+        foreach (var item in cart.Items)
+        {
+            if (!listings.TryGetValue(item.ListingId, out var listing))
+                continue;
+
+            var productId = listing.Variant?.ProductId ?? 0;
+            if (!products.TryGetValue(productId, out var product))
+                continue;
+
+            if (coupon.ProductId.HasValue && product.ProductId != coupon.ProductId.Value)
+                continue;
+
+            if (coupon.BrandId.HasValue && product.BrandId != coupon.BrandId.Value)
+                continue;
+
+            if (eligibleCategoryIds is not null)
+            {
+                var catId = product.CategoryId ?? product.Subcategory?.CategoryId;
+                if (!catId.HasValue || !eligibleCategoryIds.Contains(catId.Value))
+                    continue;
+            }
+
+            eligibleTotal += RialMoney.LineTotal(item.Quantity, listing.ResolveUnitPrice(item.Quantity));
+        }
+
+        return eligibleTotal;
+    }
+
+    private async Task<HashSet<int>> ResolveCategoryWithDescendantsAsync(int rootCategoryId, CancellationToken cancellationToken)
+    {
+        var allCategories = await _unitOfWork.Repository<ProductCategory>()
+            .Query()
+            .AsNoTracking()
+            .Select(c => new { c.CategoryId, c.ParentCategoryId })
+            .ToListAsync(cancellationToken);
+
+        var childrenByParent = allCategories
+            .Where(c => c.ParentCategoryId.HasValue)
+            .GroupBy(c => c.ParentCategoryId!.Value)
+            .ToDictionary(g => g.Key, g => g.Select(x => x.CategoryId).ToList());
+
+        var result = new HashSet<int> { rootCategoryId };
+        var queue = new Queue<int>();
+        queue.Enqueue(rootCategoryId);
+
+        while (queue.Count > 0)
+        {
+            var current = queue.Dequeue();
+            if (!childrenByParent.TryGetValue(current, out var children))
+                continue;
+
+            foreach (var child in children)
+            {
+                if (result.Add(child))
+                    queue.Enqueue(child);
+            }
+        }
+
+        return result;
+    }
+
+    private async Task<(string FullName, string Address, string? Province, string? City, string? PostalCode, int? ProvinceId)>
         ResolveAddressSnapshotAsync(int userId, int addressId, CancellationToken cancellationToken)
     {
         var address = await _unitOfWork.Repository<Address>()
@@ -486,7 +657,7 @@ public sealed class CheckoutService : ICheckoutService
             : await _unitOfWork.Repository<Province>().GetByIdAsync(city.ProvinceId, cancellationToken);
 
         var fullName = $"{address.RecipientFirstName} {address.RecipientLastName}".Trim();
-        return (fullName, BuildAddressText(address), province?.ProvinceName, city?.CityName, address.PostalCode);
+        return (fullName, BuildAddressText(address), province?.ProvinceName, city?.CityName, address.PostalCode, city?.ProvinceId);
     }
 
     private static string BuildAddressText(Address address)

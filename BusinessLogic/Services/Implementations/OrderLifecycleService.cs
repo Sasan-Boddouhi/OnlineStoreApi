@@ -117,7 +117,8 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
                 new Spec<SellerProduct>()
                     .Where(l => listingIds.Contains(l.ListingId))
                     .Include(l => l.Variant)
-                    .Include(l => l.Seller),
+                    .Include(l => l.Seller)
+                    .Include(l => l.PriceTiers),
                 cancellationToken))
             .ToDictionary(l => l.ListingId);
 
@@ -163,7 +164,7 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
             var item = new OrderItem(
                 productId: listing.Variant?.ProductId ?? 0,
                 quantity: itemDto.Quantity,
-                unitPrice: listing.Price)
+                unitPrice: listing.ResolveUnitPrice(itemDto.Quantity))
             {
                 ListingId = listing.ListingId,
                 VariantId = listing.VariantId,

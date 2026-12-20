@@ -46,7 +46,8 @@ internal static class CartSupport
         var spec = new Spec<SellerProduct>()
             .Where(l => ids.Contains(l.ListingId))
             .Include(l => l.Variant)
-            .Include(l => l.Seller);
+            .Include(l => l.Seller)
+            .Include(l => l.PriceTiers);
 
         var listings = await unitOfWork.Repository<SellerProduct>().ListAsync(spec, cancellationToken);
         return listings.ToDictionary(l => l.ListingId);
@@ -147,7 +148,7 @@ internal static class CartSupport
             .Select(i =>
             {
                 listings.TryGetValue(i.ListingId, out var listing);
-                var unitPrice = listing?.Price ?? i.UnitPrice;
+                var unitPrice = listing?.ResolveUnitPrice(i.Quantity) ?? i.UnitPrice;
                 var prodId = listing?.Variant?.ProductId ?? 0;
                 productInfo.TryGetValue(prodId, out var pInfo);
 

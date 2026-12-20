@@ -104,6 +104,12 @@ public sealed class PricingService : IPricingService
         if (coupon is null || itemsTotal <= 0)
             return (0m, false);
 
+        var discountBase = coupon.EligibleItemsTotal.HasValue
+            ? Math.Min(itemsTotal, Math.Max(0m, coupon.EligibleItemsTotal.Value))
+            : itemsTotal;
+        if (discountBase <= 0)
+            return (0m, false);
+
         decimal discount;
         if (coupon.DiscountType == CouponDiscountType.FixedAmount)
         {
@@ -120,13 +126,13 @@ public sealed class PricingService : IPricingService
                 return (0m, false);
 
             var percentage = Math.Min(coupon.DiscountPercentage, 100m);
-            discount = RialMoney.Round(itemsTotal * percentage / 100m);
+            discount = RialMoney.Round(discountBase * percentage / 100m);
         }
 
         if (coupon.MaxDiscountAmount.HasValue)
             discount = Math.Min(discount, Math.Max(0m, decimal.Floor(coupon.MaxDiscountAmount.Value)));
 
-        discount = Math.Min(discount, itemsTotal);
+        discount = Math.Min(discount, discountBase);
 
         // حداقل درگاه به بالا گرد می‌شود تا مبلغ پرداختی هرگز زیر آن نباشد.
         var minimum = Math.Max(0m, decimal.Ceiling(request.MinimumPayableAmount));

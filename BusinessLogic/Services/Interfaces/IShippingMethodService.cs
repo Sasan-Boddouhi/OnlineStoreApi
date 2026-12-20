@@ -12,4 +12,8 @@ public interface IShippingMethodService
     Task<ShippingMethodDto> CreateAsync(CreateShippingMethodDto dto, CancellationToken cancellationToken = default);
     Task<ShippingMethodDto?> UpdateAsync(int id, UpdateShippingMethodDto dto, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ShippingMethodZoneDto>> GetZonesAsync(int shippingMethodId, CancellationToken cancellationToken = default);
+    Task<ShippingMethodZoneDto> UpsertZoneAsync(int shippingMethodId, int provinceId, UpsertShippingMethodZoneDto dto, CancellationToken cancellationToken = default);
+    Task<bool> DeleteZoneAsync(int shippingMethodId, int provinceId, CancellationToken cancellationToken = default);
 }

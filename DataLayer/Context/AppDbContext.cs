@@ -118,6 +118,10 @@ namespace DataLayer.Context
         public DbSet<ProductQuestion> ProductQuestion { get; set; }
         public DbSet<ProductAnswer> ProductAnswer { get; set; }
 
+        // Phase 17 (Batch 103) — تعرفهٔ استانی ارسال و قیمت‌گذاری پلکانی عمده‌فروشی
+        public DbSet<ShippingMethodZone> ShippingMethodZone { get; set; }
+        public DbSet<SellerProductPriceTier> SellerProductPriceTier { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -1168,6 +1172,39 @@ namespace DataLayer.Context
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasIndex(a => new { a.ProductQuestionId, a.Status });
+            });
+
+            // Phase 17 (Batch 103): کوپن‌های هدفمند، تعرفهٔ استانی ارسال و پلکان‌های قیمت عمده‌فروشی.
+            modelBuilder.Entity<Coupon>(entity =>
+            {
+                entity.HasIndex(c => c.CategoryId);
+                entity.HasIndex(c => c.BrandId);
+                entity.HasIndex(c => c.ProductId);
+            });
+
+            modelBuilder.Entity<ShippingMethodZone>(entity =>
+            {
+                entity.HasOne(z => z.ShippingMethod)
+                    .WithMany(m => m.Zones)
+                    .HasForeignKey(z => z.ShippingMethodId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(z => z.Province)
+                    .WithMany()
+                    .HasForeignKey(z => z.ProvinceId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(z => new { z.ShippingMethodId, z.ProvinceId }).IsUnique();
+            });
+
+            modelBuilder.Entity<SellerProductPriceTier>(entity =>
+            {
+                entity.HasOne(t => t.Listing)
+                    .WithMany(l => l.PriceTiers)
+                    .HasForeignKey(t => t.ListingId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(t => new { t.ListingId, t.MinQuantity }).IsUnique();
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

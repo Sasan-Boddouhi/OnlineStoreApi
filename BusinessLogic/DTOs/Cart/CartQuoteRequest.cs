@@ -8,5 +8,7 @@ namespace BusinessLogic.DTOs.Cart
     {
         public string? CouponCode { get; set; }
         public int? ShippingMethodId { get; set; }
+        /// <summary>Phase 17 (Batch 103): شناسهٔ استان مقصد برای محاسبهٔ تعرفهٔ استانی ارسال (اختیاری).</summary>
+        public int? ProvinceId { get; set; }
     }
 }

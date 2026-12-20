@@ -52,6 +52,26 @@ namespace Application.Entities
         public virtual ICollection<OrderItem> OrderItems { get; set; } = new HashSet<OrderItem>();
         public virtual ICollection<CartItem> CartItems { get; set; } = new HashSet<CartItem>();
 
+        /// <summary>Phase 17 (Batch 103): پلکان‌های قیمت‌گذاری عمده‌فروشی برای این پیشنهاد فروش.</summary>
+        public virtual ICollection<SellerProductPriceTier> PriceTiers { get; set; } = new HashSet<SellerProductPriceTier>();
+
+        /// <summary>
+        /// قیمت واحد مؤثر با در نظر گرفتن پلکان‌های قیمت عمده‌فروشی.
+        /// بالاترین <see cref="SellerProductPriceTier.MinQuantity"/> که از <paramref name="quantity"/> کمتر یا مساوی باشد برنده است.
+        /// </summary>
+        public decimal ResolveUnitPrice(decimal quantity)
+        {
+            if (PriceTiers is null || PriceTiers.Count == 0)
+                return Price;
+
+            var matched = PriceTiers
+                .Where(t => t.MinQuantity > 0m && quantity >= t.MinQuantity)
+                .OrderByDescending(t => t.MinQuantity)
+                .FirstOrDefault();
+
+            return matched?.UnitPrice ?? Price;
+        }
+
         [Timestamp]
         public byte[] RowVersion { get; set; } = new byte[8];
     }

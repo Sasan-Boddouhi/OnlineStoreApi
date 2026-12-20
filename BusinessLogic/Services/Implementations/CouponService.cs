@@ -66,6 +66,8 @@ public sealed class CouponService : ICouponService
         if (exists)
             throw new ConflictException("کد تخفیف تکراری است.", "COUPON_CODE_DUPLICATE");
 
+        await ValidateTargetsAsync(dto.CategoryId, dto.BrandId, dto.ProductId, cancellationToken);
+
         var entity = _mapper.Map<Coupon>(dto);
         entity.Code = normalizedCode;
         await _unitOfWork.Repository<Coupon>().AddAsync(entity, cancellationToken);
@@ -87,12 +89,26 @@ public sealed class CouponService : ICouponService
         if (exists)
             throw new ConflictException("کد تخفیف تکراری است.", "COUPON_CODE_DUPLICATE");
 
+        await ValidateTargetsAsync(dto.CategoryId, dto.BrandId, dto.ProductId, cancellationToken);
+
         _mapper.Map(dto, entity);
         entity.Code = normalizedCode;
         _unitOfWork.Repository<Coupon>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return _mapper.Map<CouponDto>(entity);
+    }
+
+    private async Task ValidateTargetsAsync(int? categoryId, int? brandId, int? productId, CancellationToken cancellationToken)
+    {
+        if (categoryId.HasValue && !await _unitOfWork.Repository<ProductCategory>().AnyAsync(c => c.CategoryId == categoryId.Value, cancellationToken))
+            throw new NotFoundException("دسته‌بندی هدف کوپن یافت نشد.", "CATEGORY_NOT_FOUND");
+
+        if (brandId.HasValue && !await _unitOfWork.Repository<Brand>().AnyAsync(b => b.BrandId == brandId.Value, cancellationToken))
+            throw new NotFoundException("برند هدف کوپن یافت نشد.", "BRAND_NOT_FOUND");
+
+        if (productId.HasValue && !await _unitOfWork.Repository<Product>().AnyAsync(p => p.ProductId == productId.Value, cancellationToken))
+            throw new NotFoundException("محصول هدف کوپن یافت نشد.", "PRODUCT_NOT_FOUND");
     }
 
     public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)

@@ -76,4 +76,103 @@ public sealed class ShippingMethodService : IShippingMethodService
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
     }
+
+    public async Task<IReadOnlyList<ShippingMethodZoneDto>> GetZonesAsync(int shippingMethodId, CancellationToken cancellationToken = default)
+    {
+        if (!await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.ShippingMethodId == shippingMethodId, cancellationToken))
+            throw new NotFoundException("روش ارسال یافت نشد.", "SHIPPING_METHOD_NOT_FOUND");
+
+        var zones = await _unitOfWork.Repository<ShippingMethodZone>()
+            .ListAsync(
+                new Spec<ShippingMethodZone>()
+                    .Where(z => z.ShippingMethodId == shippingMethodId)
+                    .Include(z => z.Province)
+                    .OrderBy(z => z.ProvinceId),
+                cancellationToken);
+
+        return zones.Select(MapZone).ToList();
+    }
+
+    public async Task<ShippingMethodZoneDto> UpsertZoneAsync(
+        int shippingMethodId,
+        int provinceId,
+        UpsertShippingMethodZoneDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(dto);
+
+        if (dto.BaseCost < 0 || dto.CostPerKg < 0)
+            throw new UnprocessableEntityException("هزینهٔ ارسال نمی‌تواند منفی باشد.", "VALIDATION_ERROR");
+
+        if (dto.EstimatedDays < 0)
+            throw new UnprocessableEntityException("تعداد روز تخمینی نمی‌تواند منفی باشد.", "VALIDATION_ERROR");
+
+        if (!await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.ShippingMethodId == shippingMethodId, cancellationToken))
+            throw new NotFoundException("روش ارسال یافت نشد.", "SHIPPING_METHOD_NOT_FOUND");
+
+        var province = await _unitOfWork.Repository<Province>().GetByIdAsync(provinceId, cancellationToken)
+            ?? throw new NotFoundException("استان یافت نشد.", "PROVINCE_NOT_FOUND");
+
+        var zone = await _unitOfWork.Repository<ShippingMethodZone>()
+            .FirstOrDefaultAsync(
+                new Spec<ShippingMethodZone>()
+                    .Where(z => z.ShippingMethodId == shippingMethodId && z.ProvinceId == provinceId)
+                    .AsTracking(),
+                cancellationToken);
+
+        if (zone is null)
+        {
+            zone = new ShippingMethodZone
+            {
+                ShippingMethodId = shippingMethodId,
+                ProvinceId = provinceId,
+                BaseCost = dto.BaseCost,
+                CostPerKg = dto.CostPerKg,
+                EstimatedDays = dto.EstimatedDays,
+                IsAvailable = dto.IsAvailable
+            };
+            await _unitOfWork.Repository<ShippingMethodZone>().AddAsync(zone, cancellationToken);
+        }
+        else
+        {
+            zone.BaseCost = dto.BaseCost;
+            zone.CostPerKg = dto.CostPerKg;
+            zone.EstimatedDays = dto.EstimatedDays;
+            zone.IsAvailable = dto.IsAvailable;
+            _unitOfWork.Repository<ShippingMethodZone>().Update(zone);
+        }
+
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        zone.Province = province;
+        return MapZone(zone);
+    }
+
+    public async Task<bool> DeleteZoneAsync(int shippingMethodId, int provinceId, CancellationToken cancellationToken = default)
+    {
+        var zone = await _unitOfWork.Repository<ShippingMethodZone>()
+            .FirstOrDefaultAsync(
+                new Spec<ShippingMethodZone>()
+                    .Where(z => z.ShippingMethodId == shippingMethodId && z.ProvinceId == provinceId)
+                    .AsTracking(),
+                cancellationToken);
+
+        if (zone is null)
+            return false;
+
+        _unitOfWork.Repository<ShippingMethodZone>().Delete(zone);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return true;
+    }
+
+    private static ShippingMethodZoneDto MapZone(ShippingMethodZone z) => new()
+    {
+        ShippingMethodZoneId = z.ShippingMethodZoneId,
+        ShippingMethodId = z.ShippingMethodId,
+        ProvinceId = z.ProvinceId,
+        ProvinceName = z.Province?.ProvinceName ?? string.Empty,
+        BaseCost = z.BaseCost,
+        CostPerKg = z.CostPerKg,
+        EstimatedDays = z.EstimatedDays,
+        IsAvailable = z.IsAvailable
+    };
 }

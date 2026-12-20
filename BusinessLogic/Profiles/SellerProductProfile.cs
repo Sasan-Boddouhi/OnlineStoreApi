@@ -16,12 +16,14 @@ public class SellerProductProfile : Profile
 
         CreateMap<CreateSellerProductDto, SellerProduct>()
             .ConfigureDbDestination()
-            .ForMember(dest => dest.ListingId, opt => opt.Ignore());
+            .ForMember(dest => dest.ListingId, opt => opt.Ignore())
+            .ForMember(dest => dest.PriceTiers, opt => opt.Ignore());
 
         CreateMap<UpdateSellerProductDto, SellerProduct>()
             .ConfigureDbDestination()
             .ForMember(dest => dest.ListingId, opt => opt.Ignore())
             .ForMember(dest => dest.SellerId, opt => opt.Ignore())
-            .ForMember(dest => dest.VariantId, opt => opt.Ignore());
+            .ForMember(dest => dest.VariantId, opt => opt.Ignore())
+            .ForMember(dest => dest.PriceTiers, opt => opt.Ignore());
     }
 }

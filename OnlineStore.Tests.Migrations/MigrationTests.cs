@@ -1295,4 +1295,28 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductQuestion','ProductAnswer')"))
             .Should().Be(0, "Rollback must drop ProductQuestion and ProductAnswer cleanly");
     }
+
+    // ==================== Phase 17 Batch 103 — Targeted Coupons, Shipping Zones & Price Tiers ====================
+
+    [Fact]
+    public async Task Phase17_Batch103_TargetedCouponsShippingZonesAndPriceTiers_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261220080738_Phase17_Batch102_ProductQuestionsAndAnswers");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ShippingMethodZone','SellerProductPriceTier')"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261220083519_Phase17_Batch103_TargetedCouponsShippingZonesAndPriceTiers");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ShippingMethodZone','SellerProductPriceTier')"))
+            .Should().Be(2, "Batch 103 creates ShippingMethodZone and SellerProductPriceTier tables");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Coupon') AND name IN ('CategoryId','BrandId','ProductId','FirstOrderOnly')"))
+            .Should().Be(4, "Batch 103 adds targeting and FirstOrderOnly columns to Coupon");
+
+        await db.MigrateToAsync("20261220080738_Phase17_Batch102_ProductQuestionsAndAnswers");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ShippingMethodZone','SellerProductPriceTier')"))
+            .Should().Be(0, "Rollback must drop ShippingMethodZone and SellerProductPriceTier cleanly");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Coupon') AND name IN ('CategoryId','BrandId','ProductId','FirstOrderOnly')"))
+            .Should().Be(0);
+    }
 }

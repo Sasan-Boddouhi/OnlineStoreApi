@@ -23,15 +23,18 @@ public class ListingsController : ControllerBase
 {
     private readonly ISellerService _sellerService;
     private readonly IInventoryService _inventoryService;
+    private readonly IPriceTierService _priceTierService;
     private readonly ICurrentUserService _currentUserService;
 
     public ListingsController(
         ISellerService sellerService,
         IInventoryService inventoryService,
+        IPriceTierService priceTierService,
         ICurrentUserService currentUserService)
     {
         _sellerService = sellerService;
         _inventoryService = inventoryService;
+        _priceTierService = priceTierService;
         _currentUserService = currentUserService;
     }
 
@@ -184,4 +187,28 @@ public class ListingsController : ControllerBase
         CancellationToken cancellationToken)
         => Ok(await _inventoryService.AddStockAsync(
             id, dto.WarehouseId, dto.Quantity, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 103): دریافت پلکان‌های قیمت عمده‌فروشی یک پیشنهاد فروش.</summary>
+    [HttpGet("{id:int}/price-tiers")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<PriceTierDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<PriceTierDto>>> GetPriceTiers(
+        int id,
+        CancellationToken cancellationToken)
+        => Ok(await _priceTierService.GetByListingIdAsync(id, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 103): جایگزینی کامل پلکان‌های قیمت عمده‌فروشی یک پیشنهاد فروش (مالک/ادمین).</summary>
+    [HttpPut("{id:int}/price-tiers")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<PriceTierDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<IReadOnlyList<PriceTierDto>>> ReplacePriceTiers(
+        int id,
+        [FromBody] ReplacePriceTiersRequest request,
+        CancellationToken cancellationToken)
+        => Ok(await _priceTierService.ReplaceForListingAsync(id, request, cancellationToken));
 }

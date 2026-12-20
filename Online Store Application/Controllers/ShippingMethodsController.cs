@@ -83,4 +83,40 @@ public class ShippingMethodsController : ControllerBase
         var deleted = await _shippingMethodService.DeleteAsync(id, cancellationToken);
         return deleted ? NoContent() : NotFound();
     }
+
+    /// <summary>Phase 17 (Batch 103): دریافت فهرست تعرفه‌های استانی یک روش ارسال.</summary>
+    [HttpGet("{id:int}/zones")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<ShippingMethodZoneDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<ShippingMethodZoneDto>>> GetZones(int id, CancellationToken cancellationToken)
+        => Ok(await _shippingMethodService.GetZonesAsync(id, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 103): ثبت یا ویرایش تعرفهٔ استانی یک روش ارسال توسط ادمین.</summary>
+    [HttpPut("{id:int}/zones/{provinceId:int}")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(ShippingMethodZoneDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ShippingMethodZoneDto>> UpsertZone(
+        int id,
+        int provinceId,
+        [FromBody] UpsertShippingMethodZoneDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _shippingMethodService.UpsertZoneAsync(id, provinceId, dto, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 103): حذف تعرفهٔ استانی یک روش ارسال توسط ادمین.</summary>
+    [HttpDelete("{id:int}/zones/{provinceId:int}")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> DeleteZone(int id, int provinceId, CancellationToken cancellationToken)
+    {
+        var deleted = await _shippingMethodService.DeleteZoneAsync(id, provinceId, cancellationToken);
+        return deleted ? NoContent() : NotFound();
+    }
 }

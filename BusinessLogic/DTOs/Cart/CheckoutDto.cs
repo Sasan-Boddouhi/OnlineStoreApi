@@ -27,6 +27,8 @@ namespace BusinessLogic.DTOs.Cart
         public string? Description { get; set; }
         public string? CouponCode { get; set; }
         public int? ShippingMethodId { get; set; }
+        /// <summary>Phase 17 (Batch 103): شناسهٔ استان مقصد در صورت واردکردن دستی آدرس (اختیاری؛ وقتی AddressId داده شود از شهر آدرس خوانده می‌شود).</summary>
+        public int? ProvinceId { get; set; }
         public string? IdempotencyKey { get; set; }
     }
 }

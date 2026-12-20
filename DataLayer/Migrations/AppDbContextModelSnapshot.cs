@@ -472,6 +472,12 @@ namespace DataLayer.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("CouponId"));
 
+                    b.Property<int?>("BrandId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -491,6 +497,9 @@ namespace DataLayer.Migrations
 
                     b.Property<DateTime?>("ExpiresAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("FirstOrderOnly")
+                        .HasColumnType("bit");
 
                     b.Property<decimal?>("FixedAmount")
                         .HasColumnType("decimal(18,2)");
@@ -513,6 +522,9 @@ namespace DataLayer.Migrations
                     b.Property<DateTime>("ModifiedOn")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ProductId")
+                        .HasColumnType("int");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -533,8 +545,14 @@ namespace DataLayer.Migrations
 
                     b.HasKey("CouponId");
 
+                    b.HasIndex("BrandId");
+
+                    b.HasIndex("CategoryId");
+
                     b.HasIndex("Code")
                         .IsUnique();
+
+                    b.HasIndex("ProductId");
 
                     b.ToTable("Coupon");
                 });
@@ -2928,6 +2946,43 @@ namespace DataLayer.Migrations
                     b.ToTable("SellerProduct");
                 });
 
+            modelBuilder.Entity("Application.Entities.SellerProductPriceTier", b =>
+                {
+                    b.Property<int>("SellerProductPriceTierId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("SellerProductPriceTierId"));
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ListingId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("MinQuantity")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("SellerProductPriceTierId");
+
+                    b.HasIndex("ListingId", "MinQuantity")
+                        .IsUnique();
+
+                    b.ToTable("SellerProductPriceTier");
+                });
+
             modelBuilder.Entity("Application.Entities.SellerReview", b =>
                 {
                     b.Property<int>("SellerReviewId")
@@ -3028,6 +3083,54 @@ namespace DataLayer.Migrations
                         .IsUnique();
 
                     b.ToTable("ShippingMethod");
+                });
+
+            modelBuilder.Entity("Application.Entities.ShippingMethodZone", b =>
+                {
+                    b.Property<int>("ShippingMethodZoneId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ShippingMethodZoneId"));
+
+                    b.Property<decimal>("BaseCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CostPerKg")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("EstimatedDays")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProvinceId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ShippingMethodId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ShippingMethodZoneId");
+
+                    b.HasIndex("ProvinceId");
+
+                    b.HasIndex("ShippingMethodId", "ProvinceId")
+                        .IsUnique();
+
+                    b.ToTable("ShippingMethodZone");
                 });
 
             modelBuilder.Entity("Application.Entities.StaticPage", b =>
@@ -4242,6 +4345,17 @@ namespace DataLayer.Migrations
                     b.Navigation("Variant");
                 });
 
+            modelBuilder.Entity("Application.Entities.SellerProductPriceTier", b =>
+                {
+                    b.HasOne("Application.Entities.SellerProduct", "Listing")
+                        .WithMany("PriceTiers")
+                        .HasForeignKey("ListingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Listing");
+                });
+
             modelBuilder.Entity("Application.Entities.SellerReview", b =>
                 {
                     b.HasOne("Application.Entities.Customer", "Customer")
@@ -4259,6 +4373,25 @@ namespace DataLayer.Migrations
                     b.Navigation("Customer");
 
                     b.Navigation("Seller");
+                });
+
+            modelBuilder.Entity("Application.Entities.ShippingMethodZone", b =>
+                {
+                    b.HasOne("Application.Entities.Province", "Province")
+                        .WithMany()
+                        .HasForeignKey("ProvinceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.ShippingMethod", "ShippingMethod")
+                        .WithMany("Zones")
+                        .HasForeignKey("ShippingMethodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Province");
+
+                    b.Navigation("ShippingMethod");
                 });
 
             modelBuilder.Entity("Application.Entities.StockAlertSubscription", b =>
@@ -4530,6 +4663,13 @@ namespace DataLayer.Migrations
                     b.Navigation("Inventories");
 
                     b.Navigation("OrderItems");
+
+                    b.Navigation("PriceTiers");
+                });
+
+            modelBuilder.Entity("Application.Entities.ShippingMethod", b =>
+                {
+                    b.Navigation("Zones");
                 });
 
             modelBuilder.Entity("Application.Entities.User", b =>

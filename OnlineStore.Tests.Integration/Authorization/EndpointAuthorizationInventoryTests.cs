@@ -299,6 +299,12 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["POST api/v{version:apiVersion}/admin/questions/{questionId:int}/moderate"] = AdminOnly,
         ["POST api/v{version:apiVersion}/admin/answers/{answerId:int}/moderate"] = AdminOnly,
         ["GET api/v{version:apiVersion}/search/suggest"] = Anonymous,
+        // Phase 17 (Batch 103): تعرفهٔ استانی ارسال و پلکان‌های قیمت عمده‌فروشی.
+        ["GET api/v{version:apiVersion}/shipping-methods/{id:int}/zones"] = Anonymous,
+        ["PUT api/v{version:apiVersion}/shipping-methods/{id:int}/zones/{provinceId:int}"] = AdminOnly,
+        ["DELETE api/v{version:apiVersion}/shipping-methods/{id:int}/zones/{provinceId:int}"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/Listings/{id:int}/price-tiers"] = Anonymous,
+        ["PUT api/v{version:apiVersion}/Listings/{id:int}/price-tiers"] = Authenticated,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;
