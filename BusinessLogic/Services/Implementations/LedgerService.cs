@@ -256,12 +256,16 @@ public sealed class LedgerService : ILedgerService
             Description: $"order {order.OrderId} paid in full via customer wallet"), cancellationToken)!;
     }
 
-    public async Task PostWalletOrderRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default)
+    public async Task PostWalletOrderRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default, decimal? walletAmountOverride = null)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        if (order.WalletAmountUsed <= 0m)
+        var refundAmount = walletAmountOverride ?? order.WalletAmountUsed;
+        if (order.WalletAmountUsed <= 0m || refundAmount <= 0m)
             return;
+
+        refundAmount = Math.Min(refundAmount, order.WalletAmountUsed);
+        var isFullRefund = refundAmount >= order.WalletAmountUsed;
 
         var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
         var lines = new List<LedgerEntryLine>();
@@ -280,18 +284,28 @@ public sealed class LedgerService : ILedgerService
             var account = deliveredGroupIds.Contains(group.OrderSellerGroupId)
                 ? LedgerAccounts.SellerPayableAvailable
                 : LedgerAccounts.SellerPayable;
-            lines.Add(new LedgerEntryLine(account, group.SellerPayable, 0m, group.SellerId));
+            var payablePortion = isFullRefund
+                ? group.SellerPayable
+                : AllocateProportion(group.SellerPayable, refundAmount, order.WalletAmountUsed);
+            if (payablePortion > 0)
+                lines.Add(new LedgerEntryLine(account, payablePortion, 0m, group.SellerId));
         }
 
-        var commission = groups.Sum(g => g.CommissionAmount);
+        var commissionTotal = groups.Sum(g => g.CommissionAmount);
+        var commission = isFullRefund
+            ? commissionTotal
+            : AllocateProportion(commissionTotal, refundAmount, order.WalletAmountUsed);
         if (commission > 0)
             lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCommission, commission, 0m));
 
-        var platformDiscount = groups.Sum(g => g.PlatformDiscountShare);
+        var platformDiscountTotal = groups.Sum(g => g.PlatformDiscountShare);
+        var platformDiscount = isFullRefund
+            ? platformDiscountTotal
+            : AllocateProportion(platformDiscountTotal, refundAmount, order.WalletAmountUsed);
         if (platformDiscount > 0)
             lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, 0m, platformDiscount));
 
-        lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerWallet, 0m, order.WalletAmountUsed));
+        lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerWallet, 0m, refundAmount));
         AddResidualLine(lines);
 
         await PostAsync(new LedgerEntry(
@@ -299,7 +313,9 @@ public sealed class LedgerService : ILedgerService
             occurredAtUtc,
             lines,
             OrderId: order.OrderId,
-            Description: $"wallet-paid order {order.OrderId} reversed to customer wallet"), cancellationToken);
+            Description: isFullRefund
+                ? $"wallet-paid order {order.OrderId} reversed to customer wallet"
+                : $"wallet-paid order {order.OrderId} remaining balance refunded to customer wallet"), cancellationToken);
     }
 
     public Task PostBankTransferConfirmedAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default)

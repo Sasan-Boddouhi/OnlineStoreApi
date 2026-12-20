@@ -75,6 +75,7 @@ public sealed class AdminOperationsService : IAdminOperationsService
 
         var query = _unitOfWork.Repository<SellerProduct>()
             .Query()
+            .Include(l => l.Seller)
             .Include(l => l.Variant)
             .ThenInclude(v => v.Product)
             .ThenInclude(p => p.Subcategory)
@@ -108,6 +109,21 @@ public sealed class AdminOperationsService : IAdminOperationsService
                     return catId.HasValue && categoryIds.Contains(catId.Value);
                 })
                 .ToList();
+        }
+
+        // Phase 17 (Batch 111): کنترل مالکیت فروشنده در به‌روزرسانی گروهی قیمت (هم‌سو با موجودی).
+        var canManageAllSellers = await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken);
+        var canWriteOwnCatalog = !canManageAllSellers
+            && await _currentUser.HasPermissionAsync(PermissionCodes.CatalogProductsWrite, cancellationToken);
+        if (!canManageAllSellers)
+        {
+            foreach (var listing in listings)
+            {
+                if (!canWriteOwnCatalog || listing.Seller?.IsStoreDefault != true)
+                    throw new ForbiddenException(
+                        "برای تغییر قیمت این پیشنهاد فروش دسترسی ندارید.",
+                        "FORBIDDEN");
+            }
         }
 
         var previews = new List<BulkPriceUpdateItemPreview>(Math.Min(listings.Count, 100));
@@ -290,12 +306,15 @@ public sealed class AdminOperationsService : IAdminOperationsService
                 o.ShippingCity,
                 o.DiscountAmount,
                 o.ShippingCost,
-                o.TotalAmount
+                o.TotalAmount,
+                o.PaymentMethod,
+                o.WalletAmountUsed,
+                o.PaidAtUtc
             })
             .ToListAsync(cancellationToken);
 
         var sb = new StringBuilder();
-        sb.AppendLine("OrderId,OrderNumber,OrderDateUtc,Status,CustomerId,Recipient,Phone,Province,City,DiscountRial,ShippingRial,TotalRial");
+        sb.AppendLine("OrderId,OrderNumber,OrderDateUtc,Status,CustomerId,Recipient,Phone,Province,City,DiscountRial,ShippingRial,TotalRial,PaymentMethod,WalletAmountUsedRial,PaidAtUtc");
 
         foreach (var r in rows)
         {
@@ -310,7 +329,10 @@ public sealed class AdminOperationsService : IAdminOperationsService
               .Append(CsvEscape(r.ShippingCity)).Append(',')
               .Append(decimal.Truncate(r.DiscountAmount).ToString(CultureInfo.InvariantCulture)).Append(',')
               .Append(decimal.Truncate(r.ShippingCost).ToString(CultureInfo.InvariantCulture)).Append(',')
-              .Append(decimal.Truncate(r.TotalAmount).ToString(CultureInfo.InvariantCulture))
+              .Append(decimal.Truncate(r.TotalAmount).ToString(CultureInfo.InvariantCulture)).Append(',')
+              .Append(CsvEscape(r.PaymentMethod.ToString())).Append(',')
+              .Append(decimal.Truncate(r.WalletAmountUsed).ToString(CultureInfo.InvariantCulture)).Append(',')
+              .Append(CsvEscape(r.PaidAtUtc?.ToString("O", CultureInfo.InvariantCulture) ?? string.Empty))
               .AppendLine();
         }
 

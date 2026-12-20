@@ -23,6 +23,9 @@ public class OrderReceiptDto
     public decimal TotalAmount { get; set; }
     public decimal PaidAmount { get; set; }
     public decimal CreditedAmount { get; set; }
+    public OrderPaymentMethod PaymentMethod { get; set; }
+    public decimal WalletAmountUsed { get; set; }
+    public decimal GatewayPayableAmount { get; set; }
     public InvoiceStatus Status { get; set; }
     public DateTime? PaidAtUtc { get; set; }
     public DateTime? CancelledAtUtc { get; set; }

@@ -261,29 +261,40 @@ namespace BusinessLogic.Services.Implementations
                 await CartSupport.EnsureStockAsync(_unitOfWork, _inventoryService, entry.ListingId, entry.Quantity, cancellationToken);
             }
 
-            foreach (var item in anonymousCart.Items.ToList())
+            await _unitOfWork.BeginTransactionAsync(cancellationToken);
+            try
             {
-                var existing = userCart.Items.FirstOrDefault(u => u.ListingId == item.ListingId);
+                foreach (var item in anonymousCart.Items.ToList())
+                {
+                    var existing = userCart.Items.FirstOrDefault(u => u.ListingId == item.ListingId);
 
-                if (existing is null)
-                {
-                    item.CartId = userCart.CartId;
-                    item.Cart = userCart;
-                    userCart.Items.Add(item);
-                    _unitOfWork.Repository<CartItem>().Update(item);
+                    if (existing is null)
+                    {
+                        item.CartId = userCart.CartId;
+                        item.Cart = userCart;
+                        userCart.Items.Add(item);
+                        _unitOfWork.Repository<CartItem>().Update(item);
+                    }
+                    else
+                    {
+                        existing.Quantity += item.Quantity;
+                        _unitOfWork.Repository<CartItem>().Update(existing);
+                        _unitOfWork.Repository<CartItem>().Delete(item);
+                    }
                 }
-                else
-                {
-                    existing.Quantity += item.Quantity;
-                    _unitOfWork.Repository<CartItem>().Update(existing);
-                    _unitOfWork.Repository<CartItem>().Delete(item);
-                }
+
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                _unitOfWork.Repository<Cart>().Delete(anonymousCart);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+                await _unitOfWork.CommitTransactionAsync(cancellationToken);
             }
-
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-            _unitOfWork.Repository<Cart>().Delete(anonymousCart);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            catch
+            {
+                await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+                throw;
+            }
 
             _logger.LogInformation(
                 "Anonymous cart {SessionId} merged into cart {CartId}",

@@ -301,7 +301,7 @@ The solution contains dedicated unit, integration, and shared testing projects.
 
 The testing stack includes xUnit, FluentAssertions, Moq, WebApplicationFactory, SQLite In-Memory, and ReportGenerator.
 
-The current suite contains **1,782 automated tests: 793 unit tests and 989 integration tests** (plus SQL Server migration and concurrency suites in `OnlineStore.Tests.Migrations` and `OnlineStore.Tests.Integration.SqlServer`).
+The current suite contains **1,787 automated tests: 793 unit tests and 994 integration tests** (plus SQL Server migration and concurrency suites in `OnlineStore.Tests.Migrations` and `OnlineStore.Tests.Integration.SqlServer`).
 
 Run all tests locally:
 

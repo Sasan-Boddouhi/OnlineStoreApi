@@ -149,29 +149,35 @@ public sealed class OrderReversalService : IOrderReversalService
                 }, cancellationToken);
             }
 
-            // Phase 17 (Batch 105): بازگشت خودکار و یک‌بارهٔ اعتبار کیف پول مصرف‌شده در سفارش.
+            // Phase 17 (Batch 105/111): بازگشت خودکار اعتبار کیف پول مصرف‌شده با کسر مبالغ قبلاً برگشت‌خورده در مرجوعی جزئی.
             if (order.WalletAmountUsed > 0m && !order.WalletRefunded && _walletService is not null)
             {
                 var customer = await _unitOfWork.Repository<Customer>().GetByIdAsync(order.CustomerId, cancellationToken);
                 if (customer is not null)
                 {
-                    var txType = move == OrderMove.Return
-                        ? WalletTransactionType.ReturnRefund
-                        : WalletTransactionType.OrderCancelRefund;
+                    var alreadyRefunded = await _walletService.GetRefundedAmountForOrderAsync(order.OrderId, cancellationToken);
+                    var remainingWalletRefund = Math.Max(0m, order.WalletAmountUsed - alreadyRefunded);
 
-                    await _walletService.RefundOrderInTransactionAsync(
-                        customer.UserId,
-                        order.OrderId,
-                        order.WalletAmountUsed,
-                        txType,
-                        $"بازگشت اعتبار کیف پول بابت {(move == OrderMove.Return ? "مرجوعی" : "لغو")} سفارش {order.OrderNumber}",
-                        cancellationToken);
+                    if (remainingWalletRefund > 0m)
+                    {
+                        var txType = move == OrderMove.Return
+                            ? WalletTransactionType.ReturnRefund
+                            : WalletTransactionType.OrderCancelRefund;
+
+                        await _walletService.RefundOrderInTransactionAsync(
+                            customer.UserId,
+                            order.OrderId,
+                            remainingWalletRefund,
+                            txType,
+                            $"بازگشت اعتبار کیف پول بابت {(move == OrderMove.Return ? "مرجوعی" : "لغو")} سفارش {order.OrderNumber}",
+                            cancellationToken);
+
+                        // اگر سفارش بدون پرداخت درگاهی و به‌طور کامل از کیف پول تسویه شده بود، فقط باقی‌ماندهٔ دفتر مالی معکوس می‌شود.
+                        if (paidByWalletFull && !payments.Any(p => p.State == PaymentState.Succeeded))
+                            await _ledgerService.PostWalletOrderRefundedAsync(order, now, cancellationToken, remainingWalletRefund);
+                    }
 
                     order.WalletRefunded = true;
-
-                    // اگر سفارش بدون پرداخت درگاهی و به‌طور کامل از کیف پول تسویه شده بود، سند دفتر مالی آن را نیز معکوس می‌کنیم.
-                    if (paidByWalletFull && !payments.Any(p => p.State == PaymentState.Succeeded))
-                        await _ledgerService.PostWalletOrderRefundedAsync(order, now, cancellationToken);
                 }
             }
 

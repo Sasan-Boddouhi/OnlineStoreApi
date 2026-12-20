@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Cart
 {
     /// <summary>
@@ -12,5 +14,7 @@ namespace BusinessLogic.DTOs.Cart
         public int? ProvinceId { get; set; }
         /// <summary>Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در پیش‌فاکتور کسر می‌شود.</summary>
         public bool UseWalletBalance { get; set; }
+        /// <summary>Phase 17 (Batch 111): روش پرداخت اختیاری برای هم‌راستایی پیش‌نمایش کسر کیف پول با Checkout.</summary>
+        public OrderPaymentMethod? PaymentMethod { get; set; }
     }
 }

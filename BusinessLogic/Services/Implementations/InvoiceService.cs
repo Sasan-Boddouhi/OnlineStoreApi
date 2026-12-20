@@ -205,6 +205,16 @@ namespace BusinessLogic.Services.Implementations
                 .Select(p => !string.IsNullOrWhiteSpace(p.GatewayReference) ? p.GatewayReference : p.TransactionId)
                 .FirstOrDefault(r => !string.IsNullOrWhiteSpace(r));
 
+            if (string.IsNullOrWhiteSpace(paymentRef) && order is not null)
+            {
+                if (order.PaymentMethod == OrderPaymentMethod.BankTransfer && !string.IsNullOrWhiteSpace(order.BankTransferReceiptReference))
+                    paymentRef = order.BankTransferReceiptReference;
+                else if (order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m)
+                    paymentRef = "WALLET";
+                else if (order.PaidAtUtc.HasValue && order.PaymentMethod == OrderPaymentMethod.CashOnDelivery)
+                    paymentRef = "COD";
+            }
+
             var paidAmount = invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Credited
                 ? invoice.TotalAmount
                 : 0m;
@@ -268,6 +278,9 @@ namespace BusinessLogic.Services.Implementations
                 TotalAmount = invoice.TotalAmount,
                 PaidAmount = paidAmount,
                 CreditedAmount = invoice.CreditedAmount,
+                PaymentMethod = order?.PaymentMethod ?? OrderPaymentMethod.OnlineGateway,
+                WalletAmountUsed = order?.WalletAmountUsed ?? 0m,
+                GatewayPayableAmount = order?.GatewayPayableAmount ?? invoice.TotalAmount,
                 Status = invoice.Status,
                 PaidAtUtc = invoice.PaidDate,
                 CancelledAtUtc = invoice.CancelledAtUtc,

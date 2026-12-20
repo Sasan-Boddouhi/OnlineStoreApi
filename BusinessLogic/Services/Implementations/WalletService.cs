@@ -43,6 +43,20 @@ public sealed class WalletService : IWalletService
         return wallet?.BalanceRial ?? 0m;
     }
 
+    public async Task<decimal> GetRefundedAmountForOrderAsync(int orderId, CancellationToken cancellationToken = default)
+    {
+        var amounts = await _unitOfWork.Repository<WalletTransaction>()
+            .Query()
+            .AsNoTracking()
+            .Where(t => t.OrderId == orderId
+                        && (t.Type == WalletTransactionType.OrderCancelRefund || t.Type == WalletTransactionType.ReturnRefund)
+                        && t.AmountRial > 0m)
+            .Select(t => t.AmountRial)
+            .ToListAsync(cancellationToken);
+
+        return amounts.Sum();
+    }
+
     public async Task<WalletSummaryDto> GetSummaryAsync(
         int userId,
         int pageNumber = 1,

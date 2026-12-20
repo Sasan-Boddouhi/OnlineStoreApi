@@ -9,6 +9,7 @@ namespace BusinessLogic.Services.Interfaces;
 public interface IWalletService
 {
     Task<decimal> GetBalanceAsync(int userId, CancellationToken cancellationToken = default);
+    Task<decimal> GetRefundedAmountForOrderAsync(int orderId, CancellationToken cancellationToken = default);
     Task<WalletSummaryDto> GetSummaryAsync(int userId, int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default);
     Task<WalletTransactionDto> AdjustByAdminAsync(int targetUserId, AdjustWalletRequest request, CancellationToken cancellationToken = default);
 

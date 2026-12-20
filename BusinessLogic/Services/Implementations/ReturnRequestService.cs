@@ -447,23 +447,30 @@ public sealed class ReturnRequestService : IReturnRequestService
                 _unitOfWork.Repository<Invoice>().Update(invoice);
             }
 
-            // Phase 17 (Batch 110): برای سفارش‌های تسویه‌شده به‌طور کامل از کیف پول، مبلغ مرجوعی خودکار به کیف پول برمی‌گردد.
+            // Phase 17 (Batch 110/111): برای سفارش‌های تسویه‌شده به‌طور کامل از کیف پول، مبلغ مرجوعی خودکار با سقف باقی‌مانده به کیف پول برمی‌گردد.
             var paidByWalletFull = order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m;
             if (paidByWalletFull && !order.WalletRefunded && _walletService is not null)
             {
                 var customer = await _unitOfWork.Repository<Customer>().GetByIdAsync(order.CustomerId, cancellationToken);
                 if (customer is not null)
                 {
-                    await _walletService.RefundOrderInTransactionAsync(
-                        customer.UserId,
-                        order.OrderId,
-                        refund,
-                        WalletTransactionType.ReturnRefund,
-                        $"بازگشت اعتبار کیف پول بابت مرجوعی {request.ReturnNumber}",
-                        cancellationToken,
-                        deduplicationKey: $"return-refund:{request.ReturnRequestId}");
+                    var alreadyRefunded = await _walletService.GetRefundedAmountForOrderAsync(order.OrderId, cancellationToken);
+                    var remainingRefundable = Math.Max(0m, order.WalletAmountUsed - alreadyRefunded);
+                    var walletRefundAmount = Math.Min(refund, remainingRefundable);
 
-                    if (order.Status == OrderStatus.Returned)
+                    if (walletRefundAmount > 0m)
+                    {
+                        await _walletService.RefundOrderInTransactionAsync(
+                            customer.UserId,
+                            order.OrderId,
+                            walletRefundAmount,
+                            WalletTransactionType.ReturnRefund,
+                            $"بازگشت اعتبار کیف پول بابت مرجوعی {request.ReturnNumber}",
+                            cancellationToken,
+                            deduplicationKey: $"return-refund:{request.ReturnRequestId}");
+                    }
+
+                    if (order.Status == OrderStatus.Returned || alreadyRefunded + walletRefundAmount >= order.WalletAmountUsed)
                     {
                         order.WalletRefunded = true;
                         _unitOfWork.Repository<Order>().Update(order);

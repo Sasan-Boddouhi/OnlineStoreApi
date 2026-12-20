@@ -55658,6 +55658,7 @@
       },
       "CartQuoteRequest": {
         "required": [
+          "paymentMethod",
           "useWalletBalance"
         ],
         "type": "object",
@@ -55680,6 +55681,9 @@
           "useWalletBalance": {
             "type": "boolean",
             "description": "Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در پیش‌فاکتور کسر می‌شود."
+          },
+          "paymentMethod": {
+            "$ref": "#/components/schemas/OrderPaymentMethod"
           }
         },
         "additionalProperties": false,
@@ -58319,6 +58323,7 @@
         "required": [
           "creditedAmount",
           "discountAmount",
+          "gatewayPayableAmount",
           "groups",
           "invoiceId",
           "isOfficialInvoice",
@@ -58326,6 +58331,7 @@
           "orderId",
           "orderNumber",
           "paidAmount",
+          "paymentMethod",
           "receiptId",
           "receiptNumber",
           "shippingAmount",
@@ -58333,7 +58339,8 @@
           "subTotalAmount",
           "totalAmount",
           "vatAmount",
-          "vatRate"
+          "vatRate",
+          "walletAmountUsed"
         ],
         "type": "object",
         "properties": {
@@ -58391,6 +58398,17 @@
             "format": "double"
           },
           "creditedAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paymentMethod": {
+            "$ref": "#/components/schemas/OrderPaymentMethod"
+          },
+          "walletAmountUsed": {
+            "type": "number",
+            "format": "double"
+          },
+          "gatewayPayableAmount": {
             "type": "number",
             "format": "double"
           },

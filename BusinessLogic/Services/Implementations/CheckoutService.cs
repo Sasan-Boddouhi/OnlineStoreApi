@@ -124,8 +124,17 @@ public sealed class CheckoutService : ICheckoutService
         var walletBalance = userId.HasValue && _walletService is not null
             ? await _walletService.GetBalanceAsync(userId.Value, cancellationToken)
             : 0m;
-        var walletDeduction = dto.UseWalletBalance
-            ? ComputeWalletDeduction(pricing.PayableTotal, walletBalance, _gatewaySettings.MinimumAmountRial)
+        var quotePaymentMethod = dto.PaymentMethod ?? OrderPaymentMethod.OnlineGateway;
+        if (!Enum.IsDefined(quotePaymentMethod))
+            throw new UnprocessableEntityException("روش پرداخت معتبر نیست.", "VALIDATION_ERROR");
+
+        var useWalletForQuote = dto.UseWalletBalance || quotePaymentMethod == OrderPaymentMethod.Wallet;
+        var walletDeduction = useWalletForQuote
+            ? ComputeWalletDeduction(
+                pricing.PayableTotal,
+                walletBalance,
+                _gatewaySettings.MinimumAmountRial,
+                enforceGatewayMinimum: quotePaymentMethod == OrderPaymentMethod.OnlineGateway)
             : 0m;
 
         return new CartQuoteDto
@@ -269,6 +278,18 @@ public sealed class CheckoutService : ICheckoutService
             {
                 ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId);
                 orderEntity.PaymentMethod = requestedMethod;
+
+                if (requestedMethod == OrderPaymentMethod.Wallet && orderEntity.TotalAmount > 0m)
+                {
+                    if (_walletService is null)
+                        throw new ConflictException("سرویس کیف پول در دسترس نیست.", ErrorCodes.InsufficientWalletBalance.Code);
+
+                    var fullWalletBalance = await _walletService.GetBalanceAsync(userId.Value, cancellationToken);
+                    if (fullWalletBalance < orderEntity.TotalAmount)
+                        throw new ConflictException(
+                            "موجودی کیف پول برای پرداخت کامل این سفارش کافی نیست.",
+                            ErrorCodes.InsufficientWalletBalance.Code);
+                }
 
                 if (useWallet && _walletService is not null && orderEntity.TotalAmount > 0m)
                 {

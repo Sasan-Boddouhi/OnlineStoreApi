@@ -457,25 +457,25 @@ public sealed class SellerDashboardService : ISellerDashboardService
         group.MarkDelivered(now);
         _unitOfWork.Repository<OrderSellerGroup>().Update(group);
 
-        // Batch 51 (FIN-07): انتقال سهم فروشنده به «آمادهٔ تسویه» در همان تراکنش تحویل.
-        if (_ledgerService is not null)
-            await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
-
-        var payoutAdded = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
-            _unitOfWork, group, group.Order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);
-
         var orderSpec = new Spec<Order>()
             .Where(o => o.OrderId == orderId)
             .Include(o => o.SellerGroups)
             .AsTracking();
 
         var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(orderSpec, cancellationToken);
-        if (order != null && order.SellerGroups.All(g => g.Status == SellerGroupStatus.Delivered))
+        var allDelivered = order != null && order.SellerGroups.All(g => g.Status == SellerGroupStatus.Delivered);
+        var payoutGroupIds = new List<int>();
+
+        // Phase 17 (Batch 111): برای سفارش COD هنوز وصول‌نشده، تا تحویل کامل و ثبت وصول وجه، تسویه/سند تحویل فروشنده ایجاد نمی‌شود.
+        var isUnpaidCod = (order ?? group.Order).PaymentMethod == OrderPaymentMethod.CashOnDelivery
+                          && !(order ?? group.Order).PaidAtUtc.HasValue;
+
+        if (allDelivered && order != null)
         {
             var prev = order.Status;
             order.MarkDelivered();
 
-            // Phase 17 (Batch 110): در سفارش پرداخت در محل (COD)، وصول وجه هنگام تحویل آخرین بسته ثبت می‌شود.
+            // Phase 17 (Batch 110/111): در سفارش پرداخت در محل (COD)، وصول وجه پیش از ثبت سند تحویل و ایجاد تسویه فروشندگان انجام می‌شود.
             if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
             {
                 order.MarkPaid(now);
@@ -492,6 +492,30 @@ public sealed class SellerDashboardService : ISellerDashboardService
 
                 if (_outbox is not null)
                     await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+
+                // اکنون که وجه وصول شده است، سند تحویل و تسویهٔ همهٔ بسته‌های تحویل‌شده (شامل بسته‌های تحویل‌شدهٔ قبلی) ثبت می‌شود.
+                foreach (var deliveredGroup in order.SellerGroups.OrderBy(g => g.OrderSellerGroupId))
+                {
+                    var added = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+                        _unitOfWork, deliveredGroup, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);
+                    if (added)
+                    {
+                        payoutGroupIds.Add(deliveredGroup.OrderSellerGroupId);
+                        if (_ledgerService is not null)
+                            await _ledgerService.PostSellerGroupDeliveredAsync(deliveredGroup, cancellationToken);
+                    }
+                }
+            }
+            else
+            {
+                if (_ledgerService is not null)
+                    await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
+
+                if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+                        _unitOfWork, group, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
+                {
+                    payoutGroupIds.Add(group.OrderSellerGroupId);
+                }
             }
 
             _unitOfWork.Repository<Order>().Update(order);
@@ -509,10 +533,22 @@ public sealed class SellerDashboardService : ISellerDashboardService
                 }, cancellationToken);
             }
         }
+        else if (!isUnpaidCod)
+        {
+            // Batch 51 (FIN-07): انتقال سهم فروشنده به «آمادهٔ تسویه» در همان تراکنش تحویل.
+            if (_ledgerService is not null)
+                await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
+
+            if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+                    _unitOfWork, group, group.Order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
+            {
+                payoutGroupIds.Add(group.OrderSellerGroupId);
+            }
+        }
 
         await OrderFulfilmentGuard.SaveAsync(
             _unitOfWork,
-            payoutAdded ? new[] { group.OrderSellerGroupId } : Array.Empty<int>(),
+            payoutGroupIds,
             cancellationToken);
 
         return MapSellerOrderDetails(group);
