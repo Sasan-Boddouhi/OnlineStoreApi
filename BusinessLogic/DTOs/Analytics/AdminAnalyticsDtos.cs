@@ -34,6 +34,8 @@ public sealed class PendingOperationsSummaryDto
     public int PendingReturnRequests { get; set; }
     public int PendingProductReviews { get; set; }
     public int PendingSellerReviews { get; set; }
+    /// <summary>Phase 17 (Batch 107): پرسش‌های مشتریان در صف تأیید.</summary>
+    public int PendingProductQuestions { get; set; }
     public int PendingSellerKyc { get; set; }
     public int PendingPayouts { get; set; }
     public int FailedOutboxMessages { get; set; }

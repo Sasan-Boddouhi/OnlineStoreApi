@@ -73,7 +73,15 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .Select(r => r.RefundAmount)
             .ToListAsync(cancellationToken);
 
-        var refundsTotal = paymentRefunds.Sum() + returnRefunds.Sum();
+        var walletRefunds = await _unitOfWork.Repository<WalletTransaction>()
+            .Query()
+            .AsNoTracking()
+            .Where(t => (t.Type == WalletTransactionType.OrderCancelRefund || t.Type == WalletTransactionType.ReturnRefund)
+                        && t.CreatedAtUtc >= from && t.CreatedAtUtc <= to)
+            .Select(t => t.AmountRial)
+            .ToListAsync(cancellationToken);
+
+        var refundsTotal = paymentRefunds.Sum() + returnRefunds.Sum() + walletRefunds.Sum();
         var netRevenue = Math.Max(0m, grossSales - refundsTotal);
         var aov = paidOrders.Count > 0 ? RialMoney.Round(grossSales / paidOrders.Count) : 0m;
 
@@ -109,6 +117,11 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .Query()
             .AsNoTracking()
             .CountAsync(r => r.Status == ReviewStatus.Pending, cancellationToken);
+
+        var pendingProductQuestions = await _unitOfWork.Repository<ProductQuestion>()
+            .Query()
+            .AsNoTracking()
+            .CountAsync(q => q.Status == ReviewStatus.Pending, cancellationToken);
 
         var pendingKyc = await _unitOfWork.Repository<Seller>()
             .Query()
@@ -150,6 +163,7 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
                 PendingReturnRequests = pendingReturns,
                 PendingProductReviews = pendingProductReviews,
                 PendingSellerReviews = pendingSellerReviews,
+                PendingProductQuestions = pendingProductQuestions,
                 PendingSellerKyc = pendingKyc,
                 PendingPayouts = pendingPayouts,
                 FailedOutboxMessages = failedOutbox

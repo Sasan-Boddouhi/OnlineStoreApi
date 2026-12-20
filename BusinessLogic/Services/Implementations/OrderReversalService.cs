@@ -118,8 +118,9 @@ public sealed class OrderReversalService : IOrderReversalService
                 "پرداخت این سفارش در حال تأیید است و هنوز نتیجهٔ قطعی ندارد؛ ابتدا تأیید پرداخت را تکرار کنید.",
                 "PAYMENT_VERIFICATION_PENDING");
 
-        // Batch 4c: سفارشی که پولش گرفته شده هرگز با مهلت زمانی لغو نمی‌شود (جاب پیش‌تر خودش آن را کنار می‌گذارد).
-        if (kind == OrderReversalKind.AbandonedOrder && payments.Any(p => p.State == PaymentState.Succeeded))
+        // Batch 4c + Batch 107: سفارشی که پولش گرفته شده (درگاه یا پرداخت کامل کیف پول) هرگز با مهلت زمانی لغو نمی‌شود.
+        var paidByWalletFull = order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m;
+        if (kind == OrderReversalKind.AbandonedOrder && (payments.Any(p => p.State == PaymentState.Succeeded) || paidByWalletFull))
             throw new ConflictException("این سفارش پرداخت شده است و با مهلت زمانی لغو نمی‌شود.", "ORDER_ALREADY_PAID");
 
         // ---------------- ۲) سفارش و بسته‌ها ----------------
@@ -166,6 +167,10 @@ public sealed class OrderReversalService : IOrderReversalService
                         cancellationToken);
 
                     order.WalletRefunded = true;
+
+                    // اگر سفارش بدون پرداخت درگاهی و به‌طور کامل از کیف پول تسویه شده بود، سند دفتر مالی آن را نیز معکوس می‌کنیم.
+                    if (paidByWalletFull && !payments.Any(p => p.State == PaymentState.Succeeded))
+                        await _ledgerService.PostWalletOrderRefundedAsync(order, now, cancellationToken);
                 }
             }
         }

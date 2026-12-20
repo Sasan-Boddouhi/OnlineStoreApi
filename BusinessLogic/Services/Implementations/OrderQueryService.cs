@@ -187,6 +187,8 @@ public sealed class OrderQueryService : IOrderQueryService
             CancelledAtUtc = order.CancelledAtUtc,
             ShippingCost = order.ShippingCost,
             DiscountAmount = order.DiscountAmount,
+            WalletAmountUsed = order.WalletAmountUsed,
+            GatewayPayableAmount = order.GatewayPayableAmount,
             Items = order.OrderItems.Select(MapOrderItem).ToList(),
             Groups = groups,
             Payment = payment,
@@ -194,7 +196,8 @@ public sealed class OrderQueryService : IOrderQueryService
             CanRequestReturn = returnDeadline.HasValue && _timeProvider.GetUtcNow().UtcDateTime <= returnDeadline.Value,
             ReturnDeadlineUtc = returnDeadline,
             InvoiceNumber = order.Invoice?.InvoiceNumber,
-            IsPaid = order.Invoice != null && order.Invoice.Status == InvoiceStatus.Paid
+            IsPaid = (order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m)
+                     || (order.Invoice != null && order.Invoice.Status == InvoiceStatus.Paid)
         };
     }
 

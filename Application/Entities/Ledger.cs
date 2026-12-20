@@ -79,6 +79,8 @@ namespace Application.Entities
         public const string PlatformCouponExpense = "PlatformCouponExpense";
         public const string SellerDebtReceivable = "SellerDebtReceivable";
         public const string CustomerRefundPayable = "CustomerRefundPayable";
+        /// <summary>Phase 17 (Batch 107): تعهد اعتبار کیف پول مشتریان (بدهکار هنگام مصرف در سفارش، بستانکار هنگام برگشت وجه به کیف پول).</summary>
+        public const string CustomerWallet = "CustomerWallet";
 
         /// <summary>برای ماندهٔ نگاشت‌نشده (مثلاً پرداخت/دادهٔ پیش از Batch 51 که بستهٔ فروشنده ندارد).</summary>
         public const string Unallocated = "Unallocated";
@@ -99,5 +101,11 @@ namespace Application.Entities
 
         /// <summary>Batch 64: تأیید برگشت واقعی وجه مرجوعی از بانک.</summary>
         public const string ReturnRefundConfirmed = "ReturnRefundConfirmed";
+
+        /// <summary>Phase 17 (Batch 107): تسویهٔ کامل سفارش از اعتبار کیف پول مشتری.</summary>
+        public const string WalletOrderPaid = "WalletOrderPaid";
+
+        /// <summary>Phase 17 (Batch 107): بازگشت وجه سفارش تسویه‌شده با کیف پول.</summary>
+        public const string WalletOrderRefunded = "WalletOrderRefunded";
     }
 }

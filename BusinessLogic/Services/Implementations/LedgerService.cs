@@ -76,11 +76,14 @@ public sealed class LedgerService : ILedgerService
             new(LedgerAccounts.GatewayClearing, payment.Amount, 0m)
         };
 
+        if (order.WalletAmountUsed > 0m)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerWallet, order.WalletAmountUsed, 0m));
+
         var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
         if (groups.Count == 0)
         {
             // دادهٔ قدیمی بدون بستهٔ فروشنده: کل مبلغ به «نگاشت‌نشده» می‌رود تا سند متوازن بماند.
-            lines.Add(new LedgerEntryLine(LedgerAccounts.Unallocated, 0m, payment.Amount));
+            lines.Add(new LedgerEntryLine(LedgerAccounts.Unallocated, 0m, payment.Amount + order.WalletAmountUsed));
         }
         else
         {
@@ -180,6 +183,8 @@ public sealed class LedgerService : ILedgerService
             lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, 0m, platformDiscount));
 
         lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerRefundPayable, 0m, payment.Amount));
+        if (order.WalletAmountUsed > 0m)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerWallet, 0m, order.WalletAmountUsed));
         AddResidualLine(lines);
 
         await PostAsync(new LedgerEntry(
@@ -208,6 +213,93 @@ public sealed class LedgerService : ILedgerService
             OrderId: payment.OrderId,
             PaymentId: payment.PaymentId,
             Description: $"refund confirmed for payment {payment.PaymentId}"), cancellationToken)!;
+    }
+
+    public Task PostWalletOrderPaidAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (order.WalletAmountUsed <= 0m)
+            return Task.CompletedTask;
+
+        var lines = new List<LedgerEntryLine>
+        {
+            new(LedgerAccounts.CustomerWallet, order.WalletAmountUsed, 0m)
+        };
+
+        var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
+        if (groups.Count == 0)
+        {
+            lines.Add(new LedgerEntryLine(LedgerAccounts.Unallocated, 0m, order.WalletAmountUsed));
+        }
+        else
+        {
+            foreach (var group in groups.Where(g => g.SellerPayable > 0))
+                lines.Add(new LedgerEntryLine(LedgerAccounts.SellerPayable, 0m, group.SellerPayable, group.SellerId));
+
+            var commission = groups.Sum(g => g.CommissionAmount);
+            if (commission > 0)
+                lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCommission, 0m, commission));
+
+            var platformDiscount = groups.Sum(g => g.PlatformDiscountShare);
+            if (platformDiscount > 0)
+                lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, platformDiscount, 0m));
+
+            AddResidualLine(lines);
+        }
+
+        return PostAsync(new LedgerEntry(
+            LedgerKinds.WalletOrderPaid,
+            paidAtUtc,
+            lines,
+            OrderId: order.OrderId,
+            Description: $"order {order.OrderId} paid in full via customer wallet"), cancellationToken)!;
+    }
+
+    public async Task PostWalletOrderRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        if (order.WalletAmountUsed <= 0m)
+            return;
+
+        var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
+        var lines = new List<LedgerEntryLine>();
+
+        var groupIds = groups.Select(g => g.OrderSellerGroupId).ToList();
+        var deliveredGroupIds = groupIds.Count == 0
+            ? new HashSet<int>()
+            : (await _unitOfWork.Repository<SellerPayout>().Query().AsNoTracking()
+                    .Where(p => p.OrderSellerGroupId != null && groupIds.Contains(p.OrderSellerGroupId.Value))
+                    .Select(p => p.OrderSellerGroupId!.Value)
+                    .ToListAsync(cancellationToken))
+                .ToHashSet();
+
+        foreach (var group in groups.Where(g => g.SellerPayable > 0))
+        {
+            var account = deliveredGroupIds.Contains(group.OrderSellerGroupId)
+                ? LedgerAccounts.SellerPayableAvailable
+                : LedgerAccounts.SellerPayable;
+            lines.Add(new LedgerEntryLine(account, group.SellerPayable, 0m, group.SellerId));
+        }
+
+        var commission = groups.Sum(g => g.CommissionAmount);
+        if (commission > 0)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCommission, commission, 0m));
+
+        var platformDiscount = groups.Sum(g => g.PlatformDiscountShare);
+        if (platformDiscount > 0)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, 0m, platformDiscount));
+
+        lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerWallet, 0m, order.WalletAmountUsed));
+        AddResidualLine(lines);
+
+        await PostAsync(new LedgerEntry(
+            LedgerKinds.WalletOrderRefunded,
+            occurredAtUtc,
+            lines,
+            OrderId: order.OrderId,
+            Description: $"wallet-paid order {order.OrderId} reversed to customer wallet"), cancellationToken);
     }
 
     public Task PostPayoutPaidAsync(SellerPayout payout, CancellationToken cancellationToken = default)
@@ -479,12 +571,19 @@ public sealed class LedgerService : ILedgerService
     {
         var repository = _unitOfWork.Repository<LedgerTransaction>();
 
+        var orderScopedOnly = entry.PaymentId is null
+            && entry.SellerPayoutId is null
+            && entry.SellerDebtId is null
+            && entry.OrderSellerGroupId is null
+            && entry.OrderId is not null;
+
         return await repository.AnyAsync(t =>
             t.Kind == entry.Kind &&
             ((entry.PaymentId != null && t.PaymentId == entry.PaymentId) ||
              (entry.SellerPayoutId != null && t.SellerPayoutId == entry.SellerPayoutId) ||
              (entry.SellerDebtId != null && t.SellerDebtId == entry.SellerDebtId) ||
-             (entry.OrderSellerGroupId != null && t.OrderSellerGroupId == entry.OrderSellerGroupId)),
+             (entry.OrderSellerGroupId != null && t.OrderSellerGroupId == entry.OrderSellerGroupId) ||
+             (orderScopedOnly && t.OrderId == entry.OrderId)),
             cancellationToken);
     }
 

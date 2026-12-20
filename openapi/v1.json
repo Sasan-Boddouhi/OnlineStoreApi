@@ -53825,6 +53825,7 @@
         "required": [
           "failedOutboxMessages",
           "pendingPayouts",
+          "pendingProductQuestions",
           "pendingProductReviews",
           "pendingReturnRequests",
           "pendingSellerKyc",
@@ -53842,6 +53843,11 @@
           },
           "pendingSellerReviews": {
             "type": "integer",
+            "format": "int32"
+          },
+          "pendingProductQuestions": {
+            "type": "integer",
+            "description": "Phase 17 (Batch 107): پرسش‌های مشتریان در صف تأیید.",
             "format": "int32"
           },
           "pendingSellerKyc": {

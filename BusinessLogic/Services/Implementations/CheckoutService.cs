@@ -32,6 +32,9 @@ public sealed class CheckoutService : ICheckoutService
     private readonly TimeProvider _timeProvider;
     private readonly IStoreSettingsService? _storeSettingsService;
     private readonly IWalletService? _walletService;
+    private readonly ILedgerService? _ledgerService;
+    private readonly IReceiptNumberGenerator? _receiptNumberGenerator;
+    private readonly INotificationOutboxService? _outbox;
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -46,7 +49,10 @@ public sealed class CheckoutService : ICheckoutService
         IOptions<CommissionSettings> commissionSettings,
         TimeProvider? timeProvider = null,
         IStoreSettingsService? storeSettingsService = null,
-        IWalletService? walletService = null)
+        IWalletService? walletService = null,
+        ILedgerService? ledgerService = null,
+        IReceiptNumberGenerator? receiptNumberGenerator = null,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _logger = logger;
@@ -59,6 +65,9 @@ public sealed class CheckoutService : ICheckoutService
         _timeProvider = timeProvider ?? TimeProvider.System;
         _storeSettingsService = storeSettingsService;
         _walletService = walletService;
+        _ledgerService = ledgerService;
+        _receiptNumberGenerator = receiptNumberGenerator;
+        _outbox = outbox;
     }
 
     public async Task<CartQuoteDto> QuoteAsync(
@@ -282,6 +291,21 @@ public sealed class CheckoutService : ICheckoutService
                                     ChangedAtUtc = paidAt
                                 }, cancellationToken);
                             }
+
+                            // Phase 17 (Batch 107): صدور رسید پرداخت‌شده، سند متوازن دفتر مالی و پیامک تأیید پرداخت.
+                            var receipt = await PaymentSupport.EnsureInvoiceAsync(
+                                _unitOfWork, _receiptNumberGenerator, _timeProvider, orderEntity, cancellationToken);
+                            if (receipt.Status != InvoiceStatus.Paid)
+                            {
+                                receipt.MarkAsPaid(paidAt);
+                                _unitOfWork.Repository<Invoice>().Update(receipt);
+                            }
+
+                            if (_ledgerService is not null)
+                                await _ledgerService.PostWalletOrderPaidAsync(orderEntity, paidAt, cancellationToken);
+
+                            if (_outbox is not null)
+                                await _outbox.EnqueueOrderPaidAsync(orderEntity, orderEntity.TotalAmount, cancellationToken);
                         }
                     }
                 }

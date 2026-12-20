@@ -68,6 +68,12 @@ public interface ILedgerService
     /// <summary>Batch 64: تأیید برگشت واقعی وجه مرجوعی: بدهی مشتری تسویه و از بانک خارج می‌شود.</summary>
     Task PostReturnRefundConfirmedAsync(ReturnRequest request, CancellationToken cancellationToken = default);
 
+    /// <summary>Phase 17 (Batch 107): تسویهٔ کامل سفارش از کیف پول مشتری (بدهکار CustomerWallet؛ بستانکار سهم فروشنده و کمیسیون).</summary>
+    Task PostWalletOrderPaidAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 17 (Batch 107): معکوس‌کردن سند سفارش تسویه‌شده با کیف پول هنگام لغو یا مرجوعی.</summary>
+    Task PostWalletOrderRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default);
+
     /// <summary>فهرست صفحه‌بندی‌شدهٔ اسناد دفتر با فیلتر سفارش/فروشنده/حساب/بازهٔ زمانی.</summary>
     Task<PagedResult<LedgerTransactionDto>> GetLedgerAsync(
         int pageNumber,
