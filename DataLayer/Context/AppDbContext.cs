@@ -107,6 +107,13 @@ namespace DataLayer.Context
         public DbSet<WishlistItem> WishlistItem { get; set; }
         public DbSet<StockAlertSubscription> StockAlertSubscription { get; set; }
 
+        // Phase 17 (Batch 101) — کالکشن‌ها، برچسب‌ها و کالاهای مرتبط/مکمل
+        public DbSet<ProductCollection> ProductCollection { get; set; }
+        public DbSet<ProductCollectionItem> ProductCollectionItem { get; set; }
+        public DbSet<ProductTag> ProductTag { get; set; }
+        public DbSet<ProductTagLink> ProductTagLink { get; set; }
+        public DbSet<ProductRelation> ProductRelation { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -1064,6 +1071,67 @@ namespace DataLayer.Context
                     .HasDatabaseName("UX_StockAlert_ActivePerPhoneVariant");
 
                 entity.HasIndex(s => new { s.VariantId, s.NotifiedAtUtc });
+            });
+
+            // Phase 17 (Batch 101): کالکشن‌ها، برچسب‌ها و کالاهای مرتبط/مکمل.
+            modelBuilder.Entity<ProductCollection>(entity =>
+            {
+                entity.HasIndex(c => c.Slug).IsUnique();
+                entity.HasIndex(c => new { c.IsActive, c.SortOrder });
+            });
+
+            modelBuilder.Entity<ProductCollectionItem>(entity =>
+            {
+                entity.HasKey(i => new { i.ProductCollectionId, i.ProductId });
+
+                entity.HasOne(i => i.Collection)
+                    .WithMany(c => c.Items)
+                    .HasForeignKey(i => i.ProductCollectionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(i => i.Product)
+                    .WithMany(p => p.CollectionItems)
+                    .HasForeignKey(i => i.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ProductTag>(entity =>
+            {
+                entity.HasIndex(t => t.Slug).IsUnique();
+                entity.HasIndex(t => t.Name).IsUnique();
+            });
+
+            modelBuilder.Entity<ProductTagLink>(entity =>
+            {
+                entity.HasKey(l => new { l.ProductId, l.ProductTagId });
+
+                entity.HasOne(l => l.Product)
+                    .WithMany(p => p.TagLinks)
+                    .HasForeignKey(l => l.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(l => l.Tag)
+                    .WithMany(t => t.ProductLinks)
+                    .HasForeignKey(l => l.ProductTagId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            modelBuilder.Entity<ProductRelation>(entity =>
+            {
+                entity.HasKey(r => new { r.SourceProductId, r.RelatedProductId, r.RelationType });
+
+                entity.HasOne(r => r.SourceProduct)
+                    .WithMany()
+                    .HasForeignKey(r => r.SourceProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                // Restrict برای جلوگیری از چند مسیر Cascade روی Product در SQL Server.
+                entity.HasOne(r => r.RelatedProduct)
+                    .WithMany()
+                    .HasForeignKey(r => r.RelatedProductId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(r => new { r.SourceProductId, r.RelationType, r.SortOrder });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

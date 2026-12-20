@@ -107,6 +107,7 @@ public class ProductsController : ControllerBase
             MaxPrice = query.MaxPrice,
             HasDiscount = query.HasDiscount,
             Attrs = query.Attrs,
+            Tag = query.Tag,
             Sort = sortPreset
         };
 
@@ -134,7 +135,8 @@ public class ProductsController : ControllerBase
             MinPrice = query.MinPrice,
             MaxPrice = query.MaxPrice,
             HasDiscount = query.HasDiscount,
-            Attrs = query.Attrs
+            Attrs = query.Attrs,
+            Tag = query.Tag
         };
 
         return Ok(await _productService.GetFacetsAsync(criteria, cancellationToken));

@@ -462,8 +462,11 @@ public sealed class AttributeTemplateService : IAttributeTemplateService
         {
             "clothing" => BuildClothingPreset(),
             "tools" => BuildToolsPreset(),
+            "electronics" => BuildElectronicsPreset(),
+            "cosmetics" => BuildCosmeticsPreset(),
+            "home" => BuildHomePreset(),
             _ => throw new BusinessException(
-                "پریست درخواستی پشتیبانی نمی‌شود. مقادیر مجاز: clothing, tools",
+                "پریست درخواستی پشتیبانی نمی‌شود. مقادیر مجاز: clothing, tools, electronics, cosmetics, home",
                 "UNKNOWN_CATALOG_PRESET")
         };
 
@@ -915,6 +918,113 @@ public sealed class AttributeTemplateService : IAttributeTemplateService
             new PresetMapping("power-tools", "brushless", false, true, 6),
             new PresetMapping("drills", "torque_nm", false, true, 4),
             new PresetMapping("drills", "chuck_size_mm", false, true, 5)
+        });
+
+    private static CatalogPreset BuildElectronicsPreset() => new(
+        Categories: new[]
+        {
+            new PresetCategory("electronics", "کالای دیجیتال", "electronics", null, 1),
+            new PresetCategory("mobiles", "گوشی موبایل", "mobile-phones", "electronics", 1),
+            new PresetCategory("laptops", "لپ‌تاپ و اولترابوک", "laptops", "electronics", 2),
+            new PresetCategory("audio", "هدفون و اسپیکر", "audio-devices", "electronics", 3)
+        },
+        Attributes: new[]
+        {
+            new PresetAttribute("ram_gb", "حافظه رم", AttributeDataType.Select, "گیگابایت", true, true, false, 1, new (string, string, string?)[]
+            {
+                ("4gb", "۴ گیگابایت", null),
+                ("8gb", "۸ گیگابایت", null),
+                ("12gb", "۱۲ گیگابایت", null),
+                ("16gb", "۱۶ گیگابایت", null),
+                ("32gb", "۳۲ گیگابایت", null)
+            }),
+            new PresetAttribute("storage_gb", "حافظه داخلی", AttributeDataType.Select, "گیگابایت", true, true, false, 2, new (string, string, string?)[]
+            {
+                ("64gb", "۶۴ گیگابایت", null),
+                ("128gb", "۱۲۸ گیگابایت", null),
+                ("256gb", "۲۵۶ گیگابایت", null),
+                ("512gb", "۵۱۲ گیگابایت", null),
+                ("1tb", "۱ ترابایت", null)
+            }),
+            new PresetAttribute("screen_inch", "اندازه صفحه‌نمایش", AttributeDataType.Number, "اینچ", true, false, false, 3, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("battery_mah", "ظرفیت باتری", AttributeDataType.Number, "میلی‌آمپر", true, false, false, 4, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("supports_5g", "پشتیبانی از 5G", AttributeDataType.Boolean, null, true, false, false, 5, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("warranty_months", "مدت گارانتی", AttributeDataType.Number, "ماه", true, false, false, 6, Array.Empty<(string, string, string?)>())
+        },
+        Mappings: new[]
+        {
+            new PresetMapping("electronics", "warranty_months", false, true, 6),
+            new PresetMapping("mobiles", "ram_gb", false, true, 1),
+            new PresetMapping("mobiles", "storage_gb", false, true, 2),
+            new PresetMapping("mobiles", "screen_inch", false, true, 3),
+            new PresetMapping("mobiles", "battery_mah", false, true, 4),
+            new PresetMapping("mobiles", "supports_5g", false, true, 5),
+            new PresetMapping("laptops", "ram_gb", false, true, 1),
+            new PresetMapping("laptops", "storage_gb", false, true, 2),
+            new PresetMapping("laptops", "screen_inch", false, true, 3)
+        });
+
+    private static CatalogPreset BuildCosmeticsPreset() => new(
+        Categories: new[]
+        {
+            new PresetCategory("cosmetics", "آرایشی و بهداشتی", "cosmetics", null, 1),
+            new PresetCategory("skincare", "مراقبت از پوست", "skincare", "cosmetics", 1),
+            new PresetCategory("makeup", "لوازم آرایشی", "makeup", "cosmetics", 2),
+            new PresetCategory("perfume", "عطر و ادکلن", "perfumes", "cosmetics", 3)
+        },
+        Attributes: new[]
+        {
+            new PresetAttribute("skin_type", "نوع پوست مناسب", AttributeDataType.MultiSelect, null, true, false, true, 1, new (string, string, string?)[]
+            {
+                ("dry", "پوست خشک", null),
+                ("oily", "پوست چرب", null),
+                ("combination", "پوست مختلط", null),
+                ("sensitive", "پوست حساس", null),
+                ("all", "انواع پوست", null)
+            }),
+            new PresetAttribute("volume_ml", "حجم", AttributeDataType.Number, "میلی‌لیتر", true, true, false, 2, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("spf_level", "میزان SPF", AttributeDataType.Number, null, true, false, false, 3, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("paraben_free", "فاقد پارابن", AttributeDataType.Boolean, null, true, false, false, 4, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("origin_country", "کشور سازنده", AttributeDataType.Text, null, false, false, true, 5, Array.Empty<(string, string, string?)>())
+        },
+        Mappings: new[]
+        {
+            new PresetMapping("cosmetics", "volume_ml", false, true, 2),
+            new PresetMapping("cosmetics", "paraben_free", false, true, 4),
+            new PresetMapping("cosmetics", "origin_country", false, true, 5),
+            new PresetMapping("skincare", "skin_type", false, true, 1),
+            new PresetMapping("skincare", "spf_level", false, true, 3)
+        });
+
+    private static CatalogPreset BuildHomePreset() => new(
+        Categories: new[]
+        {
+            new PresetCategory("home", "خانه و آشپزخانه", "home-kitchen", null, 1),
+            new PresetCategory("cookware", "ظروف پخت‌وپز", "cookware", "home", 1),
+            new PresetCategory("appliances", "لوازم برقی آشپزخانه", "kitchen-appliances", "home", 2),
+            new PresetCategory("decor", "دکوراسیون و روشنایی", "home-decor", "home", 3)
+        },
+        Attributes: new[]
+        {
+            new PresetAttribute("body_material", "جنس بدنه", AttributeDataType.Select, null, true, false, true, 1, new (string, string, string?)[]
+            {
+                ("steel", "استیل ضدزنگ", null),
+                ("granite", "گرانیت", null),
+                ("ceramic", "سرامیک", null),
+                ("wood", "چوب طبیعی", null),
+                ("glass", "شیشه مقاوم", null)
+            }),
+            new PresetAttribute("dishwasher_safe", "قابل شست‌وشو در ماشین ظرفشویی", AttributeDataType.Boolean, null, true, false, false, 2, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("capacity_liters", "گنجایش", AttributeDataType.Number, "لیتر", true, false, false, 3, Array.Empty<(string, string, string?)>()),
+            new PresetAttribute("wattage", "توان مصرفی", AttributeDataType.Number, "وات", true, false, false, 4, Array.Empty<(string, string, string?)>())
+        },
+        Mappings: new[]
+        {
+            new PresetMapping("home", "body_material", false, true, 1),
+            new PresetMapping("cookware", "dishwasher_safe", false, true, 2),
+            new PresetMapping("cookware", "capacity_liters", false, true, 3),
+            new PresetMapping("appliances", "wattage", false, true, 4),
+            new PresetMapping("appliances", "capacity_liters", false, true, 3)
         });
 
     #endregion

@@ -30,6 +30,7 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.MinCompareAtPrice, opt => opt.Ignore())
             .ForMember(dest => dest.MaxDiscountPercent, opt => opt.Ignore())
             .ForMember(dest => dest.Specs, opt => opt.Ignore())
+            .ForMember(dest => dest.Tags, opt => opt.Ignore())
             // Batch 61: همان محاسبه‌های پروجکشن، برای نگاشت درون‌حافظه‌ای.
             .ForMember(dest => dest.MinPrice, opt => opt.MapFrom(src => src.Variants
                 .Where(v => v.IsActive)

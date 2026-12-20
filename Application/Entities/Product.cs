@@ -87,6 +87,10 @@ namespace Application.Entities
         /// <summary>Phase 16 (Batch 96): مشخصات فنی ساختاریافتهٔ محصول.</summary>
         public virtual ICollection<ProductSpecValue> SpecValues { get; set; } = new HashSet<ProductSpecValue>();
 
+        /// <summary>Phase 17 (Batch 101): برچسب‌ها و عضویت در کالکشن‌های فروش.</summary>
+        public virtual ICollection<ProductTagLink> TagLinks { get; set; } = new HashSet<ProductTagLink>();
+        public virtual ICollection<ProductCollectionItem> CollectionItems { get; set; } = new HashSet<ProductCollectionItem>();
+
         /// <summary>Phase 7: نظرات تأییدشده مبنای محاسبهٔ میانگین امتیاز هستند.</summary>
         public virtual ICollection<ProductReview> Reviews { get; set; } = new HashSet<ProductReview>();
 

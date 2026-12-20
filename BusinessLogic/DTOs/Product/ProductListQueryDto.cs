@@ -41,6 +41,9 @@ public sealed class ProductListQueryDto
     /// </summary>
     public string? Attrs { get; set; }
 
+    /// <summary>Phase 17 (Batch 101): فیلتر بر اساس اسلاگ برچسب محصول (مثلاً <c>made-in-iran</c>).</summary>
+    public string? Tag { get; set; }
+
     /// <summary>فیلتر زبان کوچک؛ دستور زبان در <c>docs/api-query-syntax.md</c>.</summary>
     public string? Filter { get; set; }
 
@@ -94,6 +97,7 @@ public sealed record ProductListCriteria
     public decimal? MaxPrice { get; init; }
     public bool? HasDiscount { get; init; }
     public string? Attrs { get; init; }
+    public string? Tag { get; init; }
 
     /// <summary>اگر مقدار داشته باشد جای مرتب‌سازی زبان کوچک را می‌گیرد.</summary>
     public ProductListSort? Sort { get; init; }

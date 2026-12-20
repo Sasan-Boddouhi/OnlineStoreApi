@@ -1255,4 +1255,24 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('StoreBanner','StaticPage','NavigationMenuItem','WishlistItem','StockAlertSubscription')"))
             .Should().Be(0, "Rollback must drop all 5 tables cleanly");
     }
+
+    // ==================== Phase 17 Batch 101 — Merchandising (Collections, Tags, Related) ====================
+
+    [Fact]
+    public async Task Phase17_Batch101_MerchandisingCollectionsTagsRelations_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261216111950_Phase16_Batch98_StorefrontCmsAndEngagement");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductCollection','ProductCollectionItem','ProductTag','ProductTagLink','ProductRelation')"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261220074359_Phase17_Batch101_MerchandisingCollectionsTagsRelations");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductCollection','ProductCollectionItem','ProductTag','ProductTagLink','ProductRelation')"))
+            .Should().Be(5, "Batch 101 creates all 5 merchandising tables");
+
+        await db.MigrateToAsync("20261216111950_Phase16_Batch98_StorefrontCmsAndEngagement");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductCollection','ProductCollectionItem','ProductTag','ProductTagLink','ProductRelation')"))
+            .Should().Be(0, "Rollback must drop all 5 merchandising tables cleanly");
+    }
 }

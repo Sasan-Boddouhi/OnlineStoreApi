@@ -276,6 +276,20 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/admin/analytics/sales-series"] = AdminOnly,
         ["GET api/v{version:apiVersion}/admin/analytics/top-products"] = AdminOnly,
         ["GET api/v{version:apiVersion}/admin/analytics/low-stock"] = AdminOnly,
+        // Phase 17 (Batch 101): کالکشن‌ها، برچسب‌ها و کالاهای مرتبط/مکمل.
+        ["GET api/v{version:apiVersion}/collections"] = Anonymous,
+        ["GET api/v{version:apiVersion}/admin/collections"] = CanManageCatalog,
+        ["GET api/v{version:apiVersion}/collections/{slug}"] = Anonymous,
+        ["POST api/v{version:apiVersion}/collections"] = CanManageCatalog,
+        ["PUT api/v{version:apiVersion}/collections/{id:int}"] = CanManageCatalog,
+        ["DELETE api/v{version:apiVersion}/collections/{id:int}"] = CanManageCatalog,
+        ["PUT api/v{version:apiVersion}/collections/{id:int}/products"] = CanManageCatalog,
+        ["GET api/v{version:apiVersion}/tags"] = Anonymous,
+        ["POST api/v{version:apiVersion}/tags"] = CanManageCatalog,
+        ["DELETE api/v{version:apiVersion}/tags/{id:int}"] = CanManageCatalog,
+        ["PUT api/v{version:apiVersion}/products/{productId:int}/tags"] = CanManageCatalog,
+        ["GET api/v{version:apiVersion}/products/{productId:int}/related"] = Anonymous,
+        ["PUT api/v{version:apiVersion}/products/{productId:int}/related"] = CanManageCatalog,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

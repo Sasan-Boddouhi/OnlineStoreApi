@@ -1717,6 +1717,96 @@ namespace DataLayer.Migrations
                     b.ToTable("ProductCategory");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProductCollection", b =>
+                {
+                    b.Property<int>("ProductCollectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductCollectionId"));
+
+                    b.Property<string>("BannerImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("EndsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("StartsAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.HasKey("ProductCollectionId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("IsActive", "SortOrder");
+
+                    b.ToTable("ProductCollection");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductCollectionItem", b =>
+                {
+                    b.Property<int>("ProductCollectionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductCollectionId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("ProductCollectionItem");
+                });
+
             modelBuilder.Entity("Application.Entities.ProductImage", b =>
                 {
                     b.Property<int>("ProductImageId")
@@ -1769,6 +1859,41 @@ namespace DataLayer.Migrations
                     b.HasIndex("ProductId", "SortOrder");
 
                     b.ToTable("ProductImage");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductRelation", b =>
+                {
+                    b.Property<int>("SourceProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RelatedProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("RelationType")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("int");
+
+                    b.HasKey("SourceProductId", "RelatedProductId", "RelationType");
+
+                    b.HasIndex("RelatedProductId");
+
+                    b.HasIndex("SourceProductId", "RelationType", "SortOrder");
+
+                    b.ToTable("ProductRelation");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductReview", b =>
@@ -1921,6 +2046,81 @@ namespace DataLayer.Migrations
                         .IsUnique();
 
                     b.ToTable("ProductSubcategory");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductTag", b =>
+                {
+                    b.Property<int>("ProductTagId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductTagId"));
+
+                    b.Property<string>("ColorHex")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("ProductTagId");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ProductTag");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductTagLink", b =>
+                {
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductTagId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ProductId", "ProductTagId");
+
+                    b.HasIndex("ProductTagId");
+
+                    b.ToTable("ProductTagLink");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductVariant", b =>
@@ -3593,6 +3793,25 @@ namespace DataLayer.Migrations
                     b.Navigation("ParentCategory");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProductCollectionItem", b =>
+                {
+                    b.HasOne("Application.Entities.ProductCollection", "Collection")
+                        .WithMany("Items")
+                        .HasForeignKey("ProductCollectionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.Product", "Product")
+                        .WithMany("CollectionItems")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Collection");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("Application.Entities.ProductImage", b =>
                 {
                     b.HasOne("Application.Entities.Product", "Product")
@@ -3609,6 +3828,25 @@ namespace DataLayer.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductRelation", b =>
+                {
+                    b.HasOne("Application.Entities.Product", "RelatedProduct")
+                        .WithMany()
+                        .HasForeignKey("RelatedProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.Product", "SourceProduct")
+                        .WithMany()
+                        .HasForeignKey("SourceProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RelatedProduct");
+
+                    b.Navigation("SourceProduct");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductReview", b =>
@@ -3673,6 +3911,25 @@ namespace DataLayer.Migrations
                         .IsRequired();
 
                     b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductTagLink", b =>
+                {
+                    b.HasOne("Application.Entities.Product", "Product")
+                        .WithMany("TagLinks")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.ProductTag", "Tag")
+                        .WithMany("ProductLinks")
+                        .HasForeignKey("ProductTagId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("Tag");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductVariant", b =>
@@ -4036,11 +4293,15 @@ namespace DataLayer.Migrations
                 {
                     b.Navigation("Attributes");
 
+                    b.Navigation("CollectionItems");
+
                     b.Navigation("Images");
 
                     b.Navigation("Reviews");
 
                     b.Navigation("SpecValues");
+
+                    b.Navigation("TagLinks");
 
                     b.Navigation("Variants");
                 });
@@ -4061,9 +4322,19 @@ namespace DataLayer.Migrations
                     b.Navigation("Subcategories");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProductCollection", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("Application.Entities.ProductSubcategory", b =>
                 {
                     b.Navigation("Products");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductTag", b =>
+                {
+                    b.Navigation("ProductLinks");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductVariant", b =>

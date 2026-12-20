@@ -1,6 +1,7 @@
 using Application.Entities;
 using BusinessLogic.DTOs.Catalog;
 using BusinessLogic.DTOs.Media;
+using BusinessLogic.DTOs.Merchandising;
 using BusinessLogic.DTOs.ProductCategory;
 using System;
 using System.Collections.Generic;
@@ -68,5 +69,8 @@ namespace BusinessLogic.DTOs.Product
 
         /// <summary>Phase 16 (Batch 97): جدول مشخصات فنی ساختاریافتهٔ محصول.</summary>
         public List<ProductSpecValueDto> Specs { get; set; } = new();
+
+        /// <summary>Phase 17 (Batch 101): برچسب‌ها/نشان‌های محصول.</summary>
+        public List<ProductTagDto> Tags { get; set; } = new();
     }
 }

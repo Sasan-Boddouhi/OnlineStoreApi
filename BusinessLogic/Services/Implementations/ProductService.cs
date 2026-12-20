@@ -6,6 +6,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using BusinessLogic.DTOs.Catalog;
+using BusinessLogic.DTOs.Merchandising;
 using BusinessLogic.DTOs.Product;
 using BusinessLogic.DTOs.ProductCategory;
 using BusinessLogic.DTOs.Shared;
@@ -270,6 +271,10 @@ public sealed class ProductService : IProductService
 
         if (criteria.BrandId is int brandId)
             AddCondition(Bind<int?>((p, id) => p.BrandId == id, brandId));
+
+        var tagSlug = criteria.Tag?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(tagSlug))
+            AddCondition(Bind<string>((p, slug) => p.TagLinks.Any(tl => tl.Tag.IsActive && tl.Tag.Slug == slug), tagSlug));
 
         if (criteria.InStock is bool inStock)
             AddCondition(inStock ? InStock : Negate(InStock));
@@ -1226,6 +1231,37 @@ public sealed class ProductService : IProductService
                     BoolValue = r.BoolValue
                 })
                 .ToList();
+        }
+
+        var tagLinkRepo = _unitOfWork.Repository<ProductTagLink>();
+        if (tagLinkRepo is not null)
+        {
+            var tagRows = await tagLinkRepo.ListAsync(
+                new Spec<ProductTagLink>()
+                    .Where(tl => productIds.Contains(tl.ProductId))
+                    .Include(tl => tl.Tag),
+                cancellationToken);
+
+            var tagsByProduct = tagRows
+                .Where(tl => tl.Tag is { IsActive: true })
+                .GroupBy(tl => tl.ProductId)
+                .ToDictionary(g => g.Key, g => g
+                    .OrderBy(x => x.Tag.Name)
+                    .Select(x => new ProductTagDto
+                    {
+                        ProductTagId = x.Tag.ProductTagId,
+                        Name = x.Tag.Name,
+                        Slug = x.Tag.Slug,
+                        ColorHex = x.Tag.ColorHex,
+                        IsActive = x.Tag.IsActive
+                    })
+                    .ToList());
+
+            foreach (var product in list)
+            {
+                if (tagsByProduct.TryGetValue(product.ProductId, out var tags))
+                    product.Tags = tags;
+            }
         }
     }
 
