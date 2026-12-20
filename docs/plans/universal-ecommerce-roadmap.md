@@ -97,15 +97,18 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
   - Migration: `20261220110749_Phase17_Batch108_ContactAndAlternativePayments`.
   - Endpoints: `POST/DELETE /api/v1/admin/media`, `POST /api/v1/auth/otp/login`, `POST /api/v1/storefront/contact`, `GET/PATCH /api/v1/admin/contact-messages`, `POST /api/v1/orders/{id}/bank-transfer/receipt|confirm`.
 
-- [x] **Batch 109 — Error-Code Registry Freeze & Final Backend Sign-Off**
+- [x] **Batch 109 (`156afad`) — Error-Code Registry Freeze & Final Backend Sign-Off**
   - Registered coupon, shipping-zone, price-tier, bulk-ops, outbox, wallet, COD, and bank-transfer error codes in `ErrorCodes.All`, regenerated `openapi/error-codes.json` and `openapi/v1.json`, and updated docs.
+
+- [x] **Batch 110 — Audit Hardening (BankTransfer/COD Reversals, Wallet Partial Returns, Receipt Upload, Rate Limits & Atomic Bulk Stock)**
+  - Added `BankTransferRefunded`, `CodCollected`, and `CodRefunded` double-entry ledger entries; collected `COD` on full delivery (receipt `Paid` + `paidAtUtc` + outbox SMS); excluded unpaid `COD` orders from `AdminAnalytics`; auto-refunded wallet on approved returns for fully wallet-paid orders; added `POST /api/v1/orders/{id}/bank-transfer/receipt/upload` + strict `https`/local URL validation; added `PublicSubmission` and `CartMutation` rate limiters; made `BulkUpdateStockAsync` transactional with ownership checks; tightened `LocalStorageService.ValidateImageSignature` to check `bytesRead`.
 
 ### Verified Baseline (End of Phase 17 Backend)
 - **Build:** `0 Error(s), 0 Warning(s)` (`TreatWarningsAsErrors=true`)
 - **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --no-restore --exclude DataLayer/Migrations` passes
 - **OpenAPI & Error Codes:** `scripts/generate-openapi.ps1 -Check` and `ErrorCodeCatalogFileTests` pass
 - **Unit Tests:** `793/793` passing
-- **Integration Tests (SQLite host):** `986/986` passing (`1,779` automated tests total)
+- **Integration Tests (SQLite host):** `989/989` passing (`1,782` automated tests total)
 - **SQL Server Migration & Concurrency Tests (`OnlineStore.Tests.Migrations` & `OnlineStore.Tests.Integration.SqlServer`):** Written and compiled for every batch (require Docker/Testcontainers to execute locally or in CI).
 
 ---

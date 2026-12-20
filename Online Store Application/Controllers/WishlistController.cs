@@ -4,6 +4,8 @@ using BusinessLogic.DTOs.Engagement;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -63,6 +65,7 @@ public class WishlistController : ControllerBase
     /// <summary>ثبت درخواست «موجود شد خبرم کن» برای یک واریانت (مهمان با شماره موبایل یا کاربر لاگین‌شده).</summary>
     [HttpPost("products/variants/{variantId:int}/stock-alert")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicSubmission)]
     [ProducesResponseType(typeof(StockAlertSubscriptionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]

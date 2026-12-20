@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Helpers;
 using Application.Common.Specifications;
 using Application.Entities;
@@ -23,15 +24,18 @@ public sealed class AdminOperationsService : IAdminOperationsService
     private const decimal MinimumListingPriceRial = 1_000m;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IInventoryService _inventoryService;
+    private readonly ICurrentUserService _currentUser;
     private readonly TimeProvider _timeProvider;
 
     public AdminOperationsService(
         IUnitOfWork unitOfWork,
         IInventoryService inventoryService,
+        ICurrentUserService currentUser,
         TimeProvider? timeProvider = null)
     {
         _unitOfWork = unitOfWork;
         _inventoryService = inventoryService;
+        _currentUser = currentUser;
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
@@ -173,38 +177,56 @@ public sealed class AdminOperationsService : IAdminOperationsService
 
         var results = new List<BulkStockItemResult>(request.Items.Count);
 
-        foreach (var item in request.Items)
+        // Phase 17 (Batch 110): تمام تغییرات در یک تراکنش واحد انجام می‌شوند و کاهش موجودی کنترل مالکیت دارد.
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
         {
-            if (item.DeltaQuantity == 0m)
-                throw new UnprocessableEntityException("مقدار تغییر موجودی نمی‌تواند صفر باشد.", "VALIDATION_ERROR");
-
-            if (item.DeltaQuantity > 0m)
+            foreach (var item in request.Items)
             {
-                var stockDto = await _inventoryService.AddStockAsync(
-                    item.ListingId,
-                    item.WarehouseId,
-                    item.DeltaQuantity,
-                    cancellationToken);
+                if (item.DeltaQuantity == 0m)
+                    throw new UnprocessableEntityException("مقدار تغییر موجودی نمی‌تواند صفر باشد.", "VALIDATION_ERROR");
 
-                results.Add(new BulkStockItemResult
+                if (item.DeltaQuantity > 0m)
                 {
-                    ListingId = item.ListingId,
-                    AvailableQuantity = stockDto.AvailableQuantity
-                });
-            }
-            else
-            {
-                var decrease = Math.Abs(item.DeltaQuantity);
-                await _inventoryService.ReserveAsync(item.ListingId, decrease, cancellationToken);
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
-                var available = await _inventoryService.GetAvailableAsync(item.ListingId, cancellationToken);
+                    var stockDto = await _inventoryService.AddStockAsync(
+                        item.ListingId,
+                        item.WarehouseId,
+                        item.DeltaQuantity,
+                        cancellationToken);
 
-                results.Add(new BulkStockItemResult
+                    results.Add(new BulkStockItemResult
+                    {
+                        ListingId = item.ListingId,
+                        AvailableQuantity = stockDto.AvailableQuantity
+                    });
+                }
+                else
                 {
-                    ListingId = item.ListingId,
-                    AvailableQuantity = available
-                });
+                    var listing = await _unitOfWork.Repository<SellerProduct>()
+                        .GetByIdAsync(item.ListingId, cancellationToken)
+                        ?? throw new NotFoundException("پیشنهاد فروش یافت نشد.", "LISTING_NOT_FOUND");
+
+                    await EnsureCanManageListingForBulkStockAsync(listing, cancellationToken);
+
+                    var decrease = Math.Abs(item.DeltaQuantity);
+                    await _inventoryService.ReserveAsync(item.ListingId, decrease, cancellationToken);
+                    await _unitOfWork.SaveChangesAsync(cancellationToken);
+                    var available = await _inventoryService.GetAvailableAsync(item.ListingId, cancellationToken);
+
+                    results.Add(new BulkStockItemResult
+                    {
+                        ListingId = item.ListingId,
+                        AvailableQuantity = available
+                    });
+                }
             }
+
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw;
         }
 
         return new BulkStockUpdateResult
@@ -212,6 +234,23 @@ public sealed class AdminOperationsService : IAdminOperationsService
             UpdatedCount = results.Count,
             Items = results
         };
+    }
+
+    private async Task EnsureCanManageListingForBulkStockAsync(SellerProduct listing, CancellationToken cancellationToken)
+    {
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
+            return;
+
+        if (await _currentUser.HasPermissionAsync(PermissionCodes.CatalogProductsWrite, cancellationToken))
+        {
+            var listingSeller = await _unitOfWork.Repository<Seller>().GetByIdAsync(listing.SellerId, cancellationToken);
+            if (listingSeller?.IsStoreDefault == true)
+                return;
+        }
+
+        throw new ForbiddenException(
+            "برای تغییر موجودی این پیشنهاد فروش دسترسی ندارید.",
+            "FORBIDDEN");
     }
 
     public async Task<byte[]> ExportOrdersCsvAsync(

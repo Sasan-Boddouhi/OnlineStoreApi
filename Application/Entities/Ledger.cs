@@ -110,5 +110,14 @@ namespace Application.Entities
 
         /// <summary>Phase 17 (Batch 108): تأیید واریز کارت‌به‌کارت / بانکی سفارش توسط ادمین.</summary>
         public const string BankTransferConfirmed = "BankTransferConfirmed";
+
+        /// <summary>Phase 17 (Batch 110): معکوس‌سازی سند واریز کارت‌به‌کارت هنگام لغو یا مرجوعی سفارش.</summary>
+        public const string BankTransferRefunded = "BankTransferRefunded";
+
+        /// <summary>Phase 17 (Batch 110): وصول وجه سفارش پرداخت در محل (COD) هنگام تحویل کامل.</summary>
+        public const string CodCollected = "CodCollected";
+
+        /// <summary>Phase 17 (Batch 110): معکوس‌سازی سند سفارش COD وصول‌شده هنگام مرجوعی.</summary>
+        public const string CodRefunded = "CodRefunded";
     }
 }

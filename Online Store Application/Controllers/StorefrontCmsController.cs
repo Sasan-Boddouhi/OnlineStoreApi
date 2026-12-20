@@ -7,6 +7,8 @@ using BusinessLogic.DTOs.Storefront;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -196,6 +198,7 @@ public class StorefrontCmsController : ControllerBase
     /// <summary>ثبت پیام جدید از فرم «تماس با ما»ی ویترین (عمومی).</summary>
     [HttpPost("storefront/contact")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.PublicSubmission)]
     [ProducesResponseType(typeof(ContactMessageDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
     public async Task<ActionResult<ContactMessageDto>> SubmitContactMessage(

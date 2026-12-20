@@ -174,6 +174,16 @@ public sealed class OrderReversalService : IOrderReversalService
                         await _ledgerService.PostWalletOrderRefundedAsync(order, now, cancellationToken);
                 }
             }
+
+            // Phase 17 (Batch 110): معکوس‌سازی سند سفارش‌های کارت‌به‌کارت تأییدشده یا COD وصول‌شده (بدون رکورد Payment درگاهی).
+            var hasGatewayPayment = payments.Any(p => p.State == PaymentState.Succeeded);
+            if (!hasGatewayPayment && !paidByWalletFull)
+            {
+                if (paidByBankTransfer)
+                    await _ledgerService.PostBankTransferRefundedAsync(order, now, cancellationToken);
+                else if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && order.PaidAtUtc.HasValue)
+                    await _ledgerService.PostCodRefundedAsync(order, now, cancellationToken);
+            }
         }
 
         if (move is OrderMove.Cancel or OrderMove.Return)

@@ -200,7 +200,7 @@ public sealed class OrderQueryService : IOrderQueryService
             CanRequestReturn = returnDeadline.HasValue && _timeProvider.GetUtcNow().UtcDateTime <= returnDeadline.Value,
             ReturnDeadlineUtc = returnDeadline,
             InvoiceNumber = order.Invoice?.InvoiceNumber,
-            IsPaid = (order.PaidAtUtc.HasValue && (order.WalletAmountUsed >= order.TotalAmount || order.PaymentMethod == OrderPaymentMethod.BankTransfer))
+            IsPaid = (order.PaidAtUtc.HasValue && ((order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m) || order.PaymentMethod == OrderPaymentMethod.BankTransfer || order.PaymentMethod == OrderPaymentMethod.CashOnDelivery))
                      || (order.Invoice != null && order.Invoice.Status == InvoiceStatus.Paid)
         };
     }

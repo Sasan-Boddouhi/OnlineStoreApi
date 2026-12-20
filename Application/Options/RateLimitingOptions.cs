@@ -35,6 +35,11 @@ public sealed class RateLimitingOptions
     public FixedWindowLimitOptions OtpSend { get; set; } = new() { PermitLimit = 10, WindowSeconds = 3600 };
 
     public FixedWindowLimitOptions OtpVerify { get; set; } = new() { PermitLimit = 30, WindowSeconds = 600 };
+
+    // Phase 17 (Batch 110): محدودیت نرخ برای فرم تماس با ما، اعلان موجودی و تغییرات سبد خرید مهمان/کاربر.
+    public FixedWindowLimitOptions PublicSubmission { get; set; } = new() { PermitLimit = 30, WindowSeconds = 60 };
+
+    public FixedWindowLimitOptions CartMutation { get; set; } = new() { PermitLimit = 120, WindowSeconds = 60 };
 }
 
 /// <summary>یک پنجرهٔ ثابت: حداکثر <see cref="PermitLimit"/> درخواست در هر <see cref="WindowSeconds"/> ثانیه.</summary>

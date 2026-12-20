@@ -273,7 +273,11 @@ public sealed class CheckoutService : ICheckoutService
                 if (useWallet && _walletService is not null && orderEntity.TotalAmount > 0m)
                 {
                     var walletBalance = await _walletService.GetBalanceAsync(userId.Value, cancellationToken);
-                    var walletDeduction = ComputeWalletDeduction(orderEntity.TotalAmount, walletBalance, _gatewaySettings.MinimumAmountRial);
+                    var walletDeduction = ComputeWalletDeduction(
+                        orderEntity.TotalAmount,
+                        walletBalance,
+                        _gatewaySettings.MinimumAmountRial,
+                        enforceGatewayMinimum: requestedMethod == OrderPaymentMethod.OnlineGateway);
                     if (walletDeduction > 0m)
                     {
                         await _walletService.DebitForOrderInTransactionAsync(
@@ -818,7 +822,11 @@ public sealed class CheckoutService : ICheckoutService
         return text.Length <= 500 ? text : text[..500];
     }
 
-    private static decimal ComputeWalletDeduction(decimal payableTotal, decimal walletBalance, decimal gatewayMinimumRial)
+    private static decimal ComputeWalletDeduction(
+        decimal payableTotal,
+        decimal walletBalance,
+        decimal gatewayMinimumRial,
+        bool enforceGatewayMinimum = true)
     {
         if (payableTotal <= 0m || walletBalance <= 0m)
             return 0m;
@@ -827,7 +835,10 @@ public sealed class CheckoutService : ICheckoutService
         if (wholeBalance >= payableTotal)
             return payableTotal;
 
-        // در پرداخت ترکیبی، باقی‌ماندهٔ درگاه نباید از حداقل مجاز درگاه کمتر شود.
+        if (!enforceGatewayMinimum)
+            return wholeBalance;
+
+        // در پرداخت ترکیبی آنلاین، باقی‌ماندهٔ درگاه نباید از حداقل مجاز درگاه کمتر شود.
         var minGateway = Math.Max(0m, decimal.Ceiling(gatewayMinimumRial));
         var maxPartial = Math.Max(0m, payableTotal - minGateway);
         return Math.Min(wholeBalance, maxPartial);

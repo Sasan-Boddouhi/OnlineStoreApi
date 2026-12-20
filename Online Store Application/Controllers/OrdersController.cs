@@ -176,6 +176,44 @@ public class OrdersController : ControllerBase
         CancellationToken cancellationToken)
         => Ok(await _bankTransferService.SubmitReceiptAsync(id, dto, cancellationToken));
 
+    /// <summary>Phase 17 (Batch 110): آپلود مستقیم تصویر فیش کارت‌به‌کارت توسط مشتری مالک سفارش.</summary>
+    [HttpPost("{id:int}/bank-transfer/receipt/upload")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OrderDto>> UploadBankTransferReceipt(
+        int id,
+        IFormFile? file,
+        [FromForm] string? reference,
+        CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+        {
+            var problem = new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Bad Request",
+                Detail = "فایلی ارسال نشده است.",
+                Instance = HttpContext.Request.Path
+            };
+            problem.Extensions["code"] = "FILE_REQUIRED";
+            return BadRequest(problem);
+        }
+
+        await using var stream = file.OpenReadStream();
+        return Ok(await _bankTransferService.UploadReceiptAsync(
+            id,
+            reference,
+            stream,
+            file.FileName,
+            file.ContentType ?? "application/octet-stream",
+            file.Length,
+            cancellationToken));
+    }
+
     /// <summary>Phase 17 (Batch 108): تأیید دریافت واریز کارت‌به‌کارت سفارش توسط ادمین.</summary>
     [HttpPost("{id:int}/bank-transfer/confirm")]
     [Authorize(Policy = "AdminOnly")]

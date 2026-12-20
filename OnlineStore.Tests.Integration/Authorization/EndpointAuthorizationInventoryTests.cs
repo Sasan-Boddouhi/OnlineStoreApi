@@ -326,6 +326,7 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/admin/contact-messages"] = AdminOnly,
         ["PATCH api/v{version:apiVersion}/admin/contact-messages/{id:int}"] = AdminOnly,
         ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/receipt"] = Authenticated,
+        ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/receipt/upload"] = Authenticated,
         ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/confirm"] = AuthenticatedAdminOnly,
     };
 

@@ -33,6 +33,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
     private readonly ILedgerService? _ledgerService;
     private readonly TimeProvider _timeProvider;
     private readonly INotificationOutboxService? _outbox;
+    private readonly IReceiptNumberGenerator? _receiptNumberGenerator;
 
     public SellerDashboardService(
         IUnitOfWork unitOfWork,
@@ -41,7 +42,8 @@ public sealed class SellerDashboardService : ISellerDashboardService
         IOptions<PayoutSettings>? payoutSettings = null,
         ILedgerService? ledgerService = null,
         TimeProvider? timeProvider = null,
-        INotificationOutboxService? outbox = null)
+        INotificationOutboxService? outbox = null,
+        IReceiptNumberGenerator? receiptNumberGenerator = null)
     {
         _unitOfWork = unitOfWork;
         _currentUser = currentUser;
@@ -50,6 +52,7 @@ public sealed class SellerDashboardService : ISellerDashboardService
         _ledgerService = ledgerService;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _outbox = outbox;
+        _receiptNumberGenerator = receiptNumberGenerator;
     }
 
     public async Task<SellerSalesSummaryDto> GetSalesSummaryAsync(
@@ -471,6 +474,26 @@ public sealed class SellerDashboardService : ISellerDashboardService
         {
             var prev = order.Status;
             order.MarkDelivered();
+
+            // Phase 17 (Batch 110): در سفارش پرداخت در محل (COD)، وصول وجه هنگام تحویل آخرین بسته ثبت می‌شود.
+            if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
+            {
+                order.MarkPaid(now);
+                var receipt = await PaymentSupport.EnsureInvoiceAsync(
+                    _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken);
+                if (receipt.Status != InvoiceStatus.Paid)
+                {
+                    receipt.MarkAsPaid(now);
+                    _unitOfWork.Repository<Invoice>().Update(receipt);
+                }
+
+                if (_ledgerService is not null)
+                    await _ledgerService.PostCodCollectedAsync(order, now, cancellationToken);
+
+                if (_outbox is not null)
+                    await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+            }
+
             _unitOfWork.Repository<Order>().Update(order);
             var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
             if (historyRepo is not null)

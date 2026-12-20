@@ -31,6 +31,8 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
     private readonly CommissionSettings _commissionSettings;
     private readonly PayoutSettings _payoutSettings;
     private readonly TimeProvider _timeProvider;
+    private readonly IReceiptNumberGenerator? _receiptNumberGenerator;
+    private readonly INotificationOutboxService? _outbox;
 
     public OrderLifecycleService(
         IUnitOfWork unitOfWork,
@@ -42,7 +44,9 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
         ILedgerService ledgerService,
         IOptions<CommissionSettings> commissionSettings,
         IOptions<PayoutSettings>? payoutSettings = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IReceiptNumberGenerator? receiptNumberGenerator = null,
+        INotificationOutboxService? outbox = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
@@ -54,6 +58,8 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
         _commissionSettings = commissionSettings.Value;
         _payoutSettings = payoutSettings?.Value ?? new PayoutSettings();
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _receiptNumberGenerator = receiptNumberGenerator;
+        _outbox = outbox;
     }
 
     public async Task<OrderDto> CreateEmptyOrderAsync(
@@ -268,6 +274,24 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
 
         foreach (var group in openGroups)
             group.MarkDelivered(now);
+
+        // Phase 17 (Batch 110): در سفارش پرداخت در محل (COD)، وصول وجه در لحظهٔ تحویل کامل ثبت می‌شود.
+        if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
+        {
+            order.MarkPaid(now);
+            var receipt = await PaymentSupport.EnsureInvoiceAsync(
+                _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken);
+            if (receipt.Status != InvoiceStatus.Paid)
+            {
+                receipt.MarkAsPaid(now);
+                _unitOfWork.Repository<Invoice>().Update(receipt);
+            }
+
+            await _ledgerService.PostCodCollectedAsync(order, now, cancellationToken);
+
+            if (_outbox is not null)
+                await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+        }
 
         foreach (var group in openGroups)
             await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);

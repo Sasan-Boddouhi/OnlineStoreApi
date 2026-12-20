@@ -22,6 +22,8 @@ public static class RateLimitPolicies
     public const string PaymentVerify = "PaymentVerifyLimiter";
     public const string OtpSend = "OtpSendLimiter";
     public const string OtpVerify = "OtpVerifyLimiter";
+    public const string PublicSubmission = "PublicSubmissionLimiter";
+    public const string CartMutation = "CartMutationLimiter";
 }
 
 /// <summary>F-03: سقف‌ها باید مثبت باشند؛ در غیر این صورت راه‌اندازی شکست می‌خورد (ValidateOnStart).</summary>
@@ -40,6 +42,8 @@ public sealed class RateLimitingOptionsValidator : IValidateOptions<RateLimiting
         Check(nameof(options.PaymentVerify), options.PaymentVerify, errors);
         Check(nameof(options.OtpSend), options.OtpSend, errors);
         Check(nameof(options.OtpVerify), options.OtpVerify, errors);
+        Check(nameof(options.PublicSubmission), options.PublicSubmission, errors);
+        Check(nameof(options.CartMutation), options.CartMutation, errors);
 
         return errors.Count == 0 ? ValidateOptionsResult.Success : ValidateOptionsResult.Fail(errors);
     }
@@ -112,6 +116,8 @@ public static class RateLimitingExtensions
                 // Batch 46: ارسال و تأیید OTP ناشناس‌اند؛ سقف هر IP (سقف هر شماره در OtpService).
                 options.AddPolicy(RateLimitPolicies.OtpSend, ctx => ByClientIp(ctx, limits.OtpSend));
                 options.AddPolicy(RateLimitPolicies.OtpVerify, ctx => ByClientIp(ctx, limits.OtpVerify));
+                options.AddPolicy(RateLimitPolicies.PublicSubmission, ctx => ByClientIp(ctx, limits.PublicSubmission));
+                options.AddPolicy(RateLimitPolicies.CartMutation, ctx => ByUserOrClientIp(ctx, limits.CartMutation));
             });
 
         return services;

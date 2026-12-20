@@ -31,5 +31,6 @@ public interface IWalletService
         decimal amountRial,
         WalletTransactionType refundType,
         string? note,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        string? deduplicationKey = null);
 }

@@ -204,12 +204,13 @@ public sealed class WalletService : IWalletService
         decimal amountRial,
         WalletTransactionType refundType,
         string? note,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? deduplicationKey = null)
     {
         if (amountRial <= 0m)
             return null;
 
-        var dedupKey = $"order-refund:{orderId}";
+        var dedupKey = string.IsNullOrWhiteSpace(deduplicationKey) ? $"order-refund:{orderId}" : deduplicationKey.Trim();
         var alreadyRefunded = await _unitOfWork.Repository<WalletTransaction>()
             .AnyAsync(t => t.DeduplicationKey == dedupKey, cancellationToken);
 

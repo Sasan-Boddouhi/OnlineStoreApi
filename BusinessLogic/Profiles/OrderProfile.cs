@@ -37,7 +37,7 @@ public class OrderProfile : Profile
             .ForMember(dest => dest.ReturnDeadlineUtc, opt => opt.Ignore())
             .ForMember(dest => dest.InvoiceNumber, opt => opt.MapFrom(src => src.Invoice != null ? src.Invoice.InvoiceNumber : null))
             .ForMember(dest => dest.IsPaid, opt => opt.MapFrom(src =>
-                (src.PaidAtUtc != null && (src.WalletAmountUsed >= src.TotalAmount || src.PaymentMethod == OrderPaymentMethod.BankTransfer))
+                (src.PaidAtUtc != null && ((src.WalletAmountUsed >= src.TotalAmount && src.TotalAmount > 0m) || src.PaymentMethod == OrderPaymentMethod.BankTransfer || src.PaymentMethod == OrderPaymentMethod.CashOnDelivery))
                 || (src.Invoice != null && src.Invoice.Payments != null && src.Invoice.Payments.Any(p => p.State == PaymentState.Succeeded))));
 
         CreateMap<OrderDetailsDto, Order>()

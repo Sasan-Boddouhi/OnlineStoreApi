@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.OutputCaching;
 using Microsoft.AspNetCore.RateLimiting;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -73,6 +74,7 @@ public class CartsController : ControllerBase
     /// <summary>افزودن قلم به سبد.</summary>
     [HttpPost("items")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CartMutation)]
     [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
@@ -84,6 +86,7 @@ public class CartsController : ControllerBase
     /// <summary>تغییر تعداد یک قلم.</summary>
     [HttpPut("items/{listingId:int}")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CartMutation)]
     [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -97,6 +100,7 @@ public class CartsController : ControllerBase
     /// <summary>حذف یک قلم.</summary>
     [HttpDelete("items/{listingId:int}")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CartMutation)]
     [ProducesResponseType(typeof(CartDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<CartDto>> RemoveItem(int listingId, CancellationToken cancellationToken)
@@ -105,6 +109,7 @@ public class CartsController : ControllerBase
     /// <summary>خالی‌کردن سبد.</summary>
     [HttpDelete("current")]
     [AllowAnonymous]
+    [EnableRateLimiting(RateLimitPolicies.CartMutation)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<ActionResult> Clear(CancellationToken cancellationToken)
     {

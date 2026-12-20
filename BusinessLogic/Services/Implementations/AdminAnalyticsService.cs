@@ -43,6 +43,7 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .Select(o => new
             {
                 o.Status,
+                o.PaymentMethod,
                 o.TotalAmount,
                 o.DiscountAmount,
                 o.ShippingCost,
@@ -52,7 +53,8 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
 
         var paidOrders = orders
             .Where(o => o.PaidAtUtc.HasValue
-                        || o.Status is OrderStatus.Processing or OrderStatus.Shipped or OrderStatus.Delivered)
+                        || (o.PaymentMethod != OrderPaymentMethod.CashOnDelivery
+                            && o.Status is OrderStatus.Processing or OrderStatus.Shipped or OrderStatus.Delivered))
             .ToList();
 
         var grossSales = paidOrders.Sum(o => o.TotalAmount);
@@ -190,9 +192,10 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .AsNoTracking()
             .Where(o => o.OrderDate >= from && o.OrderDate <= to
                         && (o.PaidAtUtc != null
-                            || o.Status == OrderStatus.Processing
-                            || o.Status == OrderStatus.Shipped
-                            || o.Status == OrderStatus.Delivered))
+                            || (o.PaymentMethod != OrderPaymentMethod.CashOnDelivery
+                                && (o.Status == OrderStatus.Processing
+                                    || o.Status == OrderStatus.Shipped
+                                    || o.Status == OrderStatus.Delivered))))
             .Select(o => new
             {
                 o.OrderDate,
@@ -245,9 +248,10 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .AsNoTracking()
             .Where(oi => oi.Order.OrderDate >= from && oi.Order.OrderDate <= to
                          && (oi.Order.PaidAtUtc != null
-                             || oi.Order.Status == OrderStatus.Processing
-                             || oi.Order.Status == OrderStatus.Shipped
-                             || oi.Order.Status == OrderStatus.Delivered))
+                             || (oi.Order.PaymentMethod != OrderPaymentMethod.CashOnDelivery
+                                 && (oi.Order.Status == OrderStatus.Processing
+                                     || oi.Order.Status == OrderStatus.Shipped
+                                     || oi.Order.Status == OrderStatus.Delivered))))
             .Select(oi => new
             {
                 oi.OrderId,

@@ -54,7 +54,7 @@ namespace Infrastructure.Storage
             // M7.12: Magic byte validation against executable/malicious uploads disguised as images
             var header = new byte[12];
             var bytesRead = await content.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
-            if (!ValidateImageSignature(header, extension))
+            if (!ValidateImageSignature(header, bytesRead, extension))
                 throw new BusinessException("محتوای فایل با پسوند تصویر هم‌خوانی ندارد.", "INVALID_FILE_CONTENT");
 
             if (content.CanSeek)
@@ -83,16 +83,13 @@ namespace Infrastructure.Storage
             return $"{_settings.PublicBaseUrl.TrimEnd('/')}/{safeName}";
         }
 
-        private static bool ValidateImageSignature(byte[] header, string extension)
+        private static bool ValidateImageSignature(byte[] header, int bytesRead, string extension)
         {
-            if (header.Length < 12)
-                return false;
-
             return extension switch
             {
-                ".jpg" or ".jpeg" => header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
-                ".png" => header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47,
-                ".webp" => header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                ".jpg" or ".jpeg" => bytesRead >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+                ".png" => bytesRead >= 4 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47,
+                ".webp" => bytesRead >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
                         && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50,
                 _ => false
             };
