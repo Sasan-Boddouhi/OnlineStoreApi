@@ -271,6 +271,11 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/stock-alerts/my"] = Authenticated,
         ["POST api/v{version:apiVersion}/products/variants/{variantId:int}/stock-alert"] = Anonymous,
         ["DELETE api/v{version:apiVersion}/products/variants/{variantId:int}/stock-alert"] = Authenticated,
+        // Phase 17 (Batch 100): داشبورد تحلیلی و عملیاتی ادمین.
+        ["GET api/v{version:apiVersion}/admin/analytics/overview"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/admin/analytics/sales-series"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/admin/analytics/top-products"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/admin/analytics/low-stock"] = AdminOnly,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

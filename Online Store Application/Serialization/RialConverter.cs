@@ -87,6 +87,7 @@ public static class RialJsonConvention
         "initialQuantity",
         "addedQuantity",
         "availableQuantity",
+        "minimumStock",
         "returnedQuantity",
         "discountPercentage",
         "commissionRate",
