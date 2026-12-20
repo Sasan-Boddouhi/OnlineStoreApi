@@ -86,15 +86,26 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
   - Migration: `20261220092559_Phase17_Batch105_WalletAndOrderTimeline`.
   - Endpoints: `GET /api/v1/wallet/me`, `GET /api/v1/admin/wallets/{userId}`, `POST /api/v1/admin/wallets/{userId}/adjust`, `GET /api/v1/orders/{id}/timeline` (cross-tenant 404). Partial & full wallet checkout + automatic wallet refund on order cancel/return.
 
-- [x] **Batch 106 — Contract Freeze & Documentation**
+- [x] **Batch 106 (`565da30`) — Contract Freeze & Documentation**
   - Frozen `openapi/v1.json` (verified with `scripts/generate-openapi.ps1 -Check`), updated `docs/api-contract.md`, `docs/plans/universal-ecommerce-roadmap.md`, and `README.md`.
+
+- [x] **Batch 107 (`3949b28`) — Wallet Accounting, Receipt, Outbox & Analytics Fixes**
+  - Full-wallet checkout now issues a `Paid` receipt (`Invoice`), enqueues `Order.Paid` SMS outbox, and posts balanced double-entry ledger records (`CustomerWallet` account; combined wallet+gateway payments leave zero `Unallocated`); `OrderDetailsDto` exposes `WalletAmountUsed`, `GatewayPayableAmount`, and `IsPaid`; `AbandonedOrder` guards wallet-paid orders; `AdminAnalytics` adds `PendingProductQuestions` and wallet refunds.
+
+- [x] **Batch 108 (`e268d5c`) — Admin Media Upload, Passwordless OTP Login, Contact Form & COD/Bank-Transfer**
+  - Entity `ContactMessage`, `OtpPurpose.Login`, `StoreSettings` (`EnableCod`, `EnableBankTransfer`, `BankTransferInstructions`), `Order.PaymentMethod` + bank-transfer receipt fields, and `LedgerKinds.BankTransferConfirmed`.
+  - Migration: `20261220110749_Phase17_Batch108_ContactAndAlternativePayments`.
+  - Endpoints: `POST/DELETE /api/v1/admin/media`, `POST /api/v1/auth/otp/login`, `POST /api/v1/storefront/contact`, `GET/PATCH /api/v1/admin/contact-messages`, `POST /api/v1/orders/{id}/bank-transfer/receipt|confirm`.
+
+- [x] **Batch 109 — Error-Code Registry Freeze & Final Backend Sign-Off**
+  - Registered coupon, shipping-zone, price-tier, bulk-ops, outbox, wallet, COD, and bank-transfer error codes in `ErrorCodes.All`, regenerated `openapi/error-codes.json` and `openapi/v1.json`, and updated docs.
 
 ### Verified Baseline (End of Phase 17 Backend)
 - **Build:** `0 Error(s), 0 Warning(s)` (`TreatWarningsAsErrors=true`)
 - **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --no-restore --exclude DataLayer/Migrations` passes
-- **OpenAPI:** `scripts/generate-openapi.ps1 -Check` passes
+- **OpenAPI & Error Codes:** `scripts/generate-openapi.ps1 -Check` and `ErrorCodeCatalogFileTests` pass
 - **Unit Tests:** `793/793` passing
-- **Integration Tests (SQLite host):** `979/979` passing (`1,772` automated tests total)
+- **Integration Tests (SQLite host):** `986/986` passing (`1,779` automated tests total)
 - **SQL Server Migration & Concurrency Tests (`OnlineStore.Tests.Migrations` & `OnlineStore.Tests.Integration.SqlServer`):** Written and compiled for every batch (require Docker/Testcontainers to execute locally or in CI).
 
 ---
@@ -177,5 +188,5 @@ dotnet test OnlineStore.Tests.Integration.SqlServer/OnlineStore.Tests.Integratio
 ### Adding an EF Core Migration Without API Startup Hang
 Create a temporary `DataLayer/appsettings.json` with a placeholder SQL Server connection string, run `dotnet ef migrations add <Name> --project DataLayer --startup-project DataLayer --no-build`, then delete `DataLayer/appsettings.json`.
 
-### Open Contract Decision (Pending Confirmation)
-- Pre-existing domain error codes such as `COUPON_NOT_STARTED` and `COUPON_EXPIRED` are returned by services but are not yet registered in `Application/Exceptions/ErrorCodes.cs` (`ErrorCodes.All` / `openapi/error-codes.json`). Adding them is a documented contract update and should be done only when explicitly approved.
+### Open Contract Decision (Resolved in Batch 109)
+- Pre-existing and Phase 17 domain error codes (`COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_NOT_APPLICABLE`, `COUPON_FIRST_ORDER_ONLY`, `SHIPPING_METHOD_NOT_AVAILABLE_IN_PROVINCE`, `INSUFFICIENT_WALLET_BALANCE`, `COD_DISABLED`, `BANK_TRANSFER_DISABLED`, etc.) are now registered in `Application/Exceptions/ErrorCodes.cs` (`ErrorCodes.All`) and committed in `openapi/error-codes.json`.

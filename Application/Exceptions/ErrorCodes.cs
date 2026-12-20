@@ -56,6 +56,25 @@ public static class ErrorCodes
     // Phase 16 (Batch 94): حالت مارکت‌پلیس غیرفعال است (فروشگاه در حالت تک‌فروشنده است).
     public static readonly ErrorCodeInfo MarketplaceDisabled = new("MARKETPLACE_DISABLED", 409, "حالت مارکت‌پلیس در این فروشگاه غیرفعال است.");
 
+    // Phase 17 (Batch 109): کدهای خطای دامنه برای کوپن، ارسال، کیف پول، عملیات گروهی و روش‌های پرداخت.
+    public static readonly ErrorCodeInfo CouponNotStarted = new("COUPON_NOT_STARTED", 422, "این کد تخفیف هنوز فعال نشده است.");
+    public static readonly ErrorCodeInfo CouponExpired = new("COUPON_EXPIRED", 422, "کد تخفیف منقضی شده است.");
+    public static readonly ErrorCodeInfo CouponLimitReached = new("COUPON_LIMIT_REACHED", 422, "ظرفیت استفاده از این کد تخفیف به پایان رسیده است.");
+    public static readonly ErrorCodeInfo CouponMinAmountNotMet = new("COUPON_MIN_AMOUNT_NOT_MET", 422, "مبلغ سفارش کمتر از حداقل مجاز برای این کد تخفیف است.");
+    public static readonly ErrorCodeInfo CouponFirstOrderOnly = new("COUPON_FIRST_ORDER_ONLY", 422, "این کد تخفیف فقط برای اولین سفارش قابل استفاده است.");
+    public static readonly ErrorCodeInfo CouponNotApplicable = new("COUPON_NOT_APPLICABLE", 422, "این کد تخفیف شامل کالاهای موجود در سبد خرید شما نمی‌شود.");
+    public static readonly ErrorCodeInfo InvalidCoupon = new("INVALID_COUPON", 422, "کد تخفیف معتبر نیست.");
+    public static readonly ErrorCodeInfo ShippingMethodNotAvailableInProvince = new("SHIPPING_METHOD_NOT_AVAILABLE_IN_PROVINCE", 422, "این روش ارسال برای استان انتخاب‌شده در دسترس نیست.");
+    public static readonly ErrorCodeInfo DuplicatePriceTier = new("DUPLICATE_PRICE_TIER", 422, "حداقل تعداد در پلکان‌های قیمت نباید تکراری باشد.");
+    public static readonly ErrorCodeInfo BulkFilterRequired = new("BULK_FILTER_REQUIRED", 422, "برای عملیات گروهی، حداقل یک فیلتر الزامی است.");
+    public static readonly ErrorCodeInfo BulkPriceBelowMinimum = new("BULK_PRICE_BELOW_MINIMUM", 422, "قیمت جدید کمتر از حداقل مجاز است.");
+    public static readonly ErrorCodeInfo OutboxNotFailed = new("OUTBOX_NOT_FAILED", 409, "فقط پیام‌های ناموفق (Failed) قابل ارسال مجدد هستند.");
+    public static readonly ErrorCodeInfo InvalidWalletAmount = new("INVALID_WALLET_AMOUNT", 422, "مبلغ تراکنش کیف پول باید عدد صحیح و معتبر ریال باشد.");
+    public static readonly ErrorCodeInfo InsufficientWalletBalance = new("INSUFFICIENT_WALLET_BALANCE", 409, "موجودی کیف پول کافی نیست.");
+    public static readonly ErrorCodeInfo CodDisabled = new("COD_DISABLED", 409, "پرداخت در محل در این فروشگاه فعال نیست.");
+    public static readonly ErrorCodeInfo BankTransferDisabled = new("BANK_TRANSFER_DISABLED", 409, "پرداخت کارت‌به‌کارت در این فروشگاه فعال نیست.");
+    public static readonly ErrorCodeInfo OrderNotBankTransfer = new("ORDER_NOT_BANK_TRANSFER", 409, "روش پرداخت این سفارش کارت‌به‌کارت نیست.");
+
     /// <summary>همهٔ ورودی‌های ثبت‌شده؛ منبع تولید <c>openapi/error-codes.json</c>.</summary>
     public static IReadOnlyList<ErrorCodeInfo> All { get; } = new[]
     {
@@ -67,7 +86,13 @@ public static class ErrorCodes
         QuantityInvalidForUnit,
         TooManyAttempts, CurrentPasswordInvalid, SessionNotFound,
         SellerBankAccountRequired, AppUpdateRequired, SessionDeviceMismatch,
-        MarketplaceDisabled
+        MarketplaceDisabled,
+        CouponNotStarted, CouponExpired, CouponLimitReached, CouponMinAmountNotMet,
+        CouponFirstOrderOnly, CouponNotApplicable, InvalidCoupon,
+        ShippingMethodNotAvailableInProvince, DuplicatePriceTier,
+        BulkFilterRequired, BulkPriceBelowMinimum, OutboxNotFailed,
+        InvalidWalletAmount, InsufficientWalletBalance,
+        CodDisabled, BankTransferDisabled, OrderNotBankTransfer
     };
 
     /// <summary>کد پیش‌فرض یک وضعیت HTTP برای پاسخ‌های بدون کد صریح (MVC)؛ فقط وضعیت‌هایی که دقیقاً یک ورودی عمومی دارند.</summary>

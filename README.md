@@ -301,7 +301,7 @@ The solution contains dedicated unit, integration, and shared testing projects.
 
 The testing stack includes xUnit, FluentAssertions, Moq, WebApplicationFactory, SQLite In-Memory, and ReportGenerator.
 
-The current suite contains **1,772 automated tests: 793 unit tests and 979 integration tests** (plus SQL Server migration and concurrency suites in `OnlineStore.Tests.Migrations` and `OnlineStore.Tests.Integration.SqlServer`).
+The current suite contains **1,779 automated tests: 793 unit tests and 986 integration tests** (plus SQL Server migration and concurrency suites in `OnlineStore.Tests.Migrations` and `OnlineStore.Tests.Integration.SqlServer`).
 
 Run all tests locally:
 
@@ -679,7 +679,8 @@ Documentation-only changes are excluded from the push-triggered CI workflow by t
 - [x] Merchandising (Collections/Campaigns, Tags, Related/Cross-Sell/Accessories) & Product Q&A Moderation
 - [x] Targeted Coupons (Category/Brand/Product/First-Order), Province & Weight Shipping Zones, Wholesale B2B Price Tiers
 - [x] Admin Analytics Dashboard, Bulk Price/Stock Ops, UTF-8 BOM CSV Exports & Outbox Admin Monitor/Retry
-- [x] Customer Wallet / Store Credit (Partial & Full Wallet Checkout + Auto Cancel Refund) & Order Status Timeline
+- [x] Customer Wallet / Store Credit (Partial & Full Wallet Checkout, Balanced Double-Entry Ledger, Receipt, Outbox SMS & Auto Cancel Refund) & Order Status Timeline
+- [x] Admin Media Upload, Passwordless OTP Login, Contact Us Form Inbox & Optional COD / Bank-Transfer Payments
 - [ ] Phase 18: Universal SSR Storefront & Admin/Seller Frontend (Next.js + TypeScript)
 - [ ] Kubernetes Deployment
 
