@@ -1545,6 +1545,58 @@ namespace DataLayer.Migrations
                     b.ToTable("Product");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProductAnswer", b =>
+                {
+                    b.Property<int>("ProductAnswerId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductAnswerId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("HelpfulCount")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsOfficial")
+                        .HasColumnType("bit");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductQuestionId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductAnswerId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ProductQuestionId", "Status");
+
+                    b.ToTable("ProductAnswer");
+                });
+
             modelBuilder.Entity("Application.Entities.ProductAttribute", b =>
                 {
                     b.Property<int>("AttributeId")
@@ -1859,6 +1911,54 @@ namespace DataLayer.Migrations
                     b.HasIndex("ProductId", "SortOrder");
 
                     b.ToTable("ProductImage");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductQuestion", b =>
+                {
+                    b.Property<int>("ProductQuestionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProductQuestionId"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProductQuestionId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.HasIndex("ProductId", "Status", "CreatedAtUtc");
+
+                    b.ToTable("ProductQuestion");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductRelation", b =>
@@ -3739,6 +3839,25 @@ namespace DataLayer.Migrations
                     b.Navigation("Subcategory");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProductAnswer", b =>
+                {
+                    b.HasOne("Application.Entities.ProductQuestion", "Question")
+                        .WithMany("Answers")
+                        .HasForeignKey("ProductQuestionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Question");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Application.Entities.ProductAttribute", b =>
                 {
                     b.HasOne("Application.Entities.Product", "Product")
@@ -3828,6 +3947,25 @@ namespace DataLayer.Migrations
                     b.Navigation("Product");
 
                     b.Navigation("Variant");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductQuestion", b =>
+                {
+                    b.HasOne("Application.Entities.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Application.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Product");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductRelation", b =>
@@ -4325,6 +4463,11 @@ namespace DataLayer.Migrations
             modelBuilder.Entity("Application.Entities.ProductCollection", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProductQuestion", b =>
+                {
+                    b.Navigation("Answers");
                 });
 
             modelBuilder.Entity("Application.Entities.ProductSubcategory", b =>

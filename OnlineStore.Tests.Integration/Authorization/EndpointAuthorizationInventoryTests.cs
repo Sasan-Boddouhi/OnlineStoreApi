@@ -290,6 +290,15 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["PUT api/v{version:apiVersion}/products/{productId:int}/tags"] = CanManageCatalog,
         ["GET api/v{version:apiVersion}/products/{productId:int}/related"] = Anonymous,
         ["PUT api/v{version:apiVersion}/products/{productId:int}/related"] = CanManageCatalog,
+        // Phase 17 (Batch 102): پرسش و پاسخ کالا و جست‌وجوی پیشنهادی لحظه‌ای.
+        ["GET api/v{version:apiVersion}/products/{productId:int}/questions"] = Anonymous,
+        ["POST api/v{version:apiVersion}/products/{productId:int}/questions"] = Authenticated,
+        ["POST api/v{version:apiVersion}/questions/{questionId:int}/answers"] = Authenticated,
+        ["POST api/v{version:apiVersion}/answers/{answerId:int}/helpful"] = Authenticated,
+        ["GET api/v{version:apiVersion}/admin/questions"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/questions/{questionId:int}/moderate"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/answers/{answerId:int}/moderate"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/search/suggest"] = Anonymous,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

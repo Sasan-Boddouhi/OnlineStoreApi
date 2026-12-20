@@ -1275,4 +1275,24 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductCollection','ProductCollectionItem','ProductTag','ProductTagLink','ProductRelation')"))
             .Should().Be(0, "Rollback must drop all 5 merchandising tables cleanly");
     }
+
+    // ==================== Phase 17 Batch 102 — Product Questions & Answers ====================
+
+    [Fact]
+    public async Task Phase17_Batch102_ProductQuestionsAndAnswers_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261220074359_Phase17_Batch101_MerchandisingCollectionsTagsRelations");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductQuestion','ProductAnswer')"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261220080738_Phase17_Batch102_ProductQuestionsAndAnswers");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductQuestion','ProductAnswer')"))
+            .Should().Be(2, "Batch 102 creates ProductQuestion and ProductAnswer tables");
+
+        await db.MigrateToAsync("20261220074359_Phase17_Batch101_MerchandisingCollectionsTagsRelations");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('ProductQuestion','ProductAnswer')"))
+            .Should().Be(0, "Rollback must drop ProductQuestion and ProductAnswer cleanly");
+    }
 }

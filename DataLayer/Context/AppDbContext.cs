@@ -114,6 +114,10 @@ namespace DataLayer.Context
         public DbSet<ProductTagLink> ProductTagLink { get; set; }
         public DbSet<ProductRelation> ProductRelation { get; set; }
 
+        // Phase 17 (Batch 102) — پرسش و پاسخ کالا
+        public DbSet<ProductQuestion> ProductQuestion { get; set; }
+        public DbSet<ProductAnswer> ProductAnswer { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -1132,6 +1136,38 @@ namespace DataLayer.Context
                     .OnDelete(DeleteBehavior.Restrict);
 
                 entity.HasIndex(r => new { r.SourceProductId, r.RelationType, r.SortOrder });
+            });
+
+            // Phase 17 (Batch 102): پرسش و پاسخ محصول.
+            modelBuilder.Entity<ProductQuestion>(entity =>
+            {
+                entity.HasOne(q => q.Product)
+                    .WithMany()
+                    .HasForeignKey(q => q.ProductId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(q => q.User)
+                    .WithMany()
+                    .HasForeignKey(q => q.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(q => new { q.ProductId, q.Status, q.CreatedAtUtc });
+                entity.HasIndex(q => new { q.Status, q.CreatedAtUtc });
+            });
+
+            modelBuilder.Entity<ProductAnswer>(entity =>
+            {
+                entity.HasOne(a => a.Question)
+                    .WithMany(q => q.Answers)
+                    .HasForeignKey(a => a.ProductQuestionId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(a => a.User)
+                    .WithMany()
+                    .HasForeignKey(a => a.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(a => new { a.ProductQuestionId, a.Status });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.
