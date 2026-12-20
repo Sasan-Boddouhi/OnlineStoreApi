@@ -301,7 +301,7 @@ The solution contains dedicated unit, integration, and shared testing projects.
 
 The testing stack includes xUnit, FluentAssertions, Moq, WebApplicationFactory, SQLite In-Memory, and ReportGenerator.
 
-The current suite contains **381 automated tests: 251 unit tests and 130 integration tests**.
+The current suite contains **1,772 automated tests: 793 unit tests and 979 integration tests** (plus SQL Server migration and concurrency suites in `OnlineStore.Tests.Migrations` and `OnlineStore.Tests.Integration.SqlServer`).
 
 Run all tests locally:
 
@@ -551,9 +551,9 @@ The current API version is **v1**:
 /api/v1/products
 /api/v1/users
 /api/v1/auth/login
-/api/v1/employees
-/api/v1/employeetypes
 /api/v1/orders
+/api/v1/store/settings
+/api/v1/wallet/me
 ```
 
 API versioning is implemented with the ASP.NET API Versioning stack. Version information is reported through the standard API-version response headers, and Swagger exposes the versioned OpenAPI document at `/swagger/v1/swagger.json`.
@@ -613,7 +613,7 @@ The repository documentation is maintained in English.
 |---|---|
 | [`docs/api-contract.md`](docs/api-contract.md) | Frozen OpenAPI v1 contract, error codes, and client-facing change log |
 | [`docs/white-label-setup.md`](docs/white-label-setup.md) | White-Label per-client Docker setup and niche store bootstrap guide |
-| [`docs/plans/universal-ecommerce-roadmap.md`](docs/plans/universal-ecommerce-roadmap.md) | Phase 16 completed summary and Phase 17 frontend implementation plan |
+| [`docs/plans/universal-ecommerce-roadmap.md`](docs/plans/universal-ecommerce-roadmap.md) | Phases 16–17 completed universal backend summary and Phase 18 frontend plan |
 | [`docs/architecture.md`](docs/architecture.md) | Architecture, layers, dependencies, and application structure |
 | [`docs/authentication.md`](docs/authentication.md) | Authentication, JWT, sessions, refresh tokens, and authorization |
 | [`docs/deployment.md`](docs/deployment.md) | Docker and production deployment behavior |
@@ -673,10 +673,14 @@ Documentation-only changes are excluded from the push-triggered CI workflow by t
 - [x] API Versioning
 - [x] Background Processing & Transactional Notification Outbox
 - [x] Dual-Mode White-Label Store (`SingleVendor` / `Marketplace`) & Dynamic `StoreSettings`
-- [x] Multi-Level Nested Categories, Inherited Attribute Templates & Niche Presets (`clothing`, `tools`)
-- [x] Faceted Search, Persian Text Normalization, Variant Images & Compare-At Pricing
-- [x] Lightweight Storefront CMS (Banners, Static Pages, Menus), Wishlist & Back-in-Stock Alerts
-- [ ] Phase 17: Universal SSR Storefront & Admin/Seller Frontend (Next.js + TypeScript)
+- [x] Multi-Level Nested Categories, Inherited Attribute Templates & 5 Niche Presets (`clothing`, `tools`, `electronics`, `cosmetics`, `home`)
+- [x] Faceted Search, Persian Text Normalization, Instant Autocomplete, Variant Images & Compare-At Pricing
+- [x] Lightweight Storefront CMS (Banners, Static Pages, Menus, Dynamic SEO Sitemap), Wishlist & Back-in-Stock Alerts
+- [x] Merchandising (Collections/Campaigns, Tags, Related/Cross-Sell/Accessories) & Product Q&A Moderation
+- [x] Targeted Coupons (Category/Brand/Product/First-Order), Province & Weight Shipping Zones, Wholesale B2B Price Tiers
+- [x] Admin Analytics Dashboard, Bulk Price/Stock Ops, UTF-8 BOM CSV Exports & Outbox Admin Monitor/Retry
+- [x] Customer Wallet / Store Credit (Partial & Full Wallet Checkout + Auto Cancel Refund) & Order Status Timeline
+- [ ] Phase 18: Universal SSR Storefront & Admin/Seller Frontend (Next.js + TypeScript)
 - [ ] Kubernetes Deployment
 
 ---
