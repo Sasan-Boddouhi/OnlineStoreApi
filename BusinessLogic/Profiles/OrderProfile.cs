@@ -18,7 +18,10 @@ public class OrderProfile : Profile
             .ForMember(d => d.ShippingMethodId, opt => opt.Ignore())
             .ForMember(d => d.CouponId, opt => opt.Ignore())
             .ForMember(d => d.IdempotencyKey, opt => opt.Ignore())
-            .ForMember(d => d.CouponQuotaRefunded, opt => opt.Ignore());
+            .ForMember(d => d.CouponQuotaRefunded, opt => opt.Ignore())
+            .ForMember(d => d.WalletAmountUsed, opt => opt.Ignore())
+            .ForMember(d => d.WalletRefunded, opt => opt.Ignore())
+            .ForMember(d => d.StatusHistory, opt => opt.Ignore());
 
         CreateMap<Order, OrderDetailsDto>()
             .ForMember(dest => dest.Items, opt => opt.MapFrom(src => src.OrderItems))
@@ -29,7 +32,9 @@ public class OrderProfile : Profile
             .ForMember(dest => dest.CanRequestReturn, opt => opt.Ignore())
             .ForMember(dest => dest.ReturnDeadlineUtc, opt => opt.Ignore())
             .ForMember(dest => dest.InvoiceNumber, opt => opt.MapFrom(src => src.Invoice != null ? src.Invoice.InvoiceNumber : null))
-            .ForMember(dest => dest.IsPaid, opt => opt.MapFrom(src => src.Invoice != null && src.Invoice.Payments != null && src.Invoice.Payments.Any(p => p.State == PaymentState.Succeeded)));
+            .ForMember(dest => dest.IsPaid, opt => opt.MapFrom(src =>
+                (src.WalletAmountUsed >= src.TotalAmount && src.TotalAmount > 0 && src.PaidAtUtc != null)
+                || (src.Invoice != null && src.Invoice.Payments != null && src.Invoice.Payments.Any(p => p.State == PaymentState.Succeeded))));
 
         CreateMap<OrderDetailsDto, Order>()
             .ConfigureDbDestination()
@@ -37,6 +42,9 @@ public class OrderProfile : Profile
             .ForMember(d => d.ShippingMethodId, opt => opt.Ignore())
             .ForMember(d => d.CouponId, opt => opt.Ignore())
             .ForMember(d => d.IdempotencyKey, opt => opt.Ignore())
-            .ForMember(d => d.CouponQuotaRefunded, opt => opt.Ignore());
+            .ForMember(d => d.CouponQuotaRefunded, opt => opt.Ignore())
+            .ForMember(d => d.WalletAmountUsed, opt => opt.Ignore())
+            .ForMember(d => d.WalletRefunded, opt => opt.Ignore())
+            .ForMember(d => d.StatusHistory, opt => opt.Ignore());
     }
 }

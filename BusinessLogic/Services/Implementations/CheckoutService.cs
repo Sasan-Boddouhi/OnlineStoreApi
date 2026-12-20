@@ -31,6 +31,7 @@ public sealed class CheckoutService : ICheckoutService
     private readonly CommissionSettings _commissionSettings;
     private readonly TimeProvider _timeProvider;
     private readonly IStoreSettingsService? _storeSettingsService;
+    private readonly IWalletService? _walletService;
 
     private DateTime UtcNow => _timeProvider.GetUtcNow().UtcDateTime;
 
@@ -44,7 +45,8 @@ public sealed class CheckoutService : ICheckoutService
         IOptions<PaymentGatewaySettings> gatewaySettings,
         IOptions<CommissionSettings> commissionSettings,
         TimeProvider? timeProvider = null,
-        IStoreSettingsService? storeSettingsService = null)
+        IStoreSettingsService? storeSettingsService = null,
+        IWalletService? walletService = null)
     {
         _unitOfWork = unitOfWork;
         _logger = logger;
@@ -56,6 +58,7 @@ public sealed class CheckoutService : ICheckoutService
         _commissionSettings = commissionSettings.Value;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _storeSettingsService = storeSettingsService;
+        _walletService = walletService;
     }
 
     public async Task<CartQuoteDto> QuoteAsync(
@@ -109,6 +112,13 @@ public sealed class CheckoutService : ICheckoutService
 
         var cartDto = await CartSupport.MapCartAsync(_unitOfWork, _mapper, cart, cancellationToken, listings);
 
+        var walletBalance = userId.HasValue && _walletService is not null
+            ? await _walletService.GetBalanceAsync(userId.Value, cancellationToken)
+            : 0m;
+        var walletDeduction = dto.UseWalletBalance
+            ? ComputeWalletDeduction(pricing.PayableTotal, walletBalance, _gatewaySettings.MinimumAmountRial)
+            : 0m;
+
         return new CartQuoteDto
         {
             CartId = cart.CartId,
@@ -119,6 +129,9 @@ public sealed class CheckoutService : ICheckoutService
             DiscountCappedByMinimumPayable = pricing.DiscountCappedByMinimumPayable,
             ShippingTotal = pricing.ShippingTotal,
             PayableTotal = pricing.PayableTotal,
+            WalletBalanceRial = walletBalance,
+            WalletDeductionRial = walletDeduction,
+            GatewayPayableRial = Math.Max(0m, pricing.PayableTotal - walletDeduction),
             ShippingMethodId = dto.ShippingMethodId,
             CouponCode = coupon?.Entity.Code,
             CouponApplied = coupon is not null,
@@ -226,6 +239,53 @@ public sealed class CheckoutService : ICheckoutService
             if (orderEntity is not null)
             {
                 ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId);
+
+                if (dto.UseWalletBalance && _walletService is not null && orderEntity.TotalAmount > 0m)
+                {
+                    var walletBalance = await _walletService.GetBalanceAsync(userId.Value, cancellationToken);
+                    var walletDeduction = ComputeWalletDeduction(orderEntity.TotalAmount, walletBalance, _gatewaySettings.MinimumAmountRial);
+                    if (walletDeduction > 0m)
+                    {
+                        await _walletService.DebitForOrderInTransactionAsync(
+                            userId.Value,
+                            orderEntity.OrderId,
+                            walletDeduction,
+                            $"پرداخت سفارش {orderEntity.OrderNumber}",
+                            cancellationToken);
+
+                        orderEntity.ApplyWalletPayment(walletDeduction);
+
+                        if (orderEntity.GatewayPayableAmount == 0m)
+                        {
+                            var paidAt = UtcNow;
+                            orderEntity.MarkPaid(paidAt);
+                            orderEntity.Confirm();
+                            foreach (var group in orderEntity.SellerGroups)
+                            {
+                                if (group.Status == SellerGroupStatus.Pending)
+                                {
+                                    group.ApplyCommission();
+                                    _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+                                }
+                            }
+
+                            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+                            if (historyRepo is not null)
+                            {
+                                await historyRepo.AddAsync(new OrderStatusHistory
+                                {
+                                    OrderId = orderEntity.OrderId,
+                                    FromStatus = OrderStatus.Pending,
+                                    ToStatus = OrderStatus.Processing,
+                                    ChangedByUserId = userId.Value,
+                                    Note = "پرداخت کامل سفارش از اعتبار کیف پول",
+                                    ChangedAtUtc = paidAt
+                                }, cancellationToken);
+                            }
+                        }
+                    }
+                }
+
                 _unitOfWork.Repository<Order>().Update(orderEntity);
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
                 result = _mapper.Map<OrderDto>(orderEntity);
@@ -673,6 +733,21 @@ public sealed class CheckoutService : ICheckoutService
 
         var text = string.Join("، ", parts.Where(p => !string.IsNullOrWhiteSpace(p)));
         return text.Length <= 500 ? text : text[..500];
+    }
+
+    private static decimal ComputeWalletDeduction(decimal payableTotal, decimal walletBalance, decimal gatewayMinimumRial)
+    {
+        if (payableTotal <= 0m || walletBalance <= 0m)
+            return 0m;
+
+        var wholeBalance = decimal.Floor(walletBalance);
+        if (wholeBalance >= payableTotal)
+            return payableTotal;
+
+        // در پرداخت ترکیبی، باقی‌ماندهٔ درگاه نباید از حداقل مجاز درگاه کمتر شود.
+        var minGateway = Math.Max(0m, decimal.Ceiling(gatewayMinimumRial));
+        var maxPartial = Math.Max(0m, payableTotal - minGateway);
+        return Math.Min(wholeBalance, maxPartial);
     }
 
     private static string? NormalizeIdempotencyKey(string? key)

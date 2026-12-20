@@ -5271,6 +5271,440 @@
         }
       }
     },
+    "/api/v1/admin/wallets/{userId}": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "مشاهدهٔ کیف پول و تراکنش‌های یک کاربر مشخص توسط ادمین.",
+        "operationId": "Wallet_GetUserWallet",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/admin/wallets/{userId}/adjust": {
+      "post": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "شارژ، کش‌بک یا کسر دستی اعتبار کیف پول یک کاربر توسط ادمین (با پشتیبانی از DeduplicationKey).",
+        "operationId": "Wallet_AdjustUserWallet",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustWalletRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustWalletRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustWalletRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTransactionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTransactionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTransactionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/answers/{answerId}/helpful": {
       "post": {
         "tags": [
@@ -21420,6 +21854,205 @@
                 }
               }
             }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{id}/timeline": {
+      "get": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Phase 17 (Batch 105): دریافت خط زمانی تغییرات وضعیت سفارش برای مالک سفارش یا ادمین.",
+        "operationId": "Orders_GetTimeline",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderStatusHistoryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderStatusHistoryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OrderStatusHistoryDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
           },
           "422": {
             "description": "Validation failed.",
@@ -46944,6 +47577,200 @@
         }
       }
     },
+    "/api/v1/wallet/me": {
+      "get": {
+        "tags": [
+          "Wallet"
+        ],
+        "summary": "مشاهدهٔ موجودی و تاریخچهٔ تراکنش‌های کیف پول کاربر جاری.",
+        "operationId": "Wallet_GetMyWallet",
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletSummaryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not allowed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "FORBIDDEN"
+            ]
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "NOT_FOUND",
+              "ROUTE_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/warehouses": {
       "get": {
         "tags": [
@@ -48598,6 +49425,39 @@
         },
         "additionalProperties": false
       },
+      "AdjustWalletRequest": {
+        "required": [
+          "amountRial",
+          "isCashback"
+        ],
+        "type": "object",
+        "properties": {
+          "amountRial": {
+            "type": "number",
+            "description": "مبلغ مثبت برای شارژ/کش‌بک، یا منفی برای کسر دستی (ریال کامل).",
+            "format": "double"
+          },
+          "isCashback": {
+            "type": "boolean",
+            "description": "اگر true و مبلغ مثبت باشد با نوع Cashback ثبت می‌شود؛ در غیر این صورت AdminCredit/AdminDebit."
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "deduplicationKey": {
+            "type": "string",
+            "description": "کلید یکتایی اختیاری برای جلوگیری از شارژ/کسر تکراری.",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 17 (Batch 105): درخواست شارژ یا کسر دستی کیف پول توسط ادمین."
+      },
       "AdminAnalyticsOverviewDto": {
         "required": [
           "activeProductsCount",
@@ -49552,12 +50412,15 @@
           "couponApplied",
           "discountAmount",
           "discountCappedByMinimumPayable",
+          "gatewayPayableRial",
           "groups",
           "items",
           "itemsTotal",
           "payableTotal",
           "shippingTotal",
-          "totalItems"
+          "totalItems",
+          "walletBalanceRial",
+          "walletDeductionRial"
         ],
         "type": "object",
         "properties": {
@@ -49597,6 +50460,21 @@
           "payableTotal": {
             "type": "number",
             "description": "مبلغی که مشتری می‌پردازد = ItemsTotal − DiscountAmount + ShippingTotal.",
+            "format": "double"
+          },
+          "walletBalanceRial": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): موجودی فعلی کیف پول کاربر جاری (ریال).",
+            "format": "double"
+          },
+          "walletDeductionRial": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): مبلغی که در صورت انتخاب کیف پول از اعتبار کاربر کسر می‌شود.",
+            "format": "double"
+          },
+          "gatewayPayableRial": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): مبلغ باقی‌ماندهٔ قابل پرداخت از طریق درگاه بانکی.",
             "format": "double"
           },
           "shippingMethodId": {
@@ -49656,6 +50534,9 @@
         "description": "Batch 63 — یک بسته/فروشنده در پیش‌فاکتور؛ فقط اعدادی که مشتری می‌پردازد."
       },
       "CartQuoteRequest": {
+        "required": [
+          "useWalletBalance"
+        ],
         "type": "object",
         "properties": {
           "couponCode": {
@@ -49672,6 +50553,10 @@
             "description": "Phase 17 (Batch 103): شناسهٔ استان مقصد برای محاسبهٔ تعرفهٔ استانی ارسال (اختیاری).",
             "format": "int32",
             "nullable": true
+          },
+          "useWalletBalance": {
+            "type": "boolean",
+            "description": "Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در پیش‌فاکتور کسر می‌شود."
           }
         },
         "additionalProperties": false,
@@ -49827,7 +50712,8 @@
         "required": [
           "shippingAddress",
           "shippingFullName",
-          "shippingPhoneNumber"
+          "shippingPhoneNumber",
+          "useWalletBalance"
         ],
         "type": "object",
         "properties": {
@@ -49882,6 +50768,10 @@
             "description": "Phase 17 (Batch 103): شناسهٔ استان مقصد در صورت واردکردن دستی آدرس (اختیاری؛ وقتی AddressId داده شود از شهر آدرس خوانده می‌شود).",
             "format": "int32",
             "nullable": true
+          },
+          "useWalletBalance": {
+            "type": "boolean",
+            "description": "Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در همین سفارش مصرف می‌شود."
           },
           "idempotencyKey": {
             "type": "string",
@@ -51675,6 +52565,7 @@
           "canCancel",
           "canRequestReturn",
           "discountAmount",
+          "gatewayPayableAmount",
           "groups",
           "isPaid",
           "items",
@@ -51687,7 +52578,8 @@
           "shippingFullName",
           "shippingPhoneNumber",
           "status",
-          "totalAmount"
+          "totalAmount",
+          "walletAmountUsed"
         ],
         "type": "object",
         "properties": {
@@ -51751,6 +52643,16 @@
           },
           "discountAmount": {
             "type": "number",
+            "format": "double"
+          },
+          "walletAmountUsed": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): مبلغ پرداخت‌شده از اعتبار کیف پول.",
+            "format": "double"
+          },
+          "gatewayPayableAmount": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): مبلغ قابل پرداخت از درگاه بانکی.",
             "format": "double"
           },
           "items": {
@@ -51794,6 +52696,7 @@
       "OrderDto": {
         "required": [
           "discountAmount",
+          "gatewayPayableAmount",
           "orderDate",
           "orderId",
           "orderNumber",
@@ -51802,7 +52705,8 @@
           "shippingFullName",
           "shippingPhoneNumber",
           "status",
-          "totalAmount"
+          "totalAmount",
+          "walletAmountUsed"
         ],
         "type": "object",
         "properties": {
@@ -51866,6 +52770,16 @@
           },
           "discountAmount": {
             "type": "number",
+            "format": "double"
+          },
+          "walletAmountUsed": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): مبلغ پرداخت‌شده از اعتبار کیف پول.",
+            "format": "double"
+          },
+          "gatewayPayableAmount": {
+            "type": "number",
+            "description": "Phase 17 (Batch 105): مبلغ قابل پرداخت از درگاه بانکی.",
             "format": "double"
           }
         },
@@ -52309,6 +53223,42 @@
           "Cancelled",
           "Returned"
         ]
+      },
+      "OrderStatusHistoryDto": {
+        "required": [
+          "changedAtUtc",
+          "fromStatus",
+          "orderId",
+          "orderStatusHistoryId",
+          "toStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "orderStatusHistoryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "fromStatus": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "toStatus": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "changedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 17 (Batch 105): یک رویداد در خط زمانی تغییر وضعیت سفارش."
       },
       "OtpPurpose": {
         "enum": [
@@ -58079,6 +59029,145 @@
         },
         "additionalProperties": false,
         "description": "Batch 43 (FIN-05) — بدنهٔ `POST payments/verify-by-authority` (فقط ادمین)."
+      },
+      "WalletSummaryDto": {
+        "required": [
+          "balanceRial",
+          "transactions",
+          "updatedAtUtc",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "balanceRial": {
+            "type": "number",
+            "format": "double"
+          },
+          "updatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "transactions": {
+            "$ref": "#/components/schemas/WalletTransactionDtoPagedResult"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 17 (Batch 105): خلاصهٔ کیف پول و تراکنش‌های صفحه‌بندی‌شدهٔ کاربر."
+      },
+      "WalletTransactionDto": {
+        "required": [
+          "amountRial",
+          "balanceAfterRial",
+          "createdAtUtc",
+          "type",
+          "walletTransactionId"
+        ],
+        "type": "object",
+        "properties": {
+          "walletTransactionId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "type": {
+            "$ref": "#/components/schemas/WalletTransactionType"
+          },
+          "amountRial": {
+            "type": "number",
+            "format": "double"
+          },
+          "balanceAfterRial": {
+            "type": "number",
+            "format": "double"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false,
+        "description": "Phase 17 (Batch 105): یک ردیف تراکنش کیف پول."
+      },
+      "WalletTransactionDtoPagedResult": {
+        "required": [
+          "hasNext",
+          "hasPrevious",
+          "items",
+          "pageNumber",
+          "pageSize",
+          "totalCount",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WalletTransactionDto"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32",
+            "readOnly": true
+          },
+          "hasPrevious": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "hasNext": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "WalletTransactionType": {
+        "enum": [
+          "AdminCredit",
+          "AdminDebit",
+          "OrderPayment",
+          "OrderCancelRefund",
+          "ReturnRefund",
+          "Cashback"
+        ],
+        "type": "string",
+        "x-enum-varnames": [
+          "AdminCredit",
+          "AdminDebit",
+          "OrderPayment",
+          "OrderCancelRefund",
+          "ReturnRefund",
+          "Cashback"
+        ]
       },
       "WarehouseDto": {
         "required": [

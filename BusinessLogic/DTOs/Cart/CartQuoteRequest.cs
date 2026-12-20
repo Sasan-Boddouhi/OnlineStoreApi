@@ -10,5 +10,7 @@ namespace BusinessLogic.DTOs.Cart
         public int? ShippingMethodId { get; set; }
         /// <summary>Phase 17 (Batch 103): شناسهٔ استان مقصد برای محاسبهٔ تعرفهٔ استانی ارسال (اختیاری).</summary>
         public int? ProvinceId { get; set; }
+        /// <summary>Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در پیش‌فاکتور کسر می‌شود.</summary>
+        public bool UseWalletBalance { get; set; }
     }
 }

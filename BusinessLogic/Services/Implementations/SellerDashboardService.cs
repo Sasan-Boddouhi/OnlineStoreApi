@@ -376,8 +376,24 @@ public sealed class SellerDashboardService : ISellerDashboardService
         var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(orderSpec, cancellationToken);
         if (order != null && order.SellerGroups.All(g => g.Status == SellerGroupStatus.Shipped))
         {
+            var prev = order.Status;
             order.MarkShipped();
             _unitOfWork.Repository<Order>().Update(order);
+            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+            if (historyRepo is not null)
+            {
+                await historyRepo.AddAsync(new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    FromStatus = prev,
+                    ToStatus = OrderStatus.Shipped,
+                    ChangedByUserId = _currentUser.TryGetCurrentUserId(),
+                    Note = string.IsNullOrWhiteSpace(request.TrackingNumber)
+                        ? "سفارش ارسال شد."
+                        : $"سفارش ارسال شد (کد رهگیری: {request.TrackingNumber.Trim()}).",
+                    ChangedAtUtc = _timeProvider.GetUtcNow().UtcDateTime
+                }, cancellationToken);
+            }
         }
 
         if (_outbox is not null)
@@ -453,8 +469,22 @@ public sealed class SellerDashboardService : ISellerDashboardService
         var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(orderSpec, cancellationToken);
         if (order != null && order.SellerGroups.All(g => g.Status == SellerGroupStatus.Delivered))
         {
+            var prev = order.Status;
             order.MarkDelivered();
             _unitOfWork.Repository<Order>().Update(order);
+            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+            if (historyRepo is not null)
+            {
+                await historyRepo.AddAsync(new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    FromStatus = prev,
+                    ToStatus = OrderStatus.Delivered,
+                    ChangedByUserId = _currentUser.TryGetCurrentUserId(),
+                    Note = "سفارش تحویل مشتری شد.",
+                    ChangedAtUtc = now
+                }, cancellationToken);
+            }
         }
 
         await OrderFulfilmentGuard.SaveAsync(

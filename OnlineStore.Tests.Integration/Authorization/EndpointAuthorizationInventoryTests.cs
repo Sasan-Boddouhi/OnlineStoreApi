@@ -313,6 +313,11 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/admin/outbox"] = AdminOnly,
         ["POST api/v{version:apiVersion}/admin/outbox/{id:long}/retry"] = AdminOnly,
         ["GET api/v{version:apiVersion}/storefront/sitemap"] = Anonymous,
+        // Phase 17 (Batch 105): کیف پول مشتری و خط زمانی وضعیت سفارش.
+        ["GET api/v{version:apiVersion}/wallet/me"] = Authenticated,
+        ["GET api/v{version:apiVersion}/admin/wallets/{userId:int}"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/wallets/{userId:int}/adjust"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/orders/{id:int}/timeline"] = Authenticated,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

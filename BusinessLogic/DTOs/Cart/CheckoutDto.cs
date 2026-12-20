@@ -29,6 +29,8 @@ namespace BusinessLogic.DTOs.Cart
         public int? ShippingMethodId { get; set; }
         /// <summary>Phase 17 (Batch 103): شناسهٔ استان مقصد در صورت واردکردن دستی آدرس (اختیاری؛ وقتی AddressId داده شود از شهر آدرس خوانده می‌شود).</summary>
         public int? ProvinceId { get; set; }
+        /// <summary>Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در همین سفارش مصرف می‌شود.</summary>
+        public bool UseWalletBalance { get; set; }
         public string? IdempotencyKey { get; set; }
     }
 }

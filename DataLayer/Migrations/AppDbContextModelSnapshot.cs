@@ -991,6 +991,12 @@ namespace DataLayer.Migrations
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal>("WalletAmountUsed")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("WalletRefunded")
+                        .HasColumnType("bit");
+
                     b.HasKey("OrderId");
 
                     b.HasIndex("CouponId");
@@ -1172,6 +1178,40 @@ namespace DataLayer.Migrations
                         .IsUnique();
 
                     b.ToTable("OrderSellerGroup");
+                });
+
+            modelBuilder.Entity("Application.Entities.OrderStatusHistory", b =>
+                {
+                    b.Property<long>("OrderStatusHistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("OrderStatusHistoryId"));
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("FromStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToStatus")
+                        .HasColumnType("int");
+
+                    b.HasKey("OrderStatusHistoryId");
+
+                    b.HasIndex("OrderId", "ChangedAtUtc");
+
+                    b.ToTable("OrderStatusHistory");
                 });
 
             modelBuilder.Entity("Application.Entities.OtpCode", b =>
@@ -3555,6 +3595,101 @@ namespace DataLayer.Migrations
                     b.ToTable("UserSessions", (string)null);
                 });
 
+            modelBuilder.Entity("Application.Entities.Wallet", b =>
+                {
+                    b.Property<int>("WalletId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("WalletId"));
+
+                    b.Property<decimal>("BalanceRial")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("WalletId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("Wallet");
+                });
+
+            modelBuilder.Entity("Application.Entities.WalletTransaction", b =>
+                {
+                    b.Property<long>("WalletTransactionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("WalletTransactionId"));
+
+                    b.Property<int?>("ActorUserId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("AmountRial")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BalanceAfterRial")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeduplicationKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("OrderId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WalletId")
+                        .HasColumnType("int");
+
+                    b.HasKey("WalletTransactionId");
+
+                    b.HasIndex("DeduplicationKey")
+                        .IsUnique()
+                        .HasFilter("[DeduplicationKey] IS NOT NULL");
+
+                    b.HasIndex("WalletId", "CreatedAtUtc");
+
+                    b.ToTable("WalletTransaction");
+                });
+
             modelBuilder.Entity("Application.Entities.Warehouse", b =>
                 {
                     b.Property<int>("WarehouseId")
@@ -3897,6 +4032,17 @@ namespace DataLayer.Migrations
                     b.Navigation("Order");
 
                     b.Navigation("Seller");
+                });
+
+            modelBuilder.Entity("Application.Entities.OrderStatusHistory", b =>
+                {
+                    b.HasOne("Application.Entities.Order", "Order")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("Application.Entities.Payment", b =>
@@ -4442,6 +4588,28 @@ namespace DataLayer.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Application.Entities.Wallet", b =>
+                {
+                    b.HasOne("Application.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Application.Entities.WalletTransaction", b =>
+                {
+                    b.HasOne("Application.Entities.Wallet", "Wallet")
+                        .WithMany("Transactions")
+                        .HasForeignKey("WalletId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Wallet");
+                });
+
             modelBuilder.Entity("Application.Entities.Warehouse", b =>
                 {
                     b.HasOne("Application.Entities.Address", "Address")
@@ -4541,6 +4709,8 @@ namespace DataLayer.Migrations
                     b.Navigation("Payments");
 
                     b.Navigation("SellerGroups");
+
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("Application.Entities.OrderItem", b =>
@@ -4690,6 +4860,11 @@ namespace DataLayer.Migrations
             modelBuilder.Entity("Application.Entities.UserSession", b =>
                 {
                     b.Navigation("RefreshTokens");
+                });
+
+            modelBuilder.Entity("Application.Entities.Wallet", b =>
+                {
+                    b.Navigation("Transactions");
                 });
 
             modelBuilder.Entity("Application.Entities.Warehouse", b =>

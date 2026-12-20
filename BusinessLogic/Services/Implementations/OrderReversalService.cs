@@ -36,6 +36,7 @@ public sealed class OrderReversalService : IOrderReversalService
     private readonly ILedgerService _ledgerService;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<OrderReversalService> _logger;
+    private readonly IWalletService? _walletService;
 
     public OrderReversalService(
         IUnitOfWork unitOfWork,
@@ -43,7 +44,8 @@ public sealed class OrderReversalService : IOrderReversalService
         IAuditService auditService,
         ILedgerService ledgerService,
         TimeProvider timeProvider,
-        ILogger<OrderReversalService> logger)
+        ILogger<OrderReversalService> logger,
+        IWalletService? walletService = null)
     {
         _unitOfWork = unitOfWork;
         _inventoryService = inventoryService;
@@ -51,6 +53,7 @@ public sealed class OrderReversalService : IOrderReversalService
         _ledgerService = ledgerService;
         _timeProvider = timeProvider;
         _logger = logger;
+        _walletService = walletService;
     }
 
     /// <summary>آنچه بر سر خودِ سفارش می‌آید.</summary>
@@ -125,9 +128,47 @@ public sealed class OrderReversalService : IOrderReversalService
         var inTransitGroupIds = new List<int>();
 
         if (move == OrderMove.Cancel)
-            order.Cancel(_timeProvider.GetUtcNow().UtcDateTime);
+            order.Cancel(now);
         else if (move == OrderMove.Return)
             order.MarkReturned();
+
+        if (move is OrderMove.Cancel or OrderMove.Return)
+        {
+            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+            if (historyRepo is not null)
+            {
+                await historyRepo.AddAsync(new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    FromStatus = previousStatus,
+                    ToStatus = order.Status,
+                    Note = reason,
+                    ChangedAtUtc = now
+                }, cancellationToken);
+            }
+
+            // Phase 17 (Batch 105): بازگشت خودکار و یک‌بارهٔ اعتبار کیف پول مصرف‌شده در سفارش.
+            if (order.WalletAmountUsed > 0m && !order.WalletRefunded && _walletService is not null)
+            {
+                var customer = await _unitOfWork.Repository<Customer>().GetByIdAsync(order.CustomerId, cancellationToken);
+                if (customer is not null)
+                {
+                    var txType = move == OrderMove.Return
+                        ? WalletTransactionType.ReturnRefund
+                        : WalletTransactionType.OrderCancelRefund;
+
+                    await _walletService.RefundOrderInTransactionAsync(
+                        customer.UserId,
+                        order.OrderId,
+                        order.WalletAmountUsed,
+                        txType,
+                        $"بازگشت اعتبار کیف پول بابت {(move == OrderMove.Return ? "مرجوعی" : "لغو")} سفارش {order.OrderNumber}",
+                        cancellationToken);
+
+                    order.WalletRefunded = true;
+                }
+            }
+        }
 
         if (move is OrderMove.Cancel or OrderMove.Return)
         {

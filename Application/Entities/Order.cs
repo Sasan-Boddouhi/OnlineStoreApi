@@ -89,6 +89,20 @@ namespace Application.Entities
 
         public bool CouponQuotaRefunded { get; set; } = false;
 
+        /// <summary>Phase 17 (Batch 105): مبلغی از سفارش که از اعتبار کیف پول مشتری کسر شده است (ریال کامل).</summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal WalletAmountUsed { get; private set; } = 0m;
+
+        /// <summary>Phase 17 (Batch 105): پرچم جلوگیری از بازگشت دوبارهٔ اعتبار کیف پول هنگام لغو/مرجوعی.</summary>
+        public bool WalletRefunded { get; set; } = false;
+
+        /// <summary>مبلغ باقی‌ماندهٔ قابل پرداخت از طریق درگاه بانکی.</summary>
+        [NotMapped]
+        public decimal GatewayPayableAmount => Math.Max(0m, TotalAmount - WalletAmountUsed);
+
+        /// <summary>Phase 17 (Batch 105): خط زمانی تغییرات وضعیت سفارش.</summary>
+        public virtual ICollection<OrderStatusHistory> StatusHistory { get; set; } = new HashSet<OrderStatusHistory>();
+
         [Timestamp]
         public byte[] RowVersion { get; set; } = new byte[8];
 
@@ -173,6 +187,15 @@ namespace Application.Entities
             CouponId = couponId;
             ShippingMethodId = shippingMethodId;
             RecalculateTotal();
+        }
+
+        /// <summary>Phase 17 (Batch 105): ثبت مبلغ کسرشده از کیف پول روی سفارش (حداکثر برابر TotalAmount و ریال کامل).</summary>
+        public void ApplyWalletPayment(decimal walletAmountRial)
+        {
+            if (walletAmountRial < 0m || walletAmountRial > TotalAmount || !RialMoney.IsWhole(walletAmountRial))
+                throw new BusinessRuleViolationException("Wallet payment amount is out of range or not whole rials.", "INVALID_WALLET_AMOUNT");
+
+            WalletAmountUsed = walletAmountRial;
         }
 
         private void RecalculateTotal()

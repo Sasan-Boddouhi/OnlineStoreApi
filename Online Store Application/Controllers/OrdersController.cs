@@ -19,17 +19,20 @@ public class OrdersController : ControllerBase
     private readonly IOrderQueryService _orderQueryService;
     private readonly IOrderLifecycleService _orderLifecycleService;
     private readonly IInvoiceService _invoiceService;
+    private readonly IOrderTimelineService _orderTimelineService;
     private readonly ICurrentUserService _currentUser;
 
     public OrdersController(
         IOrderQueryService orderQueryService,
         IOrderLifecycleService orderLifecycleService,
         IInvoiceService invoiceService,
+        IOrderTimelineService orderTimelineService,
         ICurrentUserService currentUser)
     {
         _orderQueryService = orderQueryService;
         _orderLifecycleService = orderLifecycleService;
         _invoiceService = invoiceService;
+        _orderTimelineService = orderTimelineService;
         _currentUser = currentUser;
     }
 
@@ -106,6 +109,16 @@ public class OrdersController : ControllerBase
 
         return Ok(receipt);
     }
+
+    /// <summary>Phase 17 (Batch 105): دریافت خط زمانی تغییرات وضعیت سفارش برای مالک سفارش یا ادمین.</summary>
+    [HttpGet("{id:int}/timeline")]
+    [ProducesResponseType(typeof(IReadOnlyList<OrderStatusHistoryDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<OrderStatusHistoryDto>>> GetTimeline(
+        int id,
+        CancellationToken cancellationToken = default)
+        => Ok(await _orderTimelineService.GetTimelineAsync(id, cancellationToken));
 
     /// <summary>
     /// Phase 3: تحویل سفارش و ایجاد تسویهٔ فروشندگان.

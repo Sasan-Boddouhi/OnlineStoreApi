@@ -24,5 +24,9 @@ namespace BusinessLogic.DTOs.Order
         public DateTime? CancelledAtUtc { get; set; }
         public decimal ShippingCost { get; set; }
         public decimal DiscountAmount { get; set; }
+        /// <summary>Phase 17 (Batch 105): مبلغ پرداخت‌شده از اعتبار کیف پول.</summary>
+        public decimal WalletAmountUsed { get; set; }
+        /// <summary>Phase 17 (Batch 105): مبلغ قابل پرداخت از درگاه بانکی.</summary>
+        public decimal GatewayPayableAmount { get; set; }
     }
 }

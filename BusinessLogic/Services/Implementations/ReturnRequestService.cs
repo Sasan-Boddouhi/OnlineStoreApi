@@ -411,6 +411,19 @@ public sealed class ReturnRequestService : IReturnRequestService
         {
             order.MarkReturned();
             _unitOfWork.Repository<Order>().Update(order);
+            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+            if (historyRepo is not null)
+            {
+                await historyRepo.AddAsync(new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    FromStatus = OrderStatus.Delivered,
+                    ToStatus = OrderStatus.Returned,
+                    ChangedByUserId = userId,
+                    Note = string.IsNullOrWhiteSpace(dto.Note) ? "سفارش مرجوع شد." : dto.Note.Trim(),
+                    ChangedAtUtc = now
+                }, cancellationToken);
+            }
         }
 
         var refund = request.Items.Sum(i => i.RefundAmount) + shippingRefund;

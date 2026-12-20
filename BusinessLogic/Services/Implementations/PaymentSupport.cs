@@ -69,6 +69,9 @@ internal static class PaymentSupport
         if (paid is not null)
             return ("ORDER_ALREADY_PAID", "این سفارش قبلاً پرداخت شده است.");
 
+        if (order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m)
+            return ("ORDER_ALREADY_PAID", "این سفارش به‌طور کامل از اعتبار کیف پول پرداخت شده است.");
+
         if (order.Status is not (OrderStatus.Pending or OrderStatus.Processing))
             return ("ORDER_NOT_PAYABLE", "این سفارش در وضعیتی نیست که بتوان برایش پرداخت کرد.");
 

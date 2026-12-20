@@ -1319,4 +1319,28 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Coupon') AND name IN ('CategoryId','BrandId','ProductId','FirstOrderOnly')"))
             .Should().Be(0);
     }
+
+    // ==================== Phase 17 Batch 105 — Customer Wallet & Order Status Timeline ====================
+
+    [Fact]
+    public async Task Phase17_Batch105_WalletAndOrderTimeline_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261220083519_Phase17_Batch103_TargetedCouponsShippingZonesAndPriceTiers");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('Wallet','WalletTransaction','OrderStatusHistory')"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261220092559_Phase17_Batch105_WalletAndOrderTimeline");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('Wallet','WalletTransaction','OrderStatusHistory')"))
+            .Should().Be(3, "Batch 105 creates Wallet, WalletTransaction, and OrderStatusHistory tables");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Order') AND name IN ('WalletAmountUsed','WalletRefunded')"))
+            .Should().Be(2, "Batch 105 adds WalletAmountUsed and WalletRefunded columns to Order");
+
+        await db.MigrateToAsync("20261220083519_Phase17_Batch103_TargetedCouponsShippingZonesAndPriceTiers");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name IN ('Wallet','WalletTransaction','OrderStatusHistory')"))
+            .Should().Be(0, "Rollback must drop Wallet, WalletTransaction, and OrderStatusHistory cleanly");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Order') AND name IN ('WalletAmountUsed','WalletRefunded')"))
+            .Should().Be(0);
+    }
 }

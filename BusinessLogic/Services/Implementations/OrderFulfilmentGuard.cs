@@ -45,7 +45,9 @@ internal static class OrderFulfilmentGuard
             .Select(p => p.State)
             .ToListAsync(cancellationToken);
 
-        if (!paymentStates.Contains(PaymentState.Succeeded))
+        var paidByWallet = order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m;
+
+        if (!paymentStates.Contains(PaymentState.Succeeded) && !paidByWallet)
         {
             // Batch 41: برگشت وجهِ ثبت‌شده (Refunded) و برگشت وجهِ در انتظار (RefundPending) هر دو یعنی پول این سفارش برمی‌گردد.
             if (paymentStates.Contains(PaymentState.Refunded) || paymentStates.Contains(PaymentState.RefundPending))

@@ -122,6 +122,11 @@ namespace DataLayer.Context
         public DbSet<ShippingMethodZone> ShippingMethodZone { get; set; }
         public DbSet<SellerProductPriceTier> SellerProductPriceTier { get; set; }
 
+        // Phase 17 (Batch 105) — کیف پول مشتری و خط زمانی وضعیت سفارش
+        public DbSet<Wallet> Wallet { get; set; }
+        public DbSet<WalletTransaction> WalletTransaction { get; set; }
+        public DbSet<OrderStatusHistory> OrderStatusHistory { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -1205,6 +1210,40 @@ namespace DataLayer.Context
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(t => new { t.ListingId, t.MinQuantity }).IsUnique();
+            });
+
+            // Phase 17 (Batch 105): کیف پول مشتری و خط زمانی وضعیت سفارش.
+            modelBuilder.Entity<Wallet>(entity =>
+            {
+                entity.HasOne(w => w.User)
+                    .WithMany()
+                    .HasForeignKey(w => w.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                entity.HasIndex(w => w.UserId).IsUnique();
+            });
+
+            modelBuilder.Entity<WalletTransaction>(entity =>
+            {
+                entity.HasOne(t => t.Wallet)
+                    .WithMany(w => w.Transactions)
+                    .HasForeignKey(t => t.WalletId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(t => new { t.WalletId, t.CreatedAtUtc });
+                entity.HasIndex(t => t.DeduplicationKey)
+                    .IsUnique()
+                    .HasFilter("[DeduplicationKey] IS NOT NULL");
+            });
+
+            modelBuilder.Entity<OrderStatusHistory>(entity =>
+            {
+                entity.HasOne(h => h.Order)
+                    .WithMany(o => o.StatusHistory)
+                    .HasForeignKey(h => h.OrderId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(h => new { h.OrderId, h.ChangedAtUtc });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

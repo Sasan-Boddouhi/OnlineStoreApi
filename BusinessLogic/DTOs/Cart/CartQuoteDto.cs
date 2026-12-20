@@ -27,6 +27,15 @@ namespace BusinessLogic.DTOs.Cart
         /// <summary>مبلغی که مشتری می‌پردازد = ItemsTotal − DiscountAmount + ShippingTotal.</summary>
         public decimal PayableTotal { get; set; }
 
+        /// <summary>Phase 17 (Batch 105): موجودی فعلی کیف پول کاربر جاری (ریال).</summary>
+        public decimal WalletBalanceRial { get; set; }
+
+        /// <summary>Phase 17 (Batch 105): مبلغی که در صورت انتخاب کیف پول از اعتبار کاربر کسر می‌شود.</summary>
+        public decimal WalletDeductionRial { get; set; }
+
+        /// <summary>Phase 17 (Batch 105): مبلغ باقی‌ماندهٔ قابل پرداخت از طریق درگاه بانکی.</summary>
+        public decimal GatewayPayableRial { get; set; }
+
         public int? ShippingMethodId { get; set; }
         public string? CouponCode { get; set; }
         public bool CouponApplied { get; set; }

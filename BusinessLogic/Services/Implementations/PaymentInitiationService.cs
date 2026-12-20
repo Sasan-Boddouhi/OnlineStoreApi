@@ -104,7 +104,7 @@ public sealed class PaymentInitiationService : IPaymentInitiationService
         if (refusal is not null)
             throw new ConflictException(refusal.Value.Message, refusal.Value.Code);
 
-        var amount = EnsureWholeRial(order.TotalAmount, orderId);
+        var amount = EnsureWholeRial(order.GatewayPayableAmount, orderId);
 
         if (amount <= 0)
             throw new BusinessException("مبلغ سفارش نامعتبر است.", "INVALID_PAYMENT_AMOUNT");

@@ -93,6 +93,19 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
 
         order.OrderNumber = $"OS{order.OrderId:D8}";
         _unitOfWork.Repository<Order>().Update(order);
+        var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+        if (historyRepo is not null)
+        {
+            await historyRepo.AddAsync(new OrderStatusHistory
+            {
+                OrderId = order.OrderId,
+                FromStatus = null,
+                ToStatus = OrderStatus.Pending,
+                ChangedByUserId = customer.UserId,
+                Note = "سفارش ثبت شد.",
+                ChangedAtUtc = order.OrderDate
+            }, cancellationToken);
+        }
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Empty order created with ID {OrderId}", order.OrderId);
@@ -234,9 +247,24 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
         foreach (var group in openGroups)
             OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
 
+        var previousStatus = order.Status;
         order.MarkDelivered();
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+        if (historyRepo is not null)
+        {
+            await historyRepo.AddAsync(new OrderStatusHistory
+            {
+                OrderId = order.OrderId,
+                FromStatus = previousStatus,
+                ToStatus = OrderStatus.Delivered,
+                ChangedByUserId = _currentUserService.TryGetCurrentUserId(),
+                Note = "سفارش تحویل داده شد.",
+                ChangedAtUtc = now
+            }, cancellationToken);
+        }
 
         foreach (var group in openGroups)
             group.MarkDelivered(now);

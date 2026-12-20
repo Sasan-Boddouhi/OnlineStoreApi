@@ -491,10 +491,28 @@ public sealed class PaymentVerificationService : IPaymentVerificationService
             if (otherSucceeded)
                 issues.Add($"order {order.OrderId} already had another succeeded payment; this capture needs a refund");
 
+            var previousStatus = order.Status;
             ApplyPaidStatus(order, issues);
             // Batch 62: زمان اولین برداشت موفق.
-            order.MarkPaid(_timeProvider.GetUtcNow().UtcDateTime);
+            var paidNow = _timeProvider.GetUtcNow().UtcDateTime;
+            order.MarkPaid(paidNow);
             _unitOfWork.Repository<Order>().Update(order);
+
+            if (order.Status != previousStatus)
+            {
+                var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+                if (historyRepo is not null)
+                {
+                    await historyRepo.AddAsync(new OrderStatusHistory
+                    {
+                        OrderId = order.OrderId,
+                        FromStatus = previousStatus,
+                        ToStatus = order.Status,
+                        Note = "پرداخت تأیید و سفارش وارد مرحلهٔ پردازش شد.",
+                        ChangedAtUtc = paidNow
+                    }, ct);
+                }
+            }
 
             var invoice = await _unitOfWork.Repository<Invoice>()
                 .FirstOrDefaultAsync(
