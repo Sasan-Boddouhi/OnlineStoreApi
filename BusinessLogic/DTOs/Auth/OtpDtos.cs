@@ -42,3 +42,12 @@ public class OtpVerifyResultDto
     /// <summary>عمر توکن تأیید (ثانیه).</summary>
     public int ExpiresInSeconds { get; set; }
 }
+
+/// <summary>Phase 17 (Batch 108): ورود مستقیم بدون رمز عبور با شماره موبایل و کد پیامکی (Purpose = Login).</summary>
+public class OtpLoginDto
+{
+    public string PhoneNumber { get; set; } = null!;
+    public string Code { get; set; } = null!;
+    public string? DeviceId { get; set; }
+    public string? DeviceName { get; set; }
+}

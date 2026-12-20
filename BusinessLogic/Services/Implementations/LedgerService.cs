@@ -302,6 +302,50 @@ public sealed class LedgerService : ILedgerService
             Description: $"wallet-paid order {order.OrderId} reversed to customer wallet"), cancellationToken);
     }
 
+    public Task PostBankTransferConfirmedAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+
+        var bankAmount = order.GatewayPayableAmount;
+        var walletAmount = order.WalletAmountUsed;
+        if (bankAmount <= 0m && walletAmount <= 0m)
+            return Task.CompletedTask;
+
+        var lines = new List<LedgerEntryLine>();
+        if (bankAmount > 0m)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.Bank, bankAmount, 0m));
+        if (walletAmount > 0m)
+            lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerWallet, walletAmount, 0m));
+
+        var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
+        if (groups.Count == 0)
+        {
+            lines.Add(new LedgerEntryLine(LedgerAccounts.Unallocated, 0m, bankAmount + walletAmount));
+        }
+        else
+        {
+            foreach (var group in groups.Where(g => g.SellerPayable > 0))
+                lines.Add(new LedgerEntryLine(LedgerAccounts.SellerPayable, 0m, group.SellerPayable, group.SellerId));
+
+            var commission = groups.Sum(g => g.CommissionAmount);
+            if (commission > 0)
+                lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCommission, 0m, commission));
+
+            var platformDiscount = groups.Sum(g => g.PlatformDiscountShare);
+            if (platformDiscount > 0)
+                lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, platformDiscount, 0m));
+
+            AddResidualLine(lines);
+        }
+
+        return PostAsync(new LedgerEntry(
+            LedgerKinds.BankTransferConfirmed,
+            paidAtUtc,
+            lines,
+            OrderId: order.OrderId,
+            Description: $"bank transfer confirmed for order {order.OrderId}"), cancellationToken)!;
+    }
+
     public Task PostPayoutPaidAsync(SellerPayout payout, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(payout);

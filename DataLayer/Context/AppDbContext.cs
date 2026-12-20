@@ -127,6 +127,9 @@ namespace DataLayer.Context
         public DbSet<WalletTransaction> WalletTransaction { get; set; }
         public DbSet<OrderStatusHistory> OrderStatusHistory { get; set; }
 
+        // Phase 17 (Batch 108) — پیام‌های فرم تماس با ما
+        public DbSet<ContactMessage> ContactMessage { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -1244,6 +1247,12 @@ namespace DataLayer.Context
                     .OnDelete(DeleteBehavior.Cascade);
 
                 entity.HasIndex(h => new { h.OrderId, h.ChangedAtUtc });
+            });
+
+            // Phase 17 (Batch 108): پیام‌های فرم تماس با ما.
+            modelBuilder.Entity<ContactMessage>(entity =>
+            {
+                entity.HasIndex(m => new { m.Status, m.CreatedAtUtc });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

@@ -80,6 +80,16 @@ public class StoreSettings : AuditableEntity
     [MaxLength(30)]
     public string CurrencyLabel { get; set; } = "ریال";
 
+    /// <summary>Phase 17 (Batch 108): فعال‌سازی پرداخت در محل (COD).</summary>
+    public bool EnableCod { get; set; } = false;
+
+    /// <summary>Phase 17 (Batch 108): فعال‌سازی پرداخت کارت‌به‌کارت / واریز بانکی با تأیید ادمین.</summary>
+    public bool EnableBankTransfer { get; set; } = false;
+
+    /// <summary>Phase 17 (Batch 108): شماره کارت، شبا و راهنمای واریز برای پرداخت کارت‌به‌کارت.</summary>
+    [MaxLength(1000)]
+    public string? BankTransferInstructions { get; set; }
+
     public DateTime UpdatedAtUtc { get; set; }
 
     [Timestamp]

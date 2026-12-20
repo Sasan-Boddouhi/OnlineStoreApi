@@ -92,6 +92,9 @@ public sealed class StoreSettingsService : IStoreSettingsService
             ? dto.FreeShippingThresholdRial
             : null;
         entity.CurrencyLabel = dto.CurrencyLabel.Trim();
+        entity.EnableCod = dto.EnableCod;
+        entity.EnableBankTransfer = dto.EnableBankTransfer;
+        entity.BankTransferInstructions = NormalizeOptional(dto.BankTransferInstructions);
         entity.UpdatedAtUtc = UtcNow;
 
         _unitOfWork.Repository<StoreSettings>().Update(entity);
@@ -378,6 +381,9 @@ public sealed class StoreSettingsService : IStoreSettingsService
         SeoDescription = entity.SeoDescription,
         FreeShippingThresholdRial = entity.FreeShippingThresholdRial,
         CurrencyLabel = entity.CurrencyLabel,
+        EnableCod = entity.EnableCod,
+        EnableBankTransfer = entity.EnableBankTransfer,
+        BankTransferInstructions = entity.BankTransferInstructions,
         UpdatedAtUtc = entity.UpdatedAtUtc
     };
 }

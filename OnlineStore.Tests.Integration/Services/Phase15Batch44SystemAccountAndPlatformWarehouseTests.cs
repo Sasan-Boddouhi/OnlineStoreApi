@@ -75,12 +75,12 @@ public class Phase15Batch44SystemAccountAndPlatformWarehouseTests : ControllerIn
 
     /// <summary>
     /// هیچ‌کدام از مسیرهای OTP و بازیابی رمز برای حساب سیستمی توکن یا پاسخ موفق نمی‌دهند و رمز آن را عوض نمی‌کنند.
-    /// Batch 47: <c>password/forgot</c> از این فهرست به تست جداگانهٔ پایین رفت، چون پاسخ آن عمداً همان 200 عمومی است
-    /// (بدون پیامک) تا وجود حساب لو نرود؛ تست‌های کامل در AuthPasswordIntegrationTests.
+    /// Batch 47 / Batch 108: <c>password/forgot</c> و <c>otp/send</c> (برای <c>Login</c>) عمداً پاسخ عمومی 200 می‌دهند
+    /// (بدون ارسال پیامک) تا وجود حساب لو نرود؛ تست‌های صریح آن‌ها پایین‌تر است.
     /// </summary>
     [Theory]
-    [InlineData("/api/v1/auth/otp/send")]
     [InlineData("/api/v1/auth/otp/verify")]
+    [InlineData("/api/v1/auth/otp/login")]
     [InlineData("/api/v1/auth/password/reset")]
     public async Task OtpAndPasswordReset_NeverIssueATokenForASystemAccount(string path)
     {
@@ -100,6 +100,25 @@ public class Phase15Batch44SystemAccountAndPlatformWarehouseTests : ControllerIn
         response.IsSuccessStatusCode.Should().BeFalse();
         (await Db().User.AsNoTracking().SingleAsync(u => u.UserId == system.UserId)).PasswordHash
             .Should().Be(system.PasswordHash);
+    }
+
+    /// <summary>Batch 108: درخواست OTP ورود مستقیم برای حساب سیستمی همان پاسخ عمومی 200 را می‌دهد ولی هیچ پیامکی ارسال نمی‌شود.</summary>
+    [Fact]
+    public async Task Batch108_OtpSendLogin_ForASystemAccount_AnswersTheGeneric200_AndSendsNoSms()
+    {
+        var system = await CreateUserAsync(isSystem: true, isActive: false);
+        Factory.Sms.Reset();
+
+        var response = await Client.PostAsJsonAsync("/api/v1/auth/otp/send", new
+        {
+            PhoneNumber = system.PhoneNumber,
+            Purpose = "Login"
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().NotContain("accessToken").And.NotContain("verificationToken");
+        Factory.Sms.MessagesTo(system.PhoneNumber).Should().BeEmpty();
     }
 
     /// <summary>Batch 47: «فراموشی رمز» برای حساب سیستمی همان پاسخ عمومی 200 را می‌دهد ولی هیچ پیامکی فرستاده نمی‌شود.</summary>

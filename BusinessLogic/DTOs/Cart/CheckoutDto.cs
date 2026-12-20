@@ -31,6 +31,8 @@ namespace BusinessLogic.DTOs.Cart
         public int? ProvinceId { get; set; }
         /// <summary>Phase 17 (Batch 105): اگر true باشد موجودی کیف پول مشتری در همین سفارش مصرف می‌شود.</summary>
         public bool UseWalletBalance { get; set; }
+        /// <summary>Phase 17 (Batch 108): روش پرداخت (پیش‌فرض OnlineGateway؛ در صورت فعال‌بودن در تنظیمات، CashOnDelivery یا BankTransfer).</summary>
+        public Application.Entities.OrderPaymentMethod PaymentMethod { get; set; } = Application.Entities.OrderPaymentMethod.OnlineGateway;
         public string? IdempotencyKey { get; set; }
     }
 }

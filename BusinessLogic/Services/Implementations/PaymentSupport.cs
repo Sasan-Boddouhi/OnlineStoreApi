@@ -72,6 +72,12 @@ internal static class PaymentSupport
         if (order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m)
             return ("ORDER_ALREADY_PAID", "این سفارش به‌طور کامل از اعتبار کیف پول پرداخت شده است.");
 
+        if (order.PaidAtUtc.HasValue && order.PaymentMethod == OrderPaymentMethod.BankTransfer)
+            return ("ORDER_ALREADY_PAID", "واریز کارت‌به‌کارت این سفارش قبلاً تأیید شده است.");
+
+        if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery)
+            return ("ORDER_NOT_PAYABLE", "روش پرداخت این سفارش پرداخت در محل است و نیاز به درگاه آنلاین ندارد.");
+
         if (order.Status is not (OrderStatus.Pending or OrderStatus.Processing))
             return ("ORDER_NOT_PAYABLE", "این سفارش در وضعیتی نیست که بتوان برایش پرداخت کرد.");
 

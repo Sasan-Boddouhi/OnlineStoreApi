@@ -107,5 +107,8 @@ namespace Application.Entities
 
         /// <summary>Phase 17 (Batch 107): بازگشت وجه سفارش تسویه‌شده با کیف پول.</summary>
         public const string WalletOrderRefunded = "WalletOrderRefunded";
+
+        /// <summary>Phase 17 (Batch 108): تأیید واریز کارت‌به‌کارت / بانکی سفارش توسط ادمین.</summary>
+        public const string BankTransferConfirmed = "BankTransferConfirmed";
     }
 }

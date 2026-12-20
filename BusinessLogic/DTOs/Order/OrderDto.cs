@@ -28,5 +28,13 @@ namespace BusinessLogic.DTOs.Order
         public decimal WalletAmountUsed { get; set; }
         /// <summary>Phase 17 (Batch 105): مبلغ قابل پرداخت از درگاه بانکی.</summary>
         public decimal GatewayPayableAmount { get; set; }
+        /// <summary>Phase 17 (Batch 108): روش پرداخت انتخاب‌شده برای سفارش.</summary>
+        public OrderPaymentMethod PaymentMethod { get; set; }
+        /// <summary>Phase 17 (Batch 108): شماره پیگیری فیش واریز کارت‌به‌کارت.</summary>
+        public string? BankTransferReceiptReference { get; set; }
+        /// <summary>Phase 17 (Batch 108): نشانی تصویر فیش واریز کارت‌به‌کارت.</summary>
+        public string? BankTransferReceiptUrl { get; set; }
+        /// <summary>Phase 17 (Batch 108): زمان ارسال فیش کارت‌به‌کارت.</summary>
+        public DateTime? BankTransferSubmittedAtUtc { get; set; }
     }
 }

@@ -138,7 +138,7 @@ public sealed class OtpService : IOtpService
     private async Task<bool> IsSuppressedAsync(string phone, OtpPurpose purpose, CancellationToken ct)
     {
         var users = _unitOfWork.Repository<User>();
-        return purpose == OtpPurpose.PasswordReset
+        return purpose is OtpPurpose.PasswordReset or OtpPurpose.Login
             ? !await users.AnyAsync(u => u.PhoneNumber == phone && u.IsActive && !u.IsSystem, ct)
             : await users.AnyAsync(u => u.PhoneNumber == phone && u.IsSystem, ct);
     }

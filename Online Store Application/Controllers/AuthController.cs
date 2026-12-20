@@ -65,6 +65,18 @@ namespace Online_Store_Application.Controllers
             return Ok(result);
         }
 
+        /// <summary>Phase 17 (Batch 108): ورود مستقیم بدون رمز عبور با شماره موبایل و کد پیامکی (Purpose = Login).</summary>
+        [AllowAnonymous]
+        [HttpPost("otp/login")]
+        [EnableRateLimiting(RateLimitPolicies.OtpVerify)]
+        [ProducesResponseType(typeof(AuthResultDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
+        [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
+        public async Task<ActionResult<AuthResultDto>> LoginWithOtp(
+            [FromBody] OtpLoginDto dto,
+            CancellationToken cancellationToken)
+            => Ok(await _authService.LoginWithOtpAsync(dto, HttpContext.GetClientRequestInfo(), cancellationToken));
+
         /// <summary>
         /// ثبت‌نام کاربر جدید (مرحلهٔ ۳). Batch 46 (N9): فقط با <c>phoneVerificationToken</c> از <c>auth/otp/verify</c> برای همین شماره؛
         /// بدون آن 422 PHONE_NOT_VERIFIED. شمارهٔ تکراری (فقط پس از تأیید کد) 409 USER_PHONE_EXISTS.

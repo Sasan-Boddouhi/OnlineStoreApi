@@ -318,6 +318,15 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/admin/wallets/{userId:int}"] = AdminOnly,
         ["POST api/v{version:apiVersion}/admin/wallets/{userId:int}/adjust"] = AdminOnly,
         ["GET api/v{version:apiVersion}/orders/{id:int}/timeline"] = Authenticated,
+        // Phase 17 (Batch 108): ورود مستقیم با OTP، آپلود مدیای عمومی ادمین، فرم تماس با ما و کارت‌به‌کارت.
+        ["POST api/v{version:apiVersion}/auth/otp/login"] = Anonymous,
+        ["POST api/v{version:apiVersion}/admin/media/upload"] = AdminOnly,
+        ["DELETE api/v{version:apiVersion}/admin/media"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/storefront/contact"] = Anonymous,
+        ["GET api/v{version:apiVersion}/admin/contact-messages"] = AdminOnly,
+        ["PATCH api/v{version:apiVersion}/admin/contact-messages/{id:int}"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/receipt"] = Authenticated,
+        ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/confirm"] = AuthenticatedAdminOnly,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

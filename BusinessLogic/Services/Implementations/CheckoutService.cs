@@ -173,6 +173,26 @@ public sealed class CheckoutService : ICheckoutService
 
         var customer = await GetOrProvisionCustomerAsync(userId.Value, cancellationToken);
 
+        // Phase 17 (Batch 108): اعتبارسنجی روش پرداخت انتخاب‌شده پیش از بازکردن تراکنش.
+        var requestedMethod = dto.PaymentMethod;
+        if (!Enum.IsDefined(requestedMethod))
+            throw new UnprocessableEntityException("روش پرداخت معتبر نیست.", "VALIDATION_ERROR");
+
+        if (requestedMethod is OrderPaymentMethod.CashOnDelivery or OrderPaymentMethod.BankTransfer)
+        {
+            var settings = _storeSettingsService is null
+                ? null
+                : await _storeSettingsService.GetSettingsAsync(cancellationToken);
+
+            if (requestedMethod == OrderPaymentMethod.CashOnDelivery && settings?.EnableCod != true)
+                throw new ConflictException("پرداخت در محل در این فروشگاه فعال نیست.", "COD_DISABLED");
+
+            if (requestedMethod == OrderPaymentMethod.BankTransfer && settings?.EnableBankTransfer != true)
+                throw new ConflictException("پرداخت کارت‌به‌کارت در این فروشگاه فعال نیست.", "BANK_TRANSFER_DISABLED");
+        }
+
+        var useWallet = dto.UseWalletBalance || requestedMethod == OrderPaymentMethod.Wallet;
+
         // بررسی idempotency پیش از کنترل خالی‌بودن سبد (M7.13)
         if (idempotencyKey is not null)
         {
@@ -248,8 +268,9 @@ public sealed class CheckoutService : ICheckoutService
             if (orderEntity is not null)
             {
                 ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId);
+                orderEntity.PaymentMethod = requestedMethod;
 
-                if (dto.UseWalletBalance && _walletService is not null && orderEntity.TotalAmount > 0m)
+                if (useWallet && _walletService is not null && orderEntity.TotalAmount > 0m)
                 {
                     var walletBalance = await _walletService.GetBalanceAsync(userId.Value, cancellationToken);
                     var walletDeduction = ComputeWalletDeduction(orderEntity.TotalAmount, walletBalance, _gatewaySettings.MinimumAmountRial);
@@ -266,6 +287,7 @@ public sealed class CheckoutService : ICheckoutService
 
                         if (orderEntity.GatewayPayableAmount == 0m)
                         {
+                            orderEntity.PaymentMethod = OrderPaymentMethod.Wallet;
                             var paidAt = UtcNow;
                             orderEntity.MarkPaid(paidAt);
                             orderEntity.Confirm();
@@ -308,6 +330,43 @@ public sealed class CheckoutService : ICheckoutService
                                 await _outbox.EnqueueOrderPaidAsync(orderEntity, orderEntity.TotalAmount, cancellationToken);
                         }
                     }
+                }
+
+                // Phase 17 (Batch 108): پرداخت در محل و کارت‌به‌کارت (وقتی مبلغ باقی‌مانده > 0 است).
+                if (orderEntity.GatewayPayableAmount > 0m && orderEntity.PaymentMethod == OrderPaymentMethod.CashOnDelivery)
+                {
+                    var confirmedAt = UtcNow;
+                    orderEntity.Confirm();
+                    foreach (var group in orderEntity.SellerGroups)
+                    {
+                        if (group.Status == SellerGroupStatus.Pending)
+                        {
+                            group.ApplyCommission();
+                            _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+                        }
+                    }
+
+                    var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+                    if (historyRepo is not null)
+                    {
+                        await historyRepo.AddAsync(new OrderStatusHistory
+                        {
+                            OrderId = orderEntity.OrderId,
+                            FromStatus = OrderStatus.Pending,
+                            ToStatus = OrderStatus.Processing,
+                            ChangedByUserId = userId.Value,
+                            Note = "سفارش با روش پرداخت در محل ثبت و آمادهٔ ارسال شد.",
+                            ChangedAtUtc = confirmedAt
+                        }, cancellationToken);
+                    }
+
+                    await PaymentSupport.EnsureInvoiceAsync(
+                        _unitOfWork, _receiptNumberGenerator, _timeProvider, orderEntity, cancellationToken);
+                }
+                else if (orderEntity.GatewayPayableAmount > 0m && orderEntity.PaymentMethod == OrderPaymentMethod.BankTransfer)
+                {
+                    await PaymentSupport.EnsureInvoiceAsync(
+                        _unitOfWork, _receiptNumberGenerator, _timeProvider, orderEntity, cancellationToken);
                 }
 
                 _unitOfWork.Repository<Order>().Update(orderEntity);

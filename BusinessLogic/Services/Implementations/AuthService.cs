@@ -267,6 +267,65 @@ public sealed class AuthService : IAuthService
         }
     }
 
+    // ================= OTP LOGIN (Batch 108) =================
+    public async Task<AuthResultDto> LoginWithOtpAsync(OtpLoginDto dto, ClientRequestInfo client, CancellationToken ct = default)
+    {
+        using var activity = ActivitySource.StartActivity("LoginWithOtp", ActivityKind.Internal);
+        OnlineStoreMetrics.LoginAttempts.Add(1);
+
+        var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
+        var throttleKey = ThrottleKey(phone, dto.PhoneNumber);
+        EnsureNotThrottled(throttleKey, client.IpAddress, activity);
+
+        // Verify outside transaction so wrong attempts persist in AttemptCount.
+        var verified = await _otpService.VerifyAsync(
+            new OtpVerifyDto { PhoneNumber = phone, Code = dto.Code, Purpose = OtpPurpose.Login }, ct);
+
+        await _unitOfWork.BeginTransactionAsync(ct);
+        try
+        {
+            await _otpService.ConsumeVerificationAsync(phone, OtpPurpose.Login, verified.VerificationToken, ct);
+
+            var user = await _unitOfWork.Repository<User>()
+                .FirstOrDefaultAsync(
+                    new Spec<User>()
+                        .Where(u => u.PhoneNumber == phone)
+                        .Where(u => u.IsActive && !u.IsSystem)
+                        .AsTracking(),
+                    ct)
+                ?? throw new UnprocessableEntityException(ErrorCodes.OtpInvalid.Message, ErrorCodes.OtpInvalid.Code);
+
+            user.PhoneNumberConfirmed = true;
+            user.FailedLoginAttempts = 0;
+            user.LockoutEnd = null;
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            await LimitActiveSessionsAsync(user.UserId, DefaultMaxSessions, ct);
+            var session = CreateSession(
+                user.UserId,
+                new SessionMetadataDto(dto.DeviceId, dto.DeviceName, client.IpAddress, client.UserAgent, client.Platform, client.AppVersion));
+
+            await _unitOfWork.Repository<UserSession>().AddAsync(session, ct);
+            await _unitOfWork.SaveChangesAsync(ct);
+
+            var result = await CreateAuthResultAsync(user, session, ct);
+            await _unitOfWork.CommitTransactionAsync(ct);
+
+            _loginThrottle.RecordSuccess(throttleKey, client.IpAddress);
+            OnlineStoreMetrics.LoginSuccess.Add(1);
+            activity?.SetTag("user.id", user.UserId);
+            activity?.SetTag("session.id", session.Id);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+            return result;
+        }
+        catch (Exception ex)
+        {
+            await _unitOfWork.RollbackTransactionAsync(ct);
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            throw;
+        }
+    }
+
     // ================= REFRESH =================
     public async Task<AuthResultDto?> RefreshTokenAsync(string refreshToken, string? deviceId = null, CancellationToken ct = default)
     {

@@ -1343,4 +1343,32 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Order') AND name IN ('WalletAmountUsed','WalletRefunded')"))
             .Should().Be(0);
     }
+
+    // ==================== Phase 17 Batch 108 — Contact Messages & Alternative Payments (COD / Bank Transfer) ====================
+
+    [Fact]
+    public async Task Phase17_Batch108_ContactAndAlternativePayments_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261220092559_Phase17_Batch105_WalletAndOrderTimeline");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'ContactMessage'"))
+            .Should().Be(0);
+
+        await db.MigrateToAsync("20261220110749_Phase17_Batch108_ContactAndAlternativePayments");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'ContactMessage'"))
+            .Should().Be(1, "Batch 108 creates ContactMessage table");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('StoreSettings') AND name IN ('EnableCod','EnableBankTransfer','BankTransferInstructions')"))
+            .Should().Be(3);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Order') AND name IN ('PaymentMethod','BankTransferReceiptReference','BankTransferReceiptUrl','BankTransferSubmittedAtUtc')"))
+            .Should().Be(4);
+
+        await db.MigrateToAsync("20261220092559_Phase17_Batch105_WalletAndOrderTimeline");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.tables WHERE name = 'ContactMessage'"))
+            .Should().Be(0, "Rollback must drop ContactMessage cleanly");
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('StoreSettings') AND name IN ('EnableCod','EnableBankTransfer','BankTransferInstructions')"))
+            .Should().Be(0);
+        (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Order') AND name IN ('PaymentMethod','BankTransferReceiptReference','BankTransferReceiptUrl','BankTransferSubmittedAtUtc')"))
+            .Should().Be(0);
+    }
 }

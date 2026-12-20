@@ -118,10 +118,11 @@ public sealed class OrderReversalService : IOrderReversalService
                 "پرداخت این سفارش در حال تأیید است و هنوز نتیجهٔ قطعی ندارد؛ ابتدا تأیید پرداخت را تکرار کنید.",
                 "PAYMENT_VERIFICATION_PENDING");
 
-        // Batch 4c + Batch 107: سفارشی که پولش گرفته شده (درگاه یا پرداخت کامل کیف پول) هرگز با مهلت زمانی لغو نمی‌شود.
+        // Batch 4c + Batch 107/108: سفارش پرداخت‌شده (درگاه/کیف پول/کارت‌به‌کارت تأییدشده) یا پرداخت در محل هرگز با مهلت زمانی لغو نمی‌شود.
         var paidByWalletFull = order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m;
-        if (kind == OrderReversalKind.AbandonedOrder && (payments.Any(p => p.State == PaymentState.Succeeded) || paidByWalletFull))
-            throw new ConflictException("این سفارش پرداخت شده است و با مهلت زمانی لغو نمی‌شود.", "ORDER_ALREADY_PAID");
+        var paidByBankTransfer = order.PaidAtUtc.HasValue && order.PaymentMethod == OrderPaymentMethod.BankTransfer;
+        if (kind == OrderReversalKind.AbandonedOrder && (payments.Any(p => p.State == PaymentState.Succeeded) || paidByWalletFull || paidByBankTransfer || order.PaymentMethod == OrderPaymentMethod.CashOnDelivery))
+            throw new ConflictException("این سفارش پرداخت شده یا پرداخت در محل است و با مهلت زمانی لغو نمی‌شود.", "ORDER_ALREADY_PAID");
 
         // ---------------- ۲) سفارش و بسته‌ها ----------------
 

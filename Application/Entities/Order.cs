@@ -96,6 +96,20 @@ namespace Application.Entities
         /// <summary>Phase 17 (Batch 105): پرچم جلوگیری از بازگشت دوبارهٔ اعتبار کیف پول هنگام لغو/مرجوعی.</summary>
         public bool WalletRefunded { get; set; } = false;
 
+        /// <summary>Phase 17 (Batch 108): روش پرداخت سفارش (درگاه آنلاین، کیف پول، پرداخت در محل یا کارت‌به‌کارت).</summary>
+        public OrderPaymentMethod PaymentMethod { get; set; } = OrderPaymentMethod.OnlineGateway;
+
+        /// <summary>Phase 17 (Batch 108): شماره پیگیری/ارجاع فیش واریز کارت‌به‌کارت ارسال‌شده توسط مشتری.</summary>
+        [MaxLength(120)]
+        public string? BankTransferReceiptReference { get; set; }
+
+        /// <summary>Phase 17 (Batch 108): نشانی تصویر فیش واریز کارت‌به‌کارت (اختیاری).</summary>
+        [MaxLength(500)]
+        public string? BankTransferReceiptUrl { get; set; }
+
+        /// <summary>Phase 17 (Batch 108): زمان ارسال فیش کارت‌به‌کارت (UTC).</summary>
+        public DateTime? BankTransferSubmittedAtUtc { get; set; }
+
         /// <summary>مبلغ باقی‌ماندهٔ قابل پرداخت از طریق درگاه بانکی.</summary>
         [NotMapped]
         public decimal GatewayPayableAmount => Math.Max(0m, TotalAmount - WalletAmountUsed);
@@ -215,5 +229,14 @@ namespace Application.Entities
         Delivered = 3,
         Cancelled = 4,
         Returned = 5
+    }
+
+    /// <summary>Phase 17 (Batch 108): روش پرداخت انتخاب‌شده برای سفارش.</summary>
+    public enum OrderPaymentMethod
+    {
+        OnlineGateway = 0,
+        Wallet = 1,
+        CashOnDelivery = 2,
+        BankTransfer = 3
     }
 }

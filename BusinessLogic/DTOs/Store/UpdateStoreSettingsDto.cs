@@ -21,4 +21,7 @@ public sealed class UpdateStoreSettingsDto
     public string? SeoDescription { get; set; }
     public decimal? FreeShippingThresholdRial { get; set; }
     public string CurrencyLabel { get; set; } = "ریال";
+    public bool EnableCod { get; set; }
+    public bool EnableBankTransfer { get; set; }
+    public string? BankTransferInstructions { get; set; }
 }

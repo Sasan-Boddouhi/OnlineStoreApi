@@ -74,6 +74,9 @@ public interface ILedgerService
     /// <summary>Phase 17 (Batch 107): معکوس‌کردن سند سفارش تسویه‌شده با کیف پول هنگام لغو یا مرجوعی.</summary>
     Task PostWalletOrderRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default);
 
+    /// <summary>Phase 17 (Batch 108): تأیید واریز کارت‌به‌کارت / بانکی سفارش توسط ادمین.</summary>
+    Task PostBankTransferConfirmedAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default);
+
     /// <summary>فهرست صفحه‌بندی‌شدهٔ اسناد دفتر با فیلتر سفارش/فروشنده/حساب/بازهٔ زمانی.</summary>
     Task<PagedResult<LedgerTransactionDto>> GetLedgerAsync(
         int pageNumber,

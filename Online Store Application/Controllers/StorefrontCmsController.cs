@@ -1,6 +1,8 @@
 using Application.Entities;
 using Asp.Versioning;
+using BusinessLogic.DTOs.Contact;
 using BusinessLogic.DTOs.Operations;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.DTOs.Storefront;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -18,11 +20,16 @@ public class StorefrontCmsController : ControllerBase
 {
     private readonly IStorefrontCmsService _cms;
     private readonly IAdminOperationsService _ops;
+    private readonly IContactMessageService _contact;
 
-    public StorefrontCmsController(IStorefrontCmsService cms, IAdminOperationsService ops)
+    public StorefrontCmsController(
+        IStorefrontCmsService cms,
+        IAdminOperationsService ops,
+        IContactMessageService contact)
     {
         _cms = cms;
         _ops = ops;
+        _contact = contact;
     }
 
     // ================= Public Storefront Reads =================
@@ -183,4 +190,49 @@ public class StorefrontCmsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> DeleteMenuItem(int id, CancellationToken cancellationToken)
         => await _cms.DeleteMenuItemAsync(id, cancellationToken) ? NoContent() : NotFound();
+
+    // ================= Contact Us Form (Phase 17 Batch 108) =================
+
+    /// <summary>ثبت پیام جدید از فرم «تماس با ما»ی ویترین (عمومی).</summary>
+    [HttpPost("storefront/contact")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ContactMessageDto), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ContactMessageDto>> SubmitContactMessage(
+        [FromBody] CreateContactMessageDto dto,
+        CancellationToken cancellationToken)
+    {
+        var created = await _contact.SubmitAsync(dto, cancellationToken);
+        return StatusCode(StatusCodes.Status201Created, created);
+    }
+
+    /// <summary>مشاهدهٔ پیام‌های فرم تماس با ما در پنل ادمین.</summary>
+    [HttpGet("admin/contact-messages")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(PagedResult<ContactMessageDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<PagedResult<ContactMessageDto>>> GetContactMessages(
+        [FromQuery] ContactMessageStatus? status,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _contact.GetAllAsync(status, pageNumber, pageSize, cancellationToken));
+
+    /// <summary>به‌روزرسانی وضعیت و یادداشت داخلی یک پیام تماس با ما.</summary>
+    [HttpPatch("admin/contact-messages/{id:int}")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(ContactMessageDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<ContactMessageDto>> UpdateContactMessage(
+        int id,
+        [FromBody] UpdateContactMessageDto dto,
+        CancellationToken cancellationToken)
+    {
+        var updated = await _contact.UpdateStatusAsync(id, dto, cancellationToken);
+        return updated is null ? NotFound() : Ok(updated);
+    }
 }

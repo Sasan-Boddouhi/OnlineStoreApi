@@ -13,6 +13,9 @@ namespace BusinessLogic.Services.Interfaces
         // F-20: client همان IP و User-Agent خوانده‌شده از خود درخواست HTTP است، نه از بدنه.
         Task<AuthResultDto> RegisterAsync(RegisterDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
         Task<AuthResultDto?> LoginAsync(LoginDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
+
+        /// <summary>Phase 17 (Batch 108): ورود مستقیم بدون رمز عبور با کد پیامکی (Purpose = Login).</summary>
+        Task<AuthResultDto> LoginWithOtpAsync(OtpLoginDto dto, ClientRequestInfo client, CancellationToken cancellationToken = default);
         Task<AuthResultDto?> RefreshTokenAsync(string refreshToken, string? deviceId = null, CancellationToken cancellationToken = default);
 
         /// <summary>Batch 57: پروفایل «من» همراه نقش‌ها و مجوزهای مؤثر (از دیتابیس، نه claimهای قدیمی).</summary>

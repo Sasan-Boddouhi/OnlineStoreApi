@@ -71,5 +71,11 @@ public enum OtpPurpose
     /// Batch 47: بازیابی رمز (<c>auth/password/forgot</c> و <c>auth/password/reset</c>). کد فقط برای حساب فعال و غیرسیستمی
     /// فرستاده می‌شود؛ پاسخ برای هر شماره یکسان است.
     /// </summary>
-    PasswordReset = 2
+    PasswordReset = 2,
+
+    /// <summary>
+    /// Phase 17 (Batch 108): ورود مستقیم بدون رمز با کد پیامکی (<c>auth/otp/login</c>).
+    /// کد فقط برای حساب فعال و غیرسیستمی فرستاده می‌شود؛ پاسخ برای هر شماره یکسان است.
+    /// </summary>
+    Login = 3
 }

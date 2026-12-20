@@ -20,6 +20,7 @@ public class OrdersController : ControllerBase
     private readonly IOrderLifecycleService _orderLifecycleService;
     private readonly IInvoiceService _invoiceService;
     private readonly IOrderTimelineService _orderTimelineService;
+    private readonly IOrderBankTransferService _bankTransferService;
     private readonly ICurrentUserService _currentUser;
 
     public OrdersController(
@@ -27,12 +28,14 @@ public class OrdersController : ControllerBase
         IOrderLifecycleService orderLifecycleService,
         IInvoiceService invoiceService,
         IOrderTimelineService orderTimelineService,
+        IOrderBankTransferService bankTransferService,
         ICurrentUserService currentUser)
     {
         _orderQueryService = orderQueryService;
         _orderLifecycleService = orderLifecycleService;
         _invoiceService = invoiceService;
         _orderTimelineService = orderTimelineService;
+        _bankTransferService = bankTransferService;
         _currentUser = currentUser;
     }
 
@@ -159,4 +162,31 @@ public class OrdersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<OrderDto>> ReturnOrder(int id, CancellationToken cancellationToken)
         => Ok(await _orderLifecycleService.MarkReturnedAsync(id, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 108): ثبت شماره پیگیری و نشانی تصویر فیش کارت‌به‌کارت توسط مشتری مالک سفارش.</summary>
+    [HttpPost("{id:int}/bank-transfer/receipt")]
+    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<OrderDto>> SubmitBankTransferReceipt(
+        int id,
+        [FromBody] SubmitBankTransferReceiptDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _bankTransferService.SubmitReceiptAsync(id, dto, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 108): تأیید دریافت واریز کارت‌به‌کارت سفارش توسط ادمین.</summary>
+    [HttpPost("{id:int}/bank-transfer/confirm")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OrderDto>> ConfirmBankTransfer(
+        int id,
+        [FromBody] ConfirmBankTransferDto dto,
+        CancellationToken cancellationToken)
+        => Ok(await _bankTransferService.ConfirmAsync(id, dto, cancellationToken));
 }
