@@ -1,5 +1,6 @@
 using Application.Entities;
 using Asp.Versioning;
+using BusinessLogic.DTOs.Operations;
 using BusinessLogic.DTOs.Storefront;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -16,10 +17,12 @@ namespace Online_Store_Application.Controllers;
 public class StorefrontCmsController : ControllerBase
 {
     private readonly IStorefrontCmsService _cms;
+    private readonly IAdminOperationsService _ops;
 
-    public StorefrontCmsController(IStorefrontCmsService cms)
+    public StorefrontCmsController(IStorefrontCmsService cms, IAdminOperationsService ops)
     {
         _cms = cms;
+        _ops = ops;
     }
 
     // ================= Public Storefront Reads =================
@@ -59,6 +62,13 @@ public class StorefrontCmsController : ControllerBase
         [FromQuery] MenuLocation? location,
         CancellationToken cancellationToken)
         => Ok(await _cms.GetPublicMenusAsync(location, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 104): خوراک پویا برای تولید sitemap.xml سئو (محصولات، دسته‌ها، کالکشن‌ها، برندها و صفحات ثابت).</summary>
+    [HttpGet("storefront/sitemap")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(SitemapFeedDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult<SitemapFeedDto>> GetSitemapFeed(CancellationToken cancellationToken)
+        => Ok(await _ops.GetSitemapFeedAsync(cancellationToken));
 
     // ================= Admin CMS CRUD =================
 

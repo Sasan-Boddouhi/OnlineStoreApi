@@ -305,6 +305,14 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["DELETE api/v{version:apiVersion}/shipping-methods/{id:int}/zones/{provinceId:int}"] = AdminOnly,
         ["GET api/v{version:apiVersion}/Listings/{id:int}/price-tiers"] = Anonymous,
         ["PUT api/v{version:apiVersion}/Listings/{id:int}/price-tiers"] = Authenticated,
+        // Phase 17 (Batch 104): عملیات گروهی کاتالوگ، خروجی CSV، مانیتور/Retry صف Outbox و خوراک Sitemap.
+        ["POST api/v{version:apiVersion}/admin/catalog/bulk-price"] = CanManageCatalog,
+        ["POST api/v{version:apiVersion}/admin/catalog/bulk-stock"] = CanManageCatalog,
+        ["GET api/v{version:apiVersion}/admin/exports/orders"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/admin/exports/products"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/admin/outbox"] = AdminOnly,
+        ["POST api/v{version:apiVersion}/admin/outbox/{id:long}/retry"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/storefront/sitemap"] = Anonymous,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

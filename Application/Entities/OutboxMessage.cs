@@ -68,6 +68,16 @@ public class OutboxMessage
             NextAttemptAtUtc = nowUtc.AddMinutes(delayMinutes);
         }
     }
+
+    /// <summary>Phase 17 (Batch 104): بازگرداندن پیام ناموفق به صف ارسال برای تلاش مجدد دستی توسط ادمین.</summary>
+    public void RequeueForRetry(DateTime nowUtc)
+    {
+        Status = OutboxMessageStatus.Pending;
+        AttemptCount = 0;
+        NextAttemptAtUtc = nowUtc;
+        ProcessedAtUtc = null;
+        LastError = null;
+    }
 }
 
 public enum OutboxMessageStatus
