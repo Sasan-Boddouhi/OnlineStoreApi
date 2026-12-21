@@ -72,8 +72,11 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.SellerStoreName, opt => opt.MapFrom(src => src.Seller != null ? src.Seller.StoreName : string.Empty))
             .ForMember(dest => dest.AvailableQuantity, opt => opt.MapFrom(src => src.Inventories != null ? src.Inventories.Where(inv => inv.IsActive).Sum(inv => inv.Quantity) : 0m))
             .ForMember(dest => dest.DiscountPercent, opt => opt.MapFrom(src =>
-                src.CompareAtPrice.HasValue && src.CompareAtPrice.Value > src.Price
-                    ? (int?)Math.Round((double)((src.CompareAtPrice.Value - src.Price) / src.CompareAtPrice.Value * 100m))
+                src.CompareAtPrice.HasValue
+                && src.CompareAtPrice.Value > src.Price
+                && (!src.SaleStartsAtUtc.HasValue || src.SaleStartsAtUtc.Value <= DateTime.UtcNow)
+                && (!src.SaleEndsAtUtc.HasValue || src.SaleEndsAtUtc.Value >= DateTime.UtcNow)
+                    ? (int?)Math.Clamp((int)Math.Round((double)((src.CompareAtPrice.Value - src.Price) / src.CompareAtPrice.Value * 100m)), 1, 99)
                     : null));
 
         CreateMap<ProductAttributeValue, VariantAttributeDto>()

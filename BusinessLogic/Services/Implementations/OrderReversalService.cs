@@ -135,6 +135,20 @@ public sealed class OrderReversalService : IOrderReversalService
         else if (move == OrderMove.Return)
             order.MarkReturned();
 
+        // Phase 17 (Batch 117): محاسبهٔ واحد مرجوعی‌های غیرکیف‌پولی تأییدشده برای جلوگیری از برگشت وجه بیش از مبلغ سفارش.
+        var hasGatewayPayment = payments.Any(p => p.State == PaymentState.Succeeded);
+        var returnRepo = _unitOfWork.Repository<ReturnRequest>();
+        var priorNonWalletReturns = returnRepo is null
+            ? 0m
+            : (await returnRepo.ListAsync(
+                    new Spec<ReturnRequest>().Where(r => r.OrderId == order.OrderId && r.Status == ReturnRequestStatus.Approved),
+                    cancellationToken))
+                .Where(r => r.RefundReference is null || !r.RefundReference.StartsWith("WALLET:", StringComparison.Ordinal))
+                .Sum(r => r.RefundAmount);
+
+        var remainingWalletRefundForLedger = 0m;
+        var walletConsumedByNonWalletReturns = Math.Max(0m, priorNonWalletReturns - order.GatewayPayableAmount);
+
         if (move is OrderMove.Cancel or OrderMove.Return)
         {
             var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
@@ -150,14 +164,15 @@ public sealed class OrderReversalService : IOrderReversalService
                 }, cancellationToken);
             }
 
-            // Phase 17 (Batch 105/111): بازگشت خودکار اعتبار کیف پول مصرف‌شده با کسر مبالغ قبلاً برگشت‌خورده در مرجوعی جزئی.
+            // Phase 17 (Batch 105/111/117): بازگشت خودکار اعتبار کیف پول مصرف‌شده با کسر مبالغ قبلاً برگشت‌خورده (چه کیف پول و چه سرریز مرجوعی بانکی).
             if (order.WalletAmountUsed > 0m && !order.WalletRefunded && _walletService is not null)
             {
                 var customer = await _unitOfWork.Repository<Customer>().GetByIdAsync(order.CustomerId, cancellationToken);
                 if (customer is not null)
                 {
                     var alreadyRefunded = await _walletService.GetRefundedAmountForOrderAsync(order.OrderId, cancellationToken);
-                    var remainingWalletRefund = Math.Max(0m, order.WalletAmountUsed - alreadyRefunded);
+                    var remainingWalletRefund = Math.Max(0m, order.WalletAmountUsed - alreadyRefunded - walletConsumedByNonWalletReturns);
+                    remainingWalletRefundForLedger = remainingWalletRefund;
 
                     if (remainingWalletRefund > 0m)
                     {
@@ -174,7 +189,7 @@ public sealed class OrderReversalService : IOrderReversalService
                             cancellationToken);
 
                         // اگر سفارش بدون پرداخت درگاهی و به‌طور کامل از کیف پول تسویه شده بود، فقط باقی‌ماندهٔ دفتر مالی معکوس می‌شود.
-                        if (paidByWalletFull && !payments.Any(p => p.State == PaymentState.Succeeded))
+                        if (paidByWalletFull && !hasGatewayPayment)
                             await _ledgerService.PostWalletOrderRefundedAsync(order, now, cancellationToken, remainingWalletRefund);
                     }
 
@@ -182,25 +197,15 @@ public sealed class OrderReversalService : IOrderReversalService
                 }
             }
 
-            // Phase 17 (Batch 110/114): معکوس‌سازی سند سفارش‌های کارت‌به‌کارت تأییدشده یا COD وصول‌شده با کسر مبالغ قبلاً مرجوع‌شده.
-            var hasGatewayPayment = payments.Any(p => p.State == PaymentState.Succeeded);
+            // Phase 17 (Batch 110/114/117): معکوس‌سازی سند سفارش‌های کارت‌به‌کارت تأییدشده یا COD وصول‌شده با کسر مبالغ قبلاً مرجوع‌شده.
             if (!hasGatewayPayment && !paidByWalletFull && (paidByBankTransfer || (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && order.PaidAtUtc.HasValue)))
             {
-                var returnRepo = _unitOfWork.Repository<ReturnRequest>();
-                var priorApprovedReturns = returnRepo is null
-                    ? 0m
-                    : (await returnRepo.ListAsync(
-                            new Spec<ReturnRequest>().Where(r => r.OrderId == order.OrderId && r.Status == ReturnRequestStatus.Approved),
-                            cancellationToken))
-                        .Where(r => r.RefundReference is null || !r.RefundReference.StartsWith("WALLET:", StringComparison.Ordinal))
-                        .Sum(r => r.RefundAmount);
-
-                var remainingBankRefund = Math.Max(0m, order.GatewayPayableAmount - priorApprovedReturns);
+                var remainingBankRefund = Math.Max(0m, order.GatewayPayableAmount - priorNonWalletReturns);
 
                 if (paidByBankTransfer)
-                    await _ledgerService.PostBankTransferRefundedAsync(order, now, cancellationToken, remainingBankRefund);
+                    await _ledgerService.PostBankTransferRefundedAsync(order, now, cancellationToken, remainingBankRefund, remainingWalletRefundForLedger);
                 else
-                    await _ledgerService.PostCodRefundedAsync(order, now, cancellationToken, remainingBankRefund);
+                    await _ledgerService.PostCodRefundedAsync(order, now, cancellationToken, remainingBankRefund, remainingWalletRefundForLedger);
             }
         }
 
@@ -260,11 +265,32 @@ public sealed class OrderReversalService : IOrderReversalService
         }
 
         var refundRequested = new List<int>();
+        var unappliedPriorReturns = priorNonWalletReturns;
         foreach (var payment in payments.Where(p => p.State == PaymentState.Succeeded).ToList())
         {
+            var consumed = Math.Min(payment.Amount, unappliedPriorReturns);
+            unappliedPriorReturns -= consumed;
+            var remainingGatewayRefund = Math.Max(0m, payment.Amount - consumed);
+
+            // Phase 17 (Batch 117): اگر کل مبلغ پرداخت قبلاً با مرجوعی جزئی برگشت داده شده، RefundPending دوباره ایجاد نمی‌شود.
+            if (priorNonWalletReturns > 0m && remainingGatewayRefund <= 0m)
+                continue;
+
             await PaymentLifecycle.RequestRefundAsync(
-                _unitOfWork, _auditService, payment, now, reason, $"order reversal ({kind})", cancellationToken,
-                _ledgerService, order);
+                _unitOfWork,
+                _auditService,
+                payment,
+                now,
+                reason,
+                $"order reversal ({kind})",
+                cancellationToken,
+                _ledgerService,
+                order,
+                gatewayRefundOverride: priorNonWalletReturns > 0m ? remainingGatewayRefund : null,
+                walletRefundOverride: (move is OrderMove.Cancel or OrderMove.Return)
+                                      && (priorNonWalletReturns > 0m || (order.WalletAmountUsed > 0m && _walletService is not null))
+                    ? remainingWalletRefundForLedger
+                    : null);
             refundRequested.Add(payment.PaymentId);
         }
 
@@ -435,8 +461,12 @@ public sealed class OrderReversalService : IOrderReversalService
                 {
                     foreach (var debt in pendingDebts.Where(d => !d.IsSettled && d.RemainingAmount > 0))
                     {
-                        debt.ApplySettlement(debt.RemainingAmount, now);
+                        var waived = debt.RemainingAmount;
+                        debt.ApplySettlement(waived, now);
                         _unitOfWork.Repository<SellerDebt>().Update(debt);
+
+                        // Phase 17 (Batch 117): معکوس‌کردن سند SellerDebtCreated در دفتر مالی تا مطالبات فروشنده و آمادهٔ تسویه دقیق صفر شوند.
+                        await _ledgerService.PostSellerDebtCancelledAsync(debt, waived, now, cancellationToken);
                     }
                 }
 

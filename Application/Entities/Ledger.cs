@@ -99,6 +99,9 @@ namespace Application.Entities
         public const string PayoutPaid = "PayoutPaid";
         public const string SellerDebtCreated = "SellerDebtCreated";
 
+        /// <summary>Phase 17 (Batch 117): لغو/بخشش بدهی بازپس‌گیری هنگام لغو تسویهٔ پرداخت‌نشدهٔ فروشنده.</summary>
+        public const string SellerDebtCancelled = "SellerDebtCancelled";
+
         /// <summary>Batch 64: درخواست برگشت وجه مرجوعی جزئی/بسته‌ای.</summary>
         public const string ReturnRefundRequested = "ReturnRefundRequested";
 

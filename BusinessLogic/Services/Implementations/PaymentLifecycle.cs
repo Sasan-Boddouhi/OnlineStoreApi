@@ -84,21 +84,24 @@ public static class PaymentLifecycle
         string source,
         CancellationToken cancellationToken,
         ILedgerService? ledgerService = null,
-        Order? order = null)
+        Order? order = null,
+        decimal? gatewayRefundOverride = null,
+        decimal? walletRefundOverride = null)
     {
         payment.RequestRefund(nowUtc, reason);
         unitOfWork.Repository<Payment>().Update(payment);
 
+        var loggedAmount = gatewayRefundOverride ?? payment.Amount;
         await auditService.RecordAsync(
             RefundRequestedAction,
             nameof(Payment),
             payment.PaymentId.ToString(),
-            $"source={source} | order={payment.OrderId?.ToString() ?? "none"} | amount={payment.Amount} | reason={payment.RefundReason} " +
+            $"source={source} | order={payment.OrderId?.ToString() ?? "none"} | amount={loggedAmount} | originalAmount={payment.Amount} | reason={payment.RefundReason} " +
             "| MONEY_NOT_RETURNED_YET=true",
             cancellationToken);
 
-        // Batch 51 (FIN-07): اثر برداشت بر سهم فروشنده/کمیسیون/کوپن معکوس و بدهی به مشتری شناسایی می‌شود.
+        // Batch 51 (FIN-07) / Batch 117: اثر برداشت بر سهم فروشنده/کمیسیون/کوپن به اندازهٔ باقی‌مانده معکوس می‌شود.
         if (ledgerService is not null)
-            await ledgerService.PostRefundRequestedAsync(payment, order, cancellationToken);
+            await ledgerService.PostRefundRequestedAsync(payment, order, cancellationToken, gatewayRefundOverride, walletRefundOverride);
     }
 }

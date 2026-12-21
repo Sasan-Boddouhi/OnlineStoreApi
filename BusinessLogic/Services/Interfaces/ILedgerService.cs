@@ -45,7 +45,12 @@ public interface ILedgerService
     Task PostSellerGroupDeliveredAsync(OrderSellerGroup group, CancellationToken cancellationToken = default);
 
     /// <summary>درخواست برگشت وجه: اثر برداشت بر سهم فروشنده/کمیسیون/کوپن معکوس و بدهی به مشتری شناسایی می‌شود.</summary>
-    Task PostRefundRequestedAsync(Payment payment, Order? order, CancellationToken cancellationToken = default);
+    Task PostRefundRequestedAsync(
+        Payment payment,
+        Order? order,
+        CancellationToken cancellationToken = default,
+        decimal? gatewayRefundOverride = null,
+        decimal? walletRefundOverride = null);
 
     /// <summary>تأیید برگشت وجه (پول واقعاً برگشته): بدهی مشتری تسویه و از بانک خارج می‌شود.</summary>
     Task PostRefundConfirmedAsync(Payment payment, CancellationToken cancellationToken = default);
@@ -55,6 +60,9 @@ public interface ILedgerService
 
     /// <summary>ثبت بدهی بازپس‌گیری: مطالبه از فروشنده و بازگرداندن همان مبلغ به «آمادهٔ تسویه» او.</summary>
     Task PostSellerDebtCreatedAsync(SellerDebt debt, CancellationToken cancellationToken = default);
+
+    /// <summary>Phase 17 (Batch 117): لغو بدهی بازپس‌گیری وقتی تسویهٔ در انتظار همان بسته لغو می‌شود.</summary>
+    Task PostSellerDebtCancelledAsync(SellerDebt debt, decimal waivedAmount, DateTime cancelledAtUtc, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Batch 64: برگشت وجه مرجوعی جزئی. سهم فروشنده و کمیسیون/تخفیف پلتفرم به نسبت اقلام مرجوع‌شده
@@ -79,14 +87,24 @@ public interface ILedgerService
     /// <summary>Phase 17 (Batch 108): تأیید واریز کارت‌به‌کارت / بانکی سفارش توسط ادمین.</summary>
     Task PostBankTransferConfirmedAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default);
 
-    /// <summary>Phase 17 (Batch 110/114): معکوس‌سازی سند سفارش کارت‌به‌کارت تأییدشده هنگام لغو یا مرجوعی.</summary>
-    Task PostBankTransferRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default, decimal? bankAmountOverride = null);
+    /// <summary>Phase 17 (Batch 110/114/117): معکوس‌سازی سند سفارش کارت‌به‌کارت تأییدشده هنگام لغو یا مرجوعی.</summary>
+    Task PostBankTransferRefundedAsync(
+        Order order,
+        DateTime occurredAtUtc,
+        CancellationToken cancellationToken = default,
+        decimal? bankAmountOverride = null,
+        decimal? walletAmountOverride = null);
 
     /// <summary>Phase 17 (Batch 110): ثبت وصول وجه سفارش پرداخت در محل (COD) هنگام تحویل کامل.</summary>
     Task PostCodCollectedAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default);
 
-    /// <summary>Phase 17 (Batch 110/114): معکوس‌سازی سند سفارش COD وصول‌شده هنگام مرجوعی.</summary>
-    Task PostCodRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default, decimal? bankAmountOverride = null);
+    /// <summary>Phase 17 (Batch 110/114/117): معکوس‌سازی سند سفارش COD وصول‌شده هنگام مرجوعی.</summary>
+    Task PostCodRefundedAsync(
+        Order order,
+        DateTime occurredAtUtc,
+        CancellationToken cancellationToken = default,
+        decimal? bankAmountOverride = null,
+        decimal? walletAmountOverride = null);
 
     /// <summary>فهرست صفحه‌بندی‌شدهٔ اسناد دفتر با فیلتر سفارش/فروشنده/حساب/بازهٔ زمانی.</summary>
     Task<PagedResult<LedgerTransactionDto>> GetLedgerAsync(
