@@ -35,6 +35,9 @@ public sealed class ExceptionHandlingMiddleware
         {
             _logger.LogWarning(ex, "Application exception: {Code} - {Message}", ex.Code, ex.Message);
 
+            if (context.Response.HasStarted)
+                return;
+
             context.Response.StatusCode = ex.StatusCode;
             context.Response.ContentType = "application/problem+json";
 
@@ -87,6 +90,13 @@ public sealed class ExceptionHandlingMiddleware
             _logger.LogWarning(ex, "Unique constraint violation");
 
             await WriteConflictAsync(context, ErrorCodes.DuplicateRecord.Code, ErrorCodes.DuplicateRecord.Message);
+        }
+        catch (Exception ex) when (DatabaseErrorClassifier.IsForeignKeyViolation(ex))
+        {
+            // Phase 17 (Batch 113): نقض کلید خارجی (حذف رکورد دارای وابستگی یا رقابت هم‌زمان) -> 409 Conflict.
+            _logger.LogWarning(ex, "Foreign key constraint violation");
+
+            await WriteConflictAsync(context, ErrorCodes.ResourceInUse.Code, ErrorCodes.ResourceInUse.Message);
         }
         catch (ValidationException ex)
         {

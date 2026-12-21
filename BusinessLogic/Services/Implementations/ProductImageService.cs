@@ -194,9 +194,26 @@ namespace BusinessLogic.Services.Implementations
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-            // Batch 48c: StorageService نام فایل را از آدرس می‌گیرد؛ آدرس خارجی با همان نام فایل نباید فایل آپلودشده را پاک کند.
+            // Batch 48c / Phase 17 (Batch 113): اگر تصویر هنوز در سابقهٔ سفارش‌ها یا رکورد دیگری ارجاع دارد، فایل دیسک حفظ می‌شود.
             if (IsLocalUploadUrl(image.Url))
-                await _storageService.DeleteAsync(image.Url, cancellationToken);
+            {
+                var orderItemRepo = _unitOfWork.Repository<OrderItem>();
+                var usedInOrders = orderItemRepo is not null
+                    && await orderItemRepo.AnyAsync(oi => oi.ProductImageUrl == image.Url, cancellationToken);
+                var usedElsewhere = await _unitOfWork.Repository<ProductImage>()
+                    .AnyAsync(i => i.Url == image.Url, cancellationToken);
+
+                if (usedInOrders || usedElsewhere)
+                {
+                    _logger.LogInformation(
+                        "Disk file for image {ImageId} ({Url}) retained because it is referenced by historical orders or another image",
+                        imageId, image.Url);
+                }
+                else
+                {
+                    await _storageService.DeleteAsync(image.Url, cancellationToken);
+                }
+            }
 
             _logger.LogInformation("Image {ImageId} removed from product {ProductId}", imageId, productId);
         }

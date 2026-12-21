@@ -31,6 +31,27 @@ internal static class DatabaseErrorClassifier
         return false;
     }
 
+    /// <summary>
+    /// Phase 17 (Batch 113): تشخیص نقض کلید خارجی (FK Restrict / NO ACTION) تا حذفِ دارای وابستگی
+    /// به‌جای ۵۰۰ به ۴۰۹ Conflict (RESOURCE_IN_USE) نگاشت شود.
+    /// </summary>
+    public static bool IsForeignKeyViolation(Exception exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            switch (current.GetType().Name)
+            {
+                case "SqlException" when ReadInt(current, "Number") == 547:
+                case "SqliteException" when ReadInt(current, "SqliteExtendedErrorCode") == 787:
+                case "SqliteException" when ReadInt(current, "SqliteErrorCode") == 19
+                    && current.Message.Contains("FOREIGN KEY", StringComparison.OrdinalIgnoreCase):
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
     private static int? ReadInt(object instance, string propertyName)
         => instance.GetType().GetProperty(propertyName)?.GetValue(instance) as int?;
 }

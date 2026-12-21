@@ -186,6 +186,9 @@ public sealed class WarehouseService : IWarehouseService
                 throw new ForbiddenException("WAREHOUSE_FORBIDDEN");
         }
 
+        if (entity.SellerId is null)
+            throw new ConflictException("انبار مرکزی پلتفرم قابل حذف نیست.", "PLATFORM_WAREHOUSE_CANNOT_DELETE");
+
         var hasInventories = await _unitOfWork.Repository<Inventory>()
             .AnyAsync(i => i.WarehouseId == warehouseId, cancellationToken);
 

@@ -216,6 +216,12 @@ public sealed class UserService : IUserService
 
         EnsureNotSystemAccount(user);
 
+        if (!user.IsActive)
+        {
+            _logger.LogWarning("User is inactive for update with ID: {UserId}", dto.UserId);
+            return null;
+        }
+
         // Batch 48b: مقایسه، بررسی تکرار و ذخیره فقط با شکل استاندارد 09….
         var phone = IranianPhoneNumber.NormalizeOrThrow(dto.PhoneNumber);
 
@@ -249,6 +255,7 @@ public sealed class UserService : IUserService
 
         _mapper.Map(dto, user);
         user.PhoneNumber = phone;
+        user.Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
 
         if (!string.IsNullOrWhiteSpace(dto.DateOfBirth))
         {
@@ -340,6 +347,57 @@ public sealed class UserService : IUserService
         EnsureNotSystemAccount(user);
 
         await EnsureCanChangeAccountAsync(user, removesAccess: true, cancellationToken);
+
+        // Phase 17 (Batch 113): جلوگیری از حذف کاربری که موجودی کیف پول، سفارش فعال یا تسویه/بدهی فروشندگی باز دارد.
+        var walletRepo = _unitOfWork.Repository<Wallet>();
+        if (walletRepo is not null
+            && await walletRepo.AnyAsync(w => w.UserId == id && w.BalanceRial > 0m, cancellationToken))
+        {
+            throw new ConflictException(
+                "این کاربر دارای موجودی کیف پول است و تا زمان تسویه قابل حذف نیست.",
+                "USER_HAS_WALLET_BALANCE");
+        }
+
+        var customerRepo = _unitOfWork.Repository<Customer>();
+        var orderRepo = _unitOfWork.Repository<Order>();
+        if (customerRepo is not null && orderRepo is not null)
+        {
+            var customer = await customerRepo.FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == id), cancellationToken);
+            if (customer is not null
+                && await orderRepo.AnyAsync(
+                    o => o.CustomerId == customer.CustomerId
+                         && (o.Status == OrderStatus.Pending || o.Status == OrderStatus.Processing || o.Status == OrderStatus.Shipped),
+                    cancellationToken))
+            {
+                throw new ConflictException(
+                    "این کاربر دارای سفارش فعال است و قابل حذف نیست.",
+                    "USER_HAS_ACTIVE_ORDERS");
+            }
+        }
+
+        var sellerRepo = _unitOfWork.Repository<Seller>();
+        if (sellerRepo is not null)
+        {
+            var seller = await sellerRepo.FirstOrDefaultAsync(new Spec<Seller>().Where(s => s.UserId == id), cancellationToken);
+            if (seller is not null)
+            {
+                var payoutRepo = _unitOfWork.Repository<SellerPayout>();
+                var hasPendingPayout = payoutRepo is not null
+                    && await payoutRepo.AnyAsync(p => p.SellerId == seller.SellerId && p.Status == PayoutStatus.Pending, cancellationToken);
+
+                var debtRepo = _unitOfWork.Repository<SellerDebt>();
+                var hasOpenDebt = debtRepo is not null
+                    && await debtRepo.AnyAsync(d => d.SellerId == seller.SellerId && d.RemainingAmount > 0m, cancellationToken);
+
+                if (hasPendingPayout || hasOpenDebt)
+                {
+                    throw new ConflictException(
+                        "این کاربر دارای تسویه یا بدهی فروشندگی باز است و قابل حذف نیست.",
+                        "USER_HAS_OPEN_SETTLEMENTS");
+                }
+            }
+        }
+
         await DeactivateAndRevokeSessionsAsync(user, cancellationToken);
 
         _logger.LogInformation("User {UserId} deactivated by delete request", id);
@@ -418,7 +476,46 @@ public sealed class UserService : IUserService
             token.RevokedAtUtc = now;
         }
 
+        // Phase 17 (Batch 113): غیرفعال‌سازی هم‌زمان فروشگاه و پیشنهادهای فروش کاربر تا فروشگاه کاربر حذف‌شده سفارش نگیرد.
+        var sellerRepo = _unitOfWork.Repository<Seller>();
+        if (sellerRepo is not null)
+        {
+            var seller = await sellerRepo.FirstOrDefaultAsync(
+                new Spec<Seller>().Where(s => s.UserId == user.UserId).AsTracking(),
+                cancellationToken);
+            if (seller is not null && !seller.IsStoreDefault)
+            {
+                seller.IsActive = false;
+                sellerRepo.Update(seller);
+
+                var listingRepo = _unitOfWork.Repository<SellerProduct>();
+                if (listingRepo is not null)
+                {
+                    var activeListings = await listingRepo.ListAsync(
+                        new Spec<SellerProduct>()
+                            .Where(l => l.SellerId == seller.SellerId && l.Status != SellerProductStatus.Inactive)
+                            .AsTracking(),
+                        cancellationToken);
+                    foreach (var listing in activeListings)
+                    {
+                        listing.Status = SellerProductStatus.Inactive;
+                        listingRepo.Update(listing);
+                    }
+                }
+            }
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (_auditService is not null)
+        {
+            await _auditService.RecordAsync(
+                "User.Deactivated",
+                nameof(User),
+                user.UserId.ToString(),
+                $"sessions={sessions.Count} | tokens={tokens.Count}",
+                cancellationToken);
+        }
 
         if (_tokenValidationService is not null)
             await _tokenValidationService.InvalidateUserSessionsAsync(user.UserId, cancellationToken);
@@ -692,6 +789,7 @@ public sealed class UserService : IUserService
 
             var user = _mapper.Map<User>(dto);
             user.PhoneNumber = phone;
+            user.Email = string.IsNullOrWhiteSpace(dto.Email) ? null : dto.Email.Trim();
             user.PasswordHash = _passwordHasher.Hash(dto.Password);
             user.SecurityStamp = Guid.NewGuid().ToString();
             user.IsActive = true;

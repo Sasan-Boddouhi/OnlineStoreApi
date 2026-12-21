@@ -249,15 +249,28 @@ public sealed class SellerService : ISellerService
         if (entity == null)
             throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
 
-        // حذف فروشنده‌ای که Listing یا انبار دارد، داده‌های وابسته را از بین می‌برد.
+        // Phase 17 (Batch 113): فروشندهٔ پیش‌فرض فروشگاه قابل حذف نیست و تمام ۷ کلید خارجی Restrict بررسی می‌شوند.
+        if (entity.IsStoreDefault)
+            throw new ConflictException("فروشندهٔ پیش‌فرض فروشگاه قابل حذف نیست.", "DEFAULT_SELLER_CANNOT_DELETE");
+
         var hasListings = await _unitOfWork.Repository<SellerProduct>()
             .AnyAsync(l => l.SellerId == sellerId, cancellationToken);
         var hasWarehouses = await _unitOfWork.Repository<Warehouse>()
             .AnyAsync(w => w.SellerId == sellerId, cancellationToken);
+        var bankRepo = _unitOfWork.Repository<SellerBankAccount>();
+        var hasBankAccount = bankRepo is not null && await bankRepo.AnyAsync(b => b.SellerId == sellerId, cancellationToken);
+        var groupRepo = _unitOfWork.Repository<OrderSellerGroup>();
+        var hasOrderGroups = groupRepo is not null && await groupRepo.AnyAsync(g => g.SellerId == sellerId, cancellationToken);
+        var payoutRepo = _unitOfWork.Repository<SellerPayout>();
+        var hasPayouts = payoutRepo is not null && await payoutRepo.AnyAsync(p => p.SellerId == sellerId, cancellationToken);
+        var debtRepo = _unitOfWork.Repository<SellerDebt>();
+        var hasDebts = debtRepo is not null && await debtRepo.AnyAsync(d => d.SellerId == sellerId, cancellationToken);
+        var reviewRepo = _unitOfWork.Repository<SellerReview>();
+        var hasReviews = reviewRepo is not null && await reviewRepo.AnyAsync(r => r.SellerId == sellerId, cancellationToken);
 
-        if (hasListings || hasWarehouses)
+        if (hasListings || hasWarehouses || hasBankAccount || hasOrderGroups || hasPayouts || hasDebts || hasReviews)
             throw new ConflictException(
-                "این فروشنده پیشنهاد فروش یا انبار دارد و قابل حذف نیست؛ ابتدا آن‌ها را غیرفعال کنید.",
+                "این فروشنده دارای سوابق وابسته (پیشنهاد فروش، انبار، حساب بانکی، سفارش، تسویه، بدهی یا دیدگاه) است و قابل حذف نیست؛ ابتدا آن را غیرفعال کنید.",
                 "SELLER_HAS_DEPENDENCIES");
 
         _unitOfWork.Repository<Seller>().Delete(entity);
@@ -469,13 +482,16 @@ public sealed class SellerService : ISellerService
         if (seller.Status != SellerStatus.Approved || !seller.IsActive)
             throw new ConflictException("فروشنده تأیید نشده است و نمی‌تواند پیشنهاد فروش بسازد.", "SELLER_NOT_APPROVED");
 
-        // Phase 6: پیشنهاد فروش روی یک واریانت مشخص ساخته می‌شود، نه روی محصول کلی.
-        var variant = await _unitOfWork.Repository<ProductVariant>().GetByIdAsync(dto.VariantId, cancellationToken);
+        // Phase 6 / Batch 113: پیشنهاد فروش فقط روی واریانت و محصول فعال مجاز است.
+        var variant = await _unitOfWork.Repository<ProductVariant>().FirstOrDefaultAsync(
+            new Spec<ProductVariant>().Where(v => v.VariantId == dto.VariantId).Include(v => v.Product),
+            cancellationToken)
+            ?? await _unitOfWork.Repository<ProductVariant>().GetByIdAsync(dto.VariantId, cancellationToken);
         if (variant == null)
             throw new NotFoundException("واریانت محصول یافت نشد.", "VARIANT_NOT_FOUND");
 
-        if (!variant.IsActive)
-            throw new ConflictException("این واریانت غیرفعال است و قابل عرضه نیست.", "VARIANT_INACTIVE");
+        if (!variant.IsActive || (variant.Product is not null && !variant.Product.IsActive))
+            throw new ConflictException("این واریانت یا محصول غیرفعال است و قابل عرضه نیست.", "VARIANT_INACTIVE");
 
         var duplicate = await _unitOfWork.Repository<SellerProduct>()
             .AnyAsync(l => l.SellerId == dto.SellerId && l.VariantId == dto.VariantId, cancellationToken);
@@ -485,9 +501,6 @@ public sealed class SellerService : ISellerService
 
         var entity = _mapper.Map<SellerProduct>(dto);
 
-        // ناوبری را دستی پر می‌کنیم تا نگاشت خروجی به ProductId دسترسی داشته باشد.
-        entity.Variant = variant;
-
         await _unitOfWork.Repository<SellerProduct>().AddAsync(entity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -495,7 +508,10 @@ public sealed class SellerService : ISellerService
             "Listing {ListingId} created for seller {SellerId}, variant {VariantId}, product {ProductId}",
             entity.ListingId, entity.SellerId, variant.VariantId, variant.ProductId);
 
-        return _mapper.Map<SellerProductDto>(entity);
+        var result = _mapper.Map<SellerProductDto>(entity);
+        if (result is not null)
+            result.ProductId = variant.ProductId;
+        return result!;
     }
 
     public async Task<SellerProductDto> GetListingAsync(int listingId, CancellationToken cancellationToken = default)
@@ -573,6 +589,28 @@ public sealed class SellerService : ISellerService
         if (entity.SellerId != sellerId)
             throw new ForbiddenException("شما مجاز به ویرایش این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
 
+        // Phase 17 (Batch 113): جلوگیری از فعال‌سازی لیستینگ روی محصول/واریانت حذف‌شده یا توسط فروشندهٔ غیرفعال/معلق.
+        var sellerRepo = _unitOfWork.Repository<Seller>();
+        if (sellerRepo is not null)
+        {
+            var seller = await sellerRepo.GetByIdAsync(sellerId, cancellationToken);
+            if (seller is not null && (!seller.IsActive || seller.Status != SellerStatus.Approved))
+                throw new ConflictException("فروشنده غیرفعال یا تأییدنشده است و نمی‌تواند پیشنهاد فروش را ویرایش کند.", "SELLER_NOT_APPROVED");
+        }
+
+        if (dto.Status == SellerProductStatus.Active)
+        {
+            var variantRepo = _unitOfWork.Repository<ProductVariant>();
+            if (variantRepo is not null)
+            {
+                var variant = await variantRepo.FirstOrDefaultAsync(
+                    new Spec<ProductVariant>().Where(v => v.VariantId == entity.VariantId).Include(v => v.Product),
+                    cancellationToken);
+                if (variant is not null && (!variant.IsActive || (variant.Product is not null && !variant.Product.IsActive)))
+                    throw new ConflictException("این محصول یا واریانت غیرفعال است و پیشنهاد فروش آن قابل فعال‌سازی نیست.", "VARIANT_INACTIVE");
+            }
+        }
+
         _mapper.Map(dto, entity);
 
         _unitOfWork.Repository<SellerProduct>().Update(entity);
@@ -587,31 +625,59 @@ public sealed class SellerService : ISellerService
     {
         _logger.LogInformation("Deleting listing {ListingId} for seller {SellerId}", listingId, sellerId);
 
+        // Phase 17 (Batch 113): بررسی وجود و مالکیت پیش از بازکردن تراکنش (حذف نشت تراکنش روی null).
+        var listing = await _unitOfWork.Repository<SellerProduct>().GetByIdAsync(listingId, cancellationToken);
+        if (listing == null)
+            return false;
+
+        if (listing.SellerId != sellerId)
+            throw new ForbiddenException("شما مجاز به حذف این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            var listing = await _unitOfWork.Repository<SellerProduct>().GetByIdAsync(listingId, cancellationToken);
-            if (listing == null)
-                return false;
+            var orderItemRepo = _unitOfWork.Repository<OrderItem>();
+            var hasActiveOrders = orderItemRepo is not null
+                && await orderItemRepo.AnyAsync(oi => oi.ListingId == listingId, cancellationToken);
 
-            // Check ownership
-            if (listing.SellerId != sellerId)
-                throw new ForbiddenException("شما مجاز به حذف این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
+            var cartItemRepo = _unitOfWork.Repository<CartItem>();
+            var hasCartItems = cartItemRepo is not null
+                && await cartItemRepo.AnyAsync(ci => ci.ListingId == listingId, cancellationToken);
 
-            // Check for active orders (OrderItem referencing this listing)
-            var hasActiveOrders = await _unitOfWork.Repository<OrderItem>()
-                .AnyAsync(oi => oi.ListingId == listingId, cancellationToken);
+            var inventoryRepo = _unitOfWork.Repository<Inventory>();
+            var hasPositiveStock = inventoryRepo is not null
+                && await inventoryRepo.AnyAsync(i => i.ListingId == listingId && i.Quantity > 0m, cancellationToken);
 
-            if (hasActiveOrders)
+            if (hasActiveOrders || hasCartItems || hasPositiveStock)
             {
-                // Mark as Inactive instead of deleting
+                // حذف نرم برای جلوگیری از خطای 500 سبد خرید یا از بین رفتن بی‌صدای موجودی انبار/سابقه سفارش.
                 listing.Status = SellerProductStatus.Inactive;
                 _unitOfWork.Repository<SellerProduct>().Update(listing);
-                _logger.LogInformation("Listing {ListingId} has active orders; marked as Inactive", listingId);
+                _logger.LogInformation(
+                    "Listing {ListingId} has orders/carts/stock; marked as Inactive instead of hard delete",
+                    listingId);
             }
             else
             {
-                // Safe to delete
+                if (inventoryRepo is not null)
+                {
+                    var zeroInventories = await inventoryRepo.ListAsync(
+                        new Spec<Inventory>().Where(i => i.ListingId == listingId).AsTracking(),
+                        cancellationToken);
+                    foreach (var inv in zeroInventories)
+                        inventoryRepo.Delete(inv);
+                }
+
+                var tierRepo = _unitOfWork.Repository<SellerProductPriceTier>();
+                if (tierRepo is not null)
+                {
+                    var tiers = await tierRepo.ListAsync(
+                        new Spec<SellerProductPriceTier>().Where(t => t.ListingId == listingId).AsTracking(),
+                        cancellationToken);
+                    foreach (var tier in tiers)
+                        tierRepo.Delete(tier);
+                }
+
                 _unitOfWork.Repository<SellerProduct>().Delete(listing);
                 _logger.LogInformation("Listing {ListingId} deleted", listingId);
             }
@@ -641,17 +707,16 @@ public sealed class SellerService : ISellerService
         if (newPrice <= 0)
             throw new BusinessException("قیمت باید بزرگ‌تر از صفر باشد.", "INVALID_PRICE");
 
+        var listing = await _unitOfWork.Repository<SellerProduct>().GetByIdAsync(listingId, cancellationToken);
+        if (listing == null)
+            return null;
+
+        if (listing.SellerId != sellerId)
+            throw new ForbiddenException("شما مجاز به تغییر قیمت این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            var listing = await _unitOfWork.Repository<SellerProduct>().GetByIdAsync(listingId, cancellationToken);
-            if (listing == null)
-                return null;
-
-            // Check ownership
-            if (listing.SellerId != sellerId)
-                throw new ForbiddenException("شما مجاز به تغییر قیمت این پیشنهاد فروش نیستید.", "LISTING_FORBIDDEN");
-
             listing.Price = newPrice;
             _unitOfWork.Repository<SellerProduct>().Update(listing);
             await _unitOfWork.SaveChangesAsync(cancellationToken);

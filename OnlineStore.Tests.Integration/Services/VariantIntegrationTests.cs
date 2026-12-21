@@ -718,8 +718,14 @@ public class VariantIntegrationTests : BaseIntegrationTest
     [Fact]
     public async Task DeleteVariantAsync_NoDependencies_DeletesVariant()
     {
-        // Arrange
+        // Arrange — محصول فعال باید حداقل یک واریانت فعال داشته باشد (Batch 113)
         var product = await CreateProductAsync();
+        await ProductService.CreateVariantAsync(new CreateProductVariantDto
+        {
+            ProductId = product.ProductId,
+            Name = "KeepActive",
+            Sku = $"SKU-KEEP-{Guid.NewGuid():N}"
+        });
         var variant = await ProductService.CreateVariantAsync(new CreateProductVariantDto
         {
             ProductId = product.ProductId,
@@ -728,7 +734,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         });
 
         // Act
-        var deleted = await ProductService.DeleteVariantAsync(variant.VariantId);
+        var deleted = await ProductService.DeleteVariantAsync(product.ProductId, variant.VariantId);
 
         // Assert
         deleted.Should().BeTrue();
@@ -759,7 +765,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         });
 
         // Act & Assert
-        var act = async () => await ProductService.DeleteVariantAsync(variant.VariantId);
+        var act = async () => await ProductService.DeleteVariantAsync(product.ProductId, variant.VariantId);
         await act.Should().ThrowAsync<ConflictException>() // Batch 54 (API-06): variant in use is 409
             .WithMessage("*فعال*");
     }
@@ -807,7 +813,7 @@ public class VariantIntegrationTests : BaseIntegrationTest
         await DbContext.SaveChangesAsync();
 
         // Act & Assert
-        var act = async () => await ProductService.DeleteVariantAsync(variant.VariantId);
+        var act = async () => await ProductService.DeleteVariantAsync(product.ProductId, variant.VariantId);
         await act.Should().ThrowAsync<ConflictException>() // Batch 54 (API-06): variant in use is 409
             .WithMessage("*سفارش*");
     }

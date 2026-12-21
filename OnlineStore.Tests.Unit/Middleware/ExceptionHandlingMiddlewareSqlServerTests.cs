@@ -48,10 +48,23 @@ public class ExceptionHandlingMiddlewareSqlServerTests
     }
 
     [Fact]
+    public async Task ForeignKeyViolation_WrappedInDbUpdateException_Returns409ResourceInUse()
+    {
+        // Phase 17 (Batch 113): 547 = نقض کلید خارجی → 409 RESOURCE_IN_USE بدون نشت جزئیات دیتابیس.
+        var wrapped = new DbUpdateException("save failed", CreateSqlException(547));
+
+        var (status, body) = await InvokeAsync(wrapped);
+
+        status.Should().Be((int)HttpStatusCode.Conflict);
+        body.GetProperty("code").GetString().Should().Be("RESOURCE_IN_USE");
+        AssertNoDatabaseDetails(body);
+    }
+
+    [Fact]
     public async Task OtherSqlServerError_StaysInternalServerError()
     {
-        // 547 = نقض کلید خارجی؛ تعارض یکتا نیست و نباید 409 شود.
-        var wrapped = new DbUpdateException("save failed", CreateSqlException(547));
+        // خطای SQL غیرتعارضی (مانند 50000) همچنان 500 INTERNAL_ERROR برمی‌گرداند.
+        var wrapped = new DbUpdateException("save failed", CreateSqlException(50000));
 
         var (status, body) = await InvokeAsync(wrapped);
 

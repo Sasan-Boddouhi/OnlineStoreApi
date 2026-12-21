@@ -188,9 +188,14 @@ public sealed class StoreSettingsService : IStoreSettingsService
 
         var variant = await _unitOfWork.Repository<ProductVariant>()
             .FirstOrDefaultAsync(
-                new Spec<ProductVariant>().Where(v => v.VariantId == variantId && v.ProductId == productId),
+                new Spec<ProductVariant>()
+                    .Where(v => v.VariantId == variantId && v.ProductId == productId)
+                    .Include(v => v.Product),
                 cancellationToken)
             ?? throw new NotFoundException("تنوع محصول یافت نشد.", "VARIANT_NOT_FOUND");
+
+        if (!variant.IsActive || variant.Product is null || !variant.Product.IsActive)
+            throw new ConflictException("این محصول یا واریانت غیرفعال است و امکان ثبت پیشنهاد فروش وجود ندارد.", "PRODUCT_INACTIVE");
 
         var defaultSeller = await EnsureDefaultStoreSellerAsync(cancellationToken);
 

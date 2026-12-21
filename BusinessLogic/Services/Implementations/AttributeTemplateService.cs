@@ -167,6 +167,16 @@ public sealed class AttributeTemplateService : IAttributeTemplateService
         if (usedInCategories)
             throw new ConflictException("این ویژگی به یک یا چند دسته‌بندی متصل است؛ ابتدا اتصال آن را حذف کنید.", "ATTRIBUTE_ASSIGNED_TO_CATEGORY");
 
+        var attrValueRepo = _unitOfWork.Repository<ProductAttributeValue>();
+        if (attrValueRepo is not null
+            && await attrValueRepo.AnyAsync(
+                v => v.AttributeDefinitionId == id
+                     || (v.AttributeOptionId != null && v.AttributeOption != null && v.AttributeOption.AttributeDefinitionId == id),
+                cancellationToken))
+        {
+            throw new ConflictException("این ویژگی در مقادیر واریانت محصولات استفاده شده و قابل حذف نیست.", "ATTRIBUTE_IN_USE");
+        }
+
         repo.Delete(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
@@ -217,6 +227,13 @@ public sealed class AttributeTemplateService : IAttributeTemplateService
 
         if (await _unitOfWork.Repository<ProductSpecValue>().AnyAsync(v => v.AttributeOptionId == optionId, cancellationToken))
             throw new ConflictException("این گزینه در مشخصات محصولات استفاده شده و قابل حذف نیست.", "ATTRIBUTE_OPTION_IN_USE");
+
+        var attrValueRepo = _unitOfWork.Repository<ProductAttributeValue>();
+        if (attrValueRepo is not null
+            && await attrValueRepo.AnyAsync(v => v.AttributeOptionId == optionId, cancellationToken))
+        {
+            throw new ConflictException("این گزینه در مقادیر واریانت محصولات استفاده شده و قابل حذف نیست.", "ATTRIBUTE_OPTION_IN_USE");
+        }
 
         optionRepo.Delete(option);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

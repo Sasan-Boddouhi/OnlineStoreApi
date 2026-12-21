@@ -332,12 +332,13 @@ public class ProductsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<ActionResult> DeleteVariant(
         int id,
         int variantId,
         CancellationToken cancellationToken)
     {
-        var success = await _productService.DeleteVariantAsync(variantId, cancellationToken);
+        var success = await _productService.DeleteVariantAsync(id, variantId, cancellationToken);
         if (!success)
             return NotFound();
 

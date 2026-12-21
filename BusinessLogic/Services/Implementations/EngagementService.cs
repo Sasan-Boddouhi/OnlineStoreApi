@@ -165,7 +165,7 @@ public sealed class EngagementService : IEngagementService
     {
         var variant = await _unitOfWork.Repository<ProductVariant>().FirstOrDefaultAsync(
             new Spec<ProductVariant>()
-                .Where(v => v.VariantId == variantId && v.IsActive)
+                .Where(v => v.VariantId == variantId && v.IsActive && v.Product.IsActive)
                 .Include(v => v.Product),
             cancellationToken)
             ?? throw new NotFoundException("تنوع محصول یافت نشد.", "VARIANT_NOT_FOUND");

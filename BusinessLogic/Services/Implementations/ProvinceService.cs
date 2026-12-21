@@ -186,6 +186,10 @@ public sealed class ProvinceService : IProvinceService
         if (cityRepo != null && await cityRepo.AnyAsync(c => c.ProvinceId == id, cancellationToken))
             throw new ConflictException("این استان دارای شهر است و قابل حذف نیست.", "PROVINCE_HAS_CITIES");
 
+        var zoneRepo = _unitOfWork.Repository<ShippingMethodZone>();
+        if (zoneRepo is not null && await zoneRepo.AnyAsync(z => z.ProvinceId == id, cancellationToken))
+            throw new ConflictException("این استان دارای تعرفهٔ ارسال استانی است و قابل حذف نیست.", "PROVINCE_HAS_SHIPPING_ZONES");
+
         _unitOfWork.Repository<Province>().Delete(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

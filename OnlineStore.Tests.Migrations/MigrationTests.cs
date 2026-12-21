@@ -1400,4 +1400,34 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         await db.MigrateToAsync("20261220110749_Phase17_Batch108_ContactAndAlternativePayments");
         (await db.ScalarAsync<int>(sellerOrdersReadSql)).Should().Be(1, "Rollback restores Seller orders.read idempotently");
     }
+
+    // ==================== Phase 17 Batch 113 — Harden Delete Behaviors (Restrict) ====================
+
+    [Fact]
+    public async Task Phase17_Batch113_HardenDeleteBehaviors_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261221053241_Phase17_Batch112_RevokeSellerOrdersRead");
+
+        await db.MigrateToAsync("20261221070853_Phase17_Batch113_HardenDeleteBehaviors");
+        const string restrictCountSql = @"
+            SELECT COUNT(*) FROM sys.foreign_keys
+            WHERE name IN (
+                'FK_Address_User_UserId',
+                'FK_CartItem_ProductVariant_VariantId',
+                'FK_OrderItem_Order_OrderId',
+                'FK_SellerProduct_Seller_SellerId'
+            ) AND delete_referential_action = 0";
+
+        (await db.ScalarAsync<int>(restrictCountSql))
+            .Should().Be(4, "Batch 113 sets all 4 FKs to NO_ACTION/Restrict");
+
+        await db.MigrateToAsync("20261221053241_Phase17_Batch112_RevokeSellerOrdersRead");
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.foreign_keys
+            WHERE name IN ('FK_Address_User_UserId','FK_OrderItem_Order_OrderId','FK_SellerProduct_Seller_SellerId')
+              AND delete_referential_action = 1"))
+            .Should().Be(3, "Rollback restores prior Cascade actions");
+    }
 }

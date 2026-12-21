@@ -594,9 +594,9 @@ public sealed class ProductService : IProductService
         try
         {
             var entity = await _unitOfWork.Repository<Product>().GetByIdAsync(dto.ProductId, cancellationToken);
-            if (entity == null)
+            if (entity == null || !entity.IsActive)
             {
-                _logger.LogWarning("Product not found: {ProductId}", dto.ProductId);
+                _logger.LogWarning("Product not found or inactive: {ProductId}", dto.ProductId);
                 return null;
             }
 
@@ -680,6 +680,25 @@ public sealed class ProductService : IProductService
             {
                 listing.Status = SellerProductStatus.Inactive;
                 _unitOfWork.Repository<SellerProduct>().Update(listing);
+            }
+
+            // Phase 17 (Batch 113): واریانت‌های محصول حذف‌شده نیز غیرفعال می‌شوند تا لیستینگ/هشدار جدید روی آن ثبت نشود.
+            var variantRepo = _unitOfWork.Repository<ProductVariant>();
+            if (variantRepo is not null)
+            {
+                var variants = await variantRepo.ListAsync(
+                    new Spec<ProductVariant>()
+                        .Where(v => v.ProductId == id && v.IsActive)
+                        .AsTracking(),
+                    cancellationToken);
+                if (variants is not null)
+                {
+                    foreach (var v in variants)
+                    {
+                        v.IsActive = false;
+                        variantRepo.Update(v);
+                    }
+                }
             }
 
             await _auditService.RecordAsync(
@@ -1432,13 +1451,13 @@ public sealed class ProductService : IProductService
     {
         _logger.LogInformation("Updating variant {VariantId}", variantId);
 
+        var variant = await _unitOfWork.Repository<ProductVariant>().GetByIdAsync(variantId, cancellationToken);
+        if (variant == null)
+            return null;
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            var variant = await _unitOfWork.Repository<ProductVariant>().GetByIdAsync(variantId, cancellationToken);
-            if (variant == null)
-                return null;
-
             // Validate SKU uniqueness if changed
             var sku = string.IsNullOrWhiteSpace(dto.Sku) ? null : dto.Sku.Trim();
             if (sku is not null && sku != variant.Sku)
@@ -1543,64 +1562,110 @@ public sealed class ProductService : IProductService
         }
     }
 
-    public async Task<bool> DeleteVariantAsync(int variantId, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteVariantAsync(int productId, int variantId, CancellationToken cancellationToken = default)
     {
-        _logger.LogInformation("Deleting variant {VariantId}", variantId);
+        _logger.LogInformation("Deleting variant {VariantId} for product {ProductId}", variantId, productId);
+
+        // Phase 17 (Batch 113): بررسی وجود و تعلق واریانت به محصول پیش از بازکردن تراکنش (رفع نشت تراکنش و حذف بین‌محصولی).
+        var variant = await _unitOfWork.Repository<ProductVariant>().FirstOrDefaultAsync(
+            new Spec<ProductVariant>().Where(v => v.VariantId == variantId && v.ProductId == productId).AsTracking(),
+            cancellationToken);
+        if (variant == null)
+            return false;
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            var variant = await _unitOfWork.Repository<ProductVariant>().GetByIdAsync(variantId, cancellationToken);
-            if (variant == null)
-                return false;
-
             // Check for active listings (SellerProduct) referencing this variant
-            var hasActiveListings = await _unitOfWork.Repository<SellerProduct>()
-                .AnyAsync(l => l.VariantId == variantId && l.Status == SellerProductStatus.Active, cancellationToken);
+            var listingRepo = _unitOfWork.Repository<SellerProduct>();
+            var hasActiveListings = listingRepo is not null
+                && await listingRepo.AnyAsync(l => l.VariantId == variantId && l.Status == SellerProductStatus.Active, cancellationToken);
 
             if (hasActiveListings)
             {
                 _logger.LogWarning("Cannot delete variant {VariantId} - has active listings", variantId);
-                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
                 throw new ConflictException(
                     "این واریانت پیشنهاد فروش فعال دارد و قابل حذف نیست. ابتدا پیشنهادهای فروش را غیرفعال کنید.",
                     "VARIANT_HAS_ACTIVE_LISTINGS");
             }
 
-            // Check for OrderItems referencing this variant via listings
-            var listingIds = await _unitOfWork.Repository<SellerProduct>()
-                .ListAsync(new Spec<SellerProduct>().Where(l => l.VariantId == variantId), cancellationToken);
+            var listings = listingRepo is not null
+                ? await listingRepo.ListAsync(new Spec<SellerProduct>().Where(l => l.VariantId == variantId), cancellationToken)
+                : (IReadOnlyList<SellerProduct>)Array.Empty<SellerProduct>();
 
-            var listingIdsList = listingIds.Select(l => l.ListingId).ToList();
+            var listingIdsList = listings.Select(l => l.ListingId).ToList();
 
-            if (listingIdsList.Count > 0)
+            var orderItemRepo = _unitOfWork.Repository<OrderItem>();
+            var hasOrderItems = orderItemRepo is not null
+                && await orderItemRepo.AnyAsync(
+                    oi => oi.VariantId == variantId || (listingIdsList.Count > 0 && listingIdsList.Contains(oi.ListingId)),
+                    cancellationToken);
+
+            if (hasOrderItems)
             {
-                var hasOrderItems = await _unitOfWork.Repository<OrderItem>()
-                    .AnyAsync(oi => listingIdsList.Contains(oi.ListingId), cancellationToken);
+                _logger.LogWarning("Cannot delete variant {VariantId} - has order items", variantId);
+                throw new ConflictException(
+                    "این واریانت دارای سفارش ثبت‌شده است و قابل حذف نیست.",
+                    "VARIANT_HAS_ORDERS");
+            }
 
-                if (hasOrderItems)
-                {
-                    _logger.LogWarning("Cannot delete variant {VariantId} - has order items", variantId);
-                    await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            if (listings.Count > 0)
+            {
+                _logger.LogWarning("Cannot delete variant {VariantId} - has {Count} listings", variantId, listings.Count);
+                throw new ConflictException(
+                    "این واریانت دارای پیشنهاد فروش (حتی غیرفعال) است و قابل حذف فیزیکی نیست؛ آن را غیرفعال کنید.",
+                    "VARIANT_HAS_LISTINGS");
+            }
+
+            var imageRepo = _unitOfWork.Repository<ProductImage>();
+            if (imageRepo is not null && await imageRepo.AnyAsync(i => i.VariantId == variantId, cancellationToken))
+                throw new ConflictException("این واریانت دارای تصویر متصل است و قابل حذف نیست.", "VARIANT_HAS_IMAGES");
+
+            var cartItemRepo = _unitOfWork.Repository<CartItem>();
+            if (cartItemRepo is not null && await cartItemRepo.AnyAsync(ci => ci.VariantId == variantId, cancellationToken))
+                throw new ConflictException("این واریانت در سبد خرید مشتریان قرار دارد و قابل حذف نیست.", "VARIANT_IN_CARTS");
+
+            var stockAlertRepo = _unitOfWork.Repository<StockAlertSubscription>();
+            if (stockAlertRepo is not null
+                && await stockAlertRepo.AnyAsync(s => s.VariantId == variantId && s.NotifiedAtUtc == null, cancellationToken))
+            {
+                throw new ConflictException("برای این واریانت اشتراک فعال اطلاع‌رسانی موجودی ثبت شده و قابل حذف نیست.", "VARIANT_HAS_STOCK_ALERTS");
+            }
+
+            var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId, cancellationToken);
+            if (product is { IsActive: true } && variant.IsActive)
+            {
+                var otherActiveCount = await _unitOfWork.Repository<ProductVariant>().CountAsync(
+                    new Spec<ProductVariant>().Where(v => v.ProductId == productId && v.IsActive && v.VariantId != variantId),
+                    cancellationToken);
+                if (otherActiveCount == 0)
                     throw new ConflictException(
-                        "این واریант دارای سفارش ثبت‌شده است و قابل حذف نیست.",
-                        "VARIANT_HAS_ORDERS");
-                }
+                        "محصول فعال باید حداقل یک واریانت فعال داشته باشد.",
+                        "PRODUCT_REQUIRES_VARIANT");
             }
 
             // Delete attribute values first
-            var attrValues = await _unitOfWork.Repository<ProductAttributeValue>()
-                .ListAsync(new Spec<ProductAttributeValue>().Where(v => v.VariantId == variantId), cancellationToken);
-
-            foreach (var av in attrValues)
+            var attrValueRepo = _unitOfWork.Repository<ProductAttributeValue>();
+            if (attrValueRepo is not null)
             {
-                _unitOfWork.Repository<ProductAttributeValue>().Delete(av);
+                var attrValues = await attrValueRepo.ListAsync(
+                    new Spec<ProductAttributeValue>().Where(v => v.VariantId == variantId).AsTracking(),
+                    cancellationToken);
+
+                foreach (var av in attrValues)
+                    attrValueRepo.Delete(av);
             }
 
             // Delete the variant
             _unitOfWork.Repository<ProductVariant>().Delete(variant);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            if (_cacheService is not null)
+            {
+                await _cacheService.RemoveAsync($"products:{productId}", cancellationToken);
+                await _cacheService.SetAsync("products:version", Guid.NewGuid().ToString("N"), TimeSpan.FromDays(7), cancellationToken);
+            }
 
             _logger.LogInformation("Variant {VariantId} deleted successfully", variantId);
 

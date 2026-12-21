@@ -218,6 +218,10 @@ public sealed class MerchandisingService : IMerchandisingService
         if (entity is null)
             return false;
 
+        var itemRepo = _unitOfWork.Repository<ProductCollectionItem>();
+        if (itemRepo is not null && await itemRepo.AnyAsync(i => i.ProductCollectionId == id, cancellationToken))
+            throw new ConflictException("این کالکشن دارای محصول است؛ ابتدا محصولات آن را خالی کنید.", "COLLECTION_HAS_PRODUCTS");
+
         repo.Delete(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
@@ -323,6 +327,10 @@ public sealed class MerchandisingService : IMerchandisingService
         var entity = await repo.GetByIdAsync(id, cancellationToken);
         if (entity is null)
             return false;
+
+        var linkRepo = _unitOfWork.Repository<ProductTagLink>();
+        if (linkRepo is not null && await linkRepo.AnyAsync(l => l.ProductTagId == id, cancellationToken))
+            throw new ConflictException("این برچسب به یک یا چند محصول متصل است و قابل حذف نیست.", "TAG_IN_USE");
 
         repo.Delete(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

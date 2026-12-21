@@ -116,7 +116,8 @@ public sealed class ProductCategoryService : IProductCategoryService
                 return false;
             }
 
-            if (await repo.AnyAsync(c => c.ParentCategoryId == id && c.IsActive, cancellationToken))
+            // Phase 17 (Batch 113): بررسی همهٔ وابستگی‌های کلید خارجی (شامل فرزندان/محصولات غیرفعال، منو، کوپن و ویژگی‌ها).
+            if (await repo.AnyAsync(c => c.ParentCategoryId == id, cancellationToken))
                 throw new ConflictException("این دسته‌بندی دارای دسته‌بندی فرزند است و قابل حذف نیست.", "CATEGORY_HAS_CHILDREN");
 
             var subcategoryRepo = _unitOfWork.Repository<ProductSubcategory>();
@@ -124,8 +125,20 @@ public sealed class ProductCategoryService : IProductCategoryService
                 throw new ConflictException("این دسته‌بندی دارای زیردسته‌بندی است و قابل حذف نیست.", "CATEGORY_HAS_SUBCATEGORIES");
 
             var productRepo = _unitOfWork.Repository<Product>();
-            if (productRepo != null && await productRepo.AnyAsync(p => p.CategoryId == id && p.IsActive, cancellationToken))
-                throw new ConflictException("این دسته‌بندی دارای محصول فعال است و قابل حذف نیست.", "CATEGORY_HAS_PRODUCTS");
+            if (productRepo != null && await productRepo.AnyAsync(p => p.CategoryId == id, cancellationToken))
+                throw new ConflictException("این دسته‌بندی دارای محصول (فعال یا حذف‌شده) است و قابل حذف نیست.", "CATEGORY_HAS_PRODUCTS");
+
+            var menuRepo = _unitOfWork.Repository<NavigationMenuItem>();
+            if (menuRepo is not null && await menuRepo.AnyAsync(m => m.CategoryId == id, cancellationToken))
+                throw new ConflictException("این دسته‌بندی در منوی ناوبری فروشگاه استفاده شده و قابل حذف نیست.", "CATEGORY_IN_USE_BY_MENU");
+
+            var couponRepo = _unitOfWork.Repository<Coupon>();
+            if (couponRepo is not null && await couponRepo.AnyAsync(c => c.CategoryId == id && c.IsActive, cancellationToken))
+                throw new ConflictException("این دسته‌بندی به یک کد تخفیف فعال متصل است و قابل حذف نیست.", "CATEGORY_IN_USE_BY_COUPON");
+
+            var categoryAttrRepo = _unitOfWork.Repository<CategoryAttribute>();
+            if (categoryAttrRepo is not null && await categoryAttrRepo.AnyAsync(ca => ca.CategoryId == id, cancellationToken))
+                throw new ConflictException("این دسته‌بندی دارای ویژگی‌های اختصاص‌داده‌شده است؛ ابتدا اتصال ویژگی‌ها را حذف کنید.", "CATEGORY_HAS_ATTRIBUTES");
 
             var slug = entity.Slug;
             repo.Delete(entity);

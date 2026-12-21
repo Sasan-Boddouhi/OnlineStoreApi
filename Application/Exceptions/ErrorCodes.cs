@@ -22,6 +22,7 @@ public static class ErrorCodes
     public static readonly ErrorCodeInfo ValidationError = new("VALIDATION_ERROR", 422, "یک یا چند ورودی معتبر نیست.");
     public static readonly ErrorCodeInfo ConcurrencyConflict = new("CONCURRENCY_CONFLICT", 409, "تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.");
     public static readonly ErrorCodeInfo DuplicateRecord = new("DUPLICATE_RECORD", 409, "رکوردی با همین مشخصات قبلاً ثبت شده است.");
+    public static readonly ErrorCodeInfo ResourceInUse = new("RESOURCE_IN_USE", 409, "این مورد در بخش‌های دیگر استفاده شده است و قابل حذف نیست.");
     public static readonly ErrorCodeInfo RateLimitExceeded = new("RATE_LIMIT_EXCEEDED", 429, "تعداد درخواست‌های شما بیش از حد مجاز است.");
     public static readonly ErrorCodeInfo InternalError = new("INTERNAL_ERROR", 500, "خطای غیرمنتظره‌ای رخ داد. لطفاً بعداً دوباره تلاش کنید.");
     public static readonly ErrorCodeInfo PayoutOnHold = new("PAYOUT_ON_HOLD", 409, "این تسویه هنوز در دورهٔ نگه‌داشت است و قابل پرداخت نیست.");
@@ -80,7 +81,7 @@ public static class ErrorCodes
     {
         Unauthenticated, TokenExpired, TokenInvalid, SessionRevoked, Forbidden, NotFound, RouteNotFound,
         MethodNotAllowed, UnsupportedMediaType, InvalidQuery, ValidationError, ConcurrencyConflict,
-        DuplicateRecord, RateLimitExceeded, InternalError,
+        DuplicateRecord, ResourceInUse, RateLimitExceeded, InternalError,
         PayoutOnHold, PayoutNetChanged, UserIsSystem, PlatformWarehouseExists,
         OtpInvalid, OtpExpired, OtpTooManyAttempts, PhoneNotVerified, OtpSendUnavailable,
         QuantityInvalidForUnit,

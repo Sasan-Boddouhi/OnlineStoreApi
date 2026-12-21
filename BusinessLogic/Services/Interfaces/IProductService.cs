@@ -59,5 +59,5 @@ public interface IProductService
 
     // M7.1: Variant CRUD completion
     Task<ProductVariantDto?> UpdateVariantAsync(int variantId, UpdateProductVariantDto dto, CancellationToken cancellationToken = default);
-    Task<bool> DeleteVariantAsync(int variantId, CancellationToken cancellationToken = default);
+    Task<bool> DeleteVariantAsync(int productId, int variantId, CancellationToken cancellationToken = default);
 }

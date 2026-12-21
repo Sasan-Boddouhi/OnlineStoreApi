@@ -3874,7 +3874,7 @@ namespace DataLayer.Migrations
                     b.HasOne("Application.Entities.User", "User")
                         .WithMany("Addresses")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("City");
@@ -3919,7 +3919,8 @@ namespace DataLayer.Migrations
 
                     b.HasOne("Application.Entities.ProductVariant", "Variant")
                         .WithMany()
-                        .HasForeignKey("VariantId");
+                        .HasForeignKey("VariantId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Cart");
 
@@ -4063,7 +4064,7 @@ namespace DataLayer.Migrations
                     b.HasOne("Application.Entities.Order", "Order")
                         .WithMany("OrderItems")
                         .HasForeignKey("OrderId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Application.Entities.OrderSellerGroup", "OrderSellerGroup")
@@ -4555,7 +4556,7 @@ namespace DataLayer.Migrations
                     b.HasOne("Application.Entities.Seller", "Seller")
                         .WithMany("Listings")
                         .HasForeignKey("SellerId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Application.Entities.ProductVariant", "Variant")

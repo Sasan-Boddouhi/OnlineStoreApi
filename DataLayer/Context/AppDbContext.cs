@@ -380,12 +380,12 @@ namespace DataLayer.Context
                 .HasForeignKey<Seller>(s => s.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Seller : SellerProduct (1:N)
+            // Seller : SellerProduct (1:N) — Phase 17 (Batch 113): Restrict تا حذف فروشنده نتواند پیشنهادها و موجودی‌ها را بی‌صدا پاک کند.
             modelBuilder.Entity<Seller>()
                 .HasMany(s => s.Listings)
                 .WithOne(l => l.Seller)
                 .HasForeignKey(l => l.SellerId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Batch 50 (CEO-03): Seller : SellerBankAccount (1:1) — Restrict: تاریخ مالی نباید حساب را بی‌صدا پاک کند.
             modelBuilder.Entity<Seller>()
@@ -533,11 +533,12 @@ namespace DataLayer.Context
                 .HasForeignKey(o => o.CustomerId)
                 .OnDelete(DeleteBehavior.Restrict);
 
-            // Order : OrderItem (1:N)
+            // Order : OrderItem (1:N) — Phase 17 (Batch 113): Restrict صریح برای محافظت از تاریخچهٔ سفارش.
             modelBuilder.Entity<Order>()
                 .HasMany(o => o.OrderItems)
                 .WithOne(oi => oi.Order)
-                .HasForeignKey(oi => oi.OrderId);
+                .HasForeignKey(oi => oi.OrderId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Order : Invoice (1:1, optional)
             modelBuilder.Entity<Order>()
@@ -565,6 +566,13 @@ namespace DataLayer.Context
                 .HasMany(c => c.Addresses)
                 .WithOne(a => a.City)
                 .HasForeignKey(a => a.CityId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // User : Address (1:N) — Phase 17 (Batch 113): Restrict صریح به‌جای Cascade ضمنی EF Core.
+            modelBuilder.Entity<Address>()
+                .HasOne(a => a.User)
+                .WithMany(u => u.Addresses)
+                .HasForeignKey(a => a.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             // Warehouse : Address (N:1) 
@@ -692,6 +700,12 @@ namespace DataLayer.Context
                 entity.HasOne(i => i.Listing)
                     .WithMany(l => l.CartItems)
                     .HasForeignKey(i => i.ListingId)
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                // Phase 17 (Batch 113): Restrict صریح به‌جای ClientSetNull ضمنی.
+                entity.HasOne(i => i.Variant)
+                    .WithMany()
+                    .HasForeignKey(i => i.VariantId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 

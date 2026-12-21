@@ -216,6 +216,12 @@
     "type": "urn:onlinestore:error:rate-limit-exceeded"
   },
   {
+    "code": "RESOURCE_IN_USE",
+    "status": 409,
+    "message": "این مورد در بخش‌های دیگر استفاده شده است و قابل حذف نیست.",
+    "type": "urn:onlinestore:error:resource-in-use"
+  },
+  {
     "code": "ROUTE_NOT_FOUND",
     "status": 404,
     "message": "مسیر درخواستی وجود ندارد.",
