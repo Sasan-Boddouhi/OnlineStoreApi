@@ -7,6 +7,8 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Online_Store_Application.Extensions;
 
 namespace Online_Store_Application.Controllers;
 
@@ -124,6 +126,22 @@ public class OrdersController : ControllerBase
         => Ok(await _orderTimelineService.GetTimelineAsync(id, cancellationToken));
 
     /// <summary>
+    /// Phase 17 (Batch 112): ثبت ارسال سفارش توسط ادمین (قابل استفاده در هر دو حالت SingleVendor و Marketplace).
+    /// </summary>
+    [HttpPost("{id:int}/ship")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<OrderDto>> Ship(
+        int id,
+        [FromBody] ShipOrderRequest? request,
+        CancellationToken cancellationToken)
+        => Ok(await _orderLifecycleService.MarkShippedAsync(id, request ?? new ShipOrderRequest(), cancellationToken));
+
+    /// <summary>
     /// Phase 3: تحویل سفارش و ایجاد تسویهٔ فروشندگان.
     /// عملیات مدیریتی است، پس Policy ادمین لازم دارد.
     /// </summary>
@@ -176,14 +194,16 @@ public class OrdersController : ControllerBase
         CancellationToken cancellationToken)
         => Ok(await _bankTransferService.SubmitReceiptAsync(id, dto, cancellationToken));
 
-    /// <summary>Phase 17 (Batch 110): آپلود مستقیم تصویر فیش کارت‌به‌کارت توسط مشتری مالک سفارش.</summary>
+    /// <summary>Phase 17 (Batch 110/112): آپلود مستقیم تصویر فیش کارت‌به‌کارت توسط مشتری مالک سفارش در فضای خصوصی.</summary>
     [HttpPost("{id:int}/bank-transfer/receipt/upload")]
+    [EnableRateLimiting(RateLimitPolicies.PublicSubmission)]
     [RequestSizeLimit(10 * 1024 * 1024)]
     [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<OrderDto>> UploadBankTransferReceipt(
         int id,
         IFormFile? file,
@@ -212,6 +232,19 @@ public class OrdersController : ControllerBase
             file.ContentType ?? "application/octet-stream",
             file.Length,
             cancellationToken));
+    }
+
+    /// <summary>Phase 17 (Batch 112): دریافت امن تصویر فیش واریزی سفارش (فقط مالک سفارش یا ادمین/مالی).</summary>
+    [HttpGet("{id:int}/bank-transfer/receipt/file")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> GetBankTransferReceiptFile(int id, CancellationToken cancellationToken)
+    {
+        var (stream, contentType, _) = await _bankTransferService.GetReceiptFileAsync(id, cancellationToken);
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Cache-Control"] = "private, no-store";
+        return File(stream, contentType);
     }
 
     /// <summary>Phase 17 (Batch 108): تأیید دریافت واریز کارت‌به‌کارت سفارش توسط ادمین.</summary>

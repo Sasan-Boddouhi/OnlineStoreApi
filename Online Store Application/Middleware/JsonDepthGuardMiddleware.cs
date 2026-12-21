@@ -14,6 +14,9 @@ public sealed class JsonDepthGuardMiddleware
     /// <summary>هم‌سقف با <c>JsonSerializerOptions.MaxDepth</c> در Program.cs.</summary>
     public const int MaxDepth = 64;
 
+    /// <summary>Phase 17 (Batch 112): سقف اندازهٔ بدنهٔ JSON برای جلوگیری از DoS حافظه پیش از احراز هویت (۱ مگابایت).</summary>
+    public const int MaxJsonBodyBytes = 1 * 1024 * 1024;
+
     /// <summary>سقف قاری برای اینکه خودِ <see cref="Utf8JsonReader"/> پیش از تشخیص ما پرتاب نکند.</summary>
     private const int ReaderMaxDepth = 256;
 
@@ -32,18 +35,45 @@ public sealed class JsonDepthGuardMiddleware
         var request = context.Request;
         if (HasJsonBody(request))
         {
-            using var buffer = new MemoryStream();
-            await request.Body.CopyToAsync(buffer, context.RequestAborted);
-            var body = buffer.ToArray();
-
-            if (ExceedsMaxDepth(body))
+            if (request.ContentLength is > MaxJsonBodyBytes)
             {
-                await WriteRejectionAsync(context);
+                await WritePayloadTooLargeAsync(context);
                 return;
             }
 
-            // بدنه را برای فرمتر MVC بازمی‌گردانیم.
-            request.Body = new MemoryStream(body);
+            var buffer = new MemoryStream(request.ContentLength is > 0 and <= MaxJsonBodyBytes ? (int)request.ContentLength.Value : 0);
+            try
+            {
+                var chunk = new byte[8192];
+                int read;
+                while ((read = await request.Body.ReadAsync(chunk, context.RequestAborted)) > 0)
+                {
+                    if (buffer.Length + read > MaxJsonBodyBytes)
+                    {
+                        await buffer.DisposeAsync();
+                        await WritePayloadTooLargeAsync(context);
+                        return;
+                    }
+
+                    await buffer.WriteAsync(chunk.AsMemory(0, read), context.RequestAborted);
+                }
+
+                if (ExceedsMaxDepth(buffer))
+                {
+                    await buffer.DisposeAsync();
+                    await WriteRejectionAsync(context);
+                    return;
+                }
+
+                buffer.Position = 0;
+                request.Body = buffer;
+                context.Response.RegisterForDispose(buffer);
+            }
+            catch
+            {
+                await buffer.DisposeAsync();
+                throw;
+            }
         }
 
         await _next(context);
@@ -53,6 +83,14 @@ public sealed class JsonDepthGuardMiddleware
         (request.ContentLength is null or > 0)
         && request.ContentType is { } contentType
         && contentType.Contains("json", StringComparison.OrdinalIgnoreCase);
+
+    private static bool ExceedsMaxDepth(MemoryStream buffer)
+    {
+        ReadOnlySpan<byte> span = buffer.TryGetBuffer(out var segment)
+            ? segment.AsSpan()
+            : buffer.ToArray();
+        return ExceedsMaxDepth(span);
+    }
 
     private static bool ExceedsMaxDepth(ReadOnlySpan<byte> body)
     {
@@ -86,6 +124,25 @@ public sealed class JsonDepthGuardMiddleware
             Status = StatusCodes.Status422UnprocessableEntity,
             Title = "Validation Error",
             Detail = ErrorCodes.ValidationError.Message,
+            Instance = context.Request.Path
+        };
+        problem.Extensions["code"] = ErrorCodes.ValidationError.Code;
+        problem.Extensions["traceId"] = context.TraceIdentifier;
+
+        await context.Response.WriteAsync(JsonSerializer.Serialize(problem, ProblemJson));
+    }
+
+    private static async Task WritePayloadTooLargeAsync(HttpContext context)
+    {
+        context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+        context.Response.ContentType = "application/problem+json";
+
+        var problem = new ProblemDetails
+        {
+            Type = ErrorCodes.TypeUri(ErrorCodes.ValidationError.Code),
+            Status = StatusCodes.Status413PayloadTooLarge,
+            Title = "Payload Too Large",
+            Detail = $"حجم بدنهٔ JSON نباید از {MaxJsonBodyBytes / 1024 / 1024} مگابایت بیشتر باشد.",
             Instance = context.Request.Path
         };
         problem.Extensions["code"] = ErrorCodes.ValidationError.Code;

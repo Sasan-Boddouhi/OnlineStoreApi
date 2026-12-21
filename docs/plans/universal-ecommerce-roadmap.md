@@ -103,15 +103,18 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
 - [x] **Batch 110 (`a73ba8f`) — Audit Hardening (BankTransfer/COD Reversals, Wallet Partial Returns, Receipt Upload, Rate Limits & Atomic Bulk Stock)**
   - Added `BankTransferRefunded`, `CodCollected`, and `CodRefunded` double-entry ledger entries; collected `COD` on full delivery (receipt `Paid` + `paidAtUtc` + outbox SMS); excluded unpaid `COD` orders from `AdminAnalytics`; auto-refunded wallet on approved returns for fully wallet-paid orders; added `POST /api/v1/orders/{id}/bank-transfer/receipt/upload` + strict `https`/local URL validation; added `PublicSubmission` and `CartMutation` rate limiters; made `BulkUpdateStockAsync` transactional with ownership checks; tightened `LocalStorageService.ValidateImageSignature` to check `bytesRead`.
 
-- [x] **Batch 111 — Forensic Audit Hardening (Wallet Double-Refund Guard, Multi-Vendor COD Sequencing, Bulk-Price Ownership, Quote/Receipt/CSV Parity & Atomic Cart Merge)**
+- [x] **Batch 111 (`9c4410a`) — Forensic Audit Hardening (Wallet Double-Refund Guard, Multi-Vendor COD Sequencing, Bulk-Price Ownership, Quote/Receipt/CSV Parity & Atomic Cart Merge)**
   - Subtracted prior `OrderCancelRefund`/`ReturnRefund` wallet transactions in `OrderReversalService` and `ReturnRequestService` (plus proportional `PostWalletOrderRefundedAsync`); rejected insufficient balance on explicit `PaymentMethod = Wallet` checkout with `INSUFFICIENT_WALLET_BALANCE`; deferred multi-vendor `COD` payouts and `SellerGroupDelivered` entries until final delivery posts `CodCollected`; enforced `SellerManage` / `IsStoreDefault` ownership in `BulkUpdatePricesAsync`; added optional `PaymentMethod` to `CartQuoteRequest`; exposed `PaymentMethod`, `WalletAmountUsed`, `GatewayPayableAmount` and non-gateway `PaymentReference` on `OrderReceiptDto` (plus `InvoiceProfile`); added `PaymentMethod,WalletAmountUsedRial,PaidAtUtc` columns to orders CSV export; wrapped `MergeAnonymousCartAsync` in a DB transaction; defaulted `.env.store.example` `CURRENCY_LABEL=ریال` with Rial conversion note.
+
+- [x] **Batch 112 — Critical Security, SingleVendor Fulfillment, Production Readiness & Cache Poisoning Fix**
+  - Closed platform-wide `orders.read` IDOR by revoking `orders.read` from `Seller` (migration `20261221053241_Phase17_Batch112_RevokeSellerOrdersRead`) and requiring `admin.full` for admin order cancellation; added `POST /api/v1/orders/{id}/ship` (`AdminOnly`) unblocking `SingleVendor` fulfillment; added `KavenegarSmsSender` + `Sms:AllowLoggingInProduction`, fixed `docker-compose.store.yml`/`docker-compose.prod.yml` (`BOOTSTRAP_SUPERADMIN_PHONE`, `ReturnTargets__web`) and `/health/ready` readiness tags; fixed catalog cache poisoning in `QueryContractExtensions` (`int[]`/`string[]`) and minute-truncated `hasDiscount`; moved bank-transfer receipts to private storage served via authenticated `GET /api/v1/orders/{id}/bank-transfer/receipt/file` with old-file cleanup; enforced fail-closed Refresh `DeviceId`, revoked sessions on admin phone change, and hardened `TokenValidationService`, `LoginPhonePartitionMiddleware`, and `JsonDepthGuardMiddleware` (1 MB `413`).
 
 ### Verified Baseline (End of Phase 17 Backend)
 - **Build:** `0 Error(s), 0 Warning(s)` (`TreatWarningsAsErrors=true`)
 - **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --verbosity minimal` passes
 - **OpenAPI & Error Codes:** `scripts/generate-openapi.ps1 -Check` and `ErrorCodeCatalogFileTests` pass
 - **Unit Tests:** `793/793` passing
-- **Integration Tests (SQLite host):** `994/994` passing (`1,787` automated tests total)
+- **Integration Tests (SQLite host):** `1,005/1,005` passing (`1,798` automated tests total)
 - **SQL Server Migration & Concurrency Tests (`OnlineStore.Tests.Migrations` & `OnlineStore.Tests.Integration.SqlServer`):** Written and compiled for every batch (require Docker/Testcontainers to execute locally or in CI).
 
 ---

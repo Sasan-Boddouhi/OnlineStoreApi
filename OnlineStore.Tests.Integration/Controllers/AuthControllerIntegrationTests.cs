@@ -178,7 +178,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         // حالا refresh
-        var refreshDto = new { RefreshToken = authResult!.RefreshToken };
+        var refreshDto = new { RefreshToken = authResult!.RefreshToken, DeviceId = "test-device" };
         var response = await Client.PostAsJsonAsync("/api/v1/auth/refresh", refreshDto);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
@@ -210,7 +210,7 @@ public class AuthControllerIntegrationTests : ControllerIntegrationTestBase
         var authResult = await loginResponse.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         // با همان توکن دوباره refresh کن (باید یک‌بار مصرف باشد)
-        var refreshDto = new { RefreshToken = authResult!.RefreshToken };
+        var refreshDto = new { RefreshToken = authResult!.RefreshToken, DeviceId = "test-device" };
         var firstRefresh = await Client.PostAsJsonAsync("/api/v1/auth/refresh", refreshDto);
         firstRefresh.StatusCode.Should().Be(HttpStatusCode.OK); // بار اول موفق
 

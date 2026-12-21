@@ -1371,4 +1371,33 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
         (await db.ScalarAsync<int>("SELECT COUNT(*) FROM sys.columns WHERE object_id = OBJECT_ID('Order') AND name IN ('PaymentMethod','BankTransferReceiptReference','BankTransferReceiptUrl','BankTransferSubmittedAtUtc')"))
             .Should().Be(0);
     }
+
+    // ==================== Phase 17 Batch 112 — Revoke Seller orders.read IDOR ====================
+
+    [Fact]
+    public async Task Phase17_Batch112_RevokeSellerOrdersRead_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261220110749_Phase17_Batch108_ContactAndAlternativePayments");
+        const string sellerOrdersReadSql = @"
+            SELECT COUNT(*) FROM [RolePermission] rp
+            INNER JOIN [Role] r ON r.[RoleId] = rp.[RoleId]
+            INNER JOIN [Permission] p ON p.[PermissionId] = rp.[PermissionId]
+            WHERE r.[Code] = N'Seller' AND p.[Code] = N'orders.read'";
+        const string managerOrdersReadSql = @"
+            SELECT COUNT(*) FROM [RolePermission] rp
+            INNER JOIN [Role] r ON r.[RoleId] = rp.[RoleId]
+            INNER JOIN [Permission] p ON p.[PermissionId] = rp.[PermissionId]
+            WHERE r.[Code] = N'Manager' AND p.[Code] = N'orders.read'";
+
+        (await db.ScalarAsync<int>(sellerOrdersReadSql)).Should().Be(1);
+
+        await db.MigrateToAsync("20261221053241_Phase17_Batch112_RevokeSellerOrdersRead");
+        (await db.ScalarAsync<int>(sellerOrdersReadSql)).Should().Be(0, "Batch 112 revokes platform-wide orders.read from Seller");
+        (await db.ScalarAsync<int>(managerOrdersReadSql)).Should().Be(1, "Manager retains orders.read");
+
+        await db.MigrateToAsync("20261220110749_Phase17_Batch108_ContactAndAlternativePayments");
+        (await db.ScalarAsync<int>(sellerOrdersReadSql)).Should().Be(1, "Rollback restores Seller orders.read idempotently");
+    }
 }

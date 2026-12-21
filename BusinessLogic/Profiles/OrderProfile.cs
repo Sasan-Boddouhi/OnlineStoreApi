@@ -10,7 +10,8 @@ public class OrderProfile : Profile
 {
     public OrderProfile()
     {
-        CreateMap<Order, OrderDto>();
+        CreateMap<Order, OrderDto>()
+            .ForMember(dest => dest.BankTransferReceiptUrl, opt => opt.MapFrom(src => FormatReceiptUrl(src)));
 
         CreateMap<OrderDto, Order>()
             .ConfigureDbDestination()
@@ -28,6 +29,7 @@ public class OrderProfile : Profile
             .ForMember(d => d.StatusHistory, opt => opt.Ignore());
 
         CreateMap<Order, OrderDetailsDto>()
+            .ForMember(dest => dest.BankTransferReceiptUrl, opt => opt.MapFrom(src => FormatReceiptUrl(src)))
             .ForMember(dest => dest.Items, opt => opt.MapFrom(src => src.OrderItems))
             // Batch 62: این‌ها در سرویس از گروه‌ها و پرداخت‌ها ساخته می‌شوند.
             .ForMember(dest => dest.Groups, opt => opt.Ignore())
@@ -55,4 +57,9 @@ public class OrderProfile : Profile
             .ForMember(d => d.BankTransferSubmittedAtUtc, opt => opt.Ignore())
             .ForMember(d => d.StatusHistory, opt => opt.Ignore());
     }
+
+    private static string? FormatReceiptUrl(Order src)
+        => src.BankTransferReceiptUrl is { } url && url.StartsWith("private:", System.StringComparison.Ordinal)
+            ? $"/api/v1/orders/{src.OrderId}/bank-transfer/receipt/file"
+            : src.BankTransferReceiptUrl;
 }

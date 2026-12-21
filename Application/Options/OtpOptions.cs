@@ -68,13 +68,32 @@ public sealed class OtpOptions
     }
 }
 
-/// <summary>Batch 46: انتخاب فرستندهٔ پیامک (<c>Sms:*</c>). فعلاً فقط <c>Logging</c>؛ آداپتور واقعی در Batch 46b.</summary>
+/// <summary>Batch 46 / Phase 17 (Batch 112): انتخاب و پیکربندی فرستندهٔ پیامک (<c>Sms:*</c>).</summary>
 public sealed class SmsOptions
 {
     public const string SectionName = "Sms";
 
     public const string LoggingProvider = "Logging";
+    public const string KavenegarProvider = "Kavenegar";
 
-    /// <summary>نام ارائه‌دهنده. خالی یعنی <see cref="LoggingProvider"/>.</summary>
+    /// <summary>نام ارائه‌دهنده (<c>Logging</c> یا <c>Kavenegar</c>). خالی یعنی <see cref="LoggingProvider"/>.</summary>
     public string Provider { get; set; } = LoggingProvider;
+
+    /// <summary>کلید API ارائه‌دهندهٔ واقعی پیامک (مثلاً Kavenegar).</summary>
+    public string ApiKey { get; set; } = string.Empty;
+
+    /// <summary>خط ارسال اختصاصی (اختیاری؛ در Kavenegar اگر خالی باشد از خط پیش‌فرض حساب استفاده می‌شود).</summary>
+    public string? SenderLine { get; set; }
+
+    /// <summary>نشانی پایهٔ سرویس پیامک (قابل جایگزینی برای تست یا پروکسی).</summary>
+    public string BaseUrl { get; set; } = "https://api.kavenegar.com";
+
+    /// <summary>مهلت زمانی درخواست HTTP به سرویس پیامک (ثانیه).</summary>
+    public int TimeoutSeconds { get; set; } = 10;
+
+    /// <summary>
+    /// فقط برای محیط‌های استیجینگ/پایلوت با ASPNETCORE_ENVIRONMENT=Production: اجازهٔ راه‌اندازی با LoggingSmsSender.
+    /// در محیط عملیاتی واقعی باید false بماند و ارائه‌دهندهٔ واقعی تنظیم شود.
+    /// </summary>
+    public bool AllowLoggingInProduction { get; set; }
 }

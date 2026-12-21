@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System.Data.Common;
 using System.Threading.RateLimiting;
 
@@ -134,7 +135,34 @@ public class IntegrationTestFactory<TProgram> : WebApplicationFactory<TProgram>
             }
 
             services.Configure<MvcOptions>(options => options.SuppressAsyncSuffixInActionNames = false);
+
+            // Phase 17 (Batch 112): در محیط تست SQLite اتصال SQL Server/Redis واقعی وجود ندارد؛
+            // تگ ready را از آن دو برداشته و بررسی واقعی اتصال SQLite را برای /health/ready ثبت می‌کنیم
+            // تا هم /health جزئیات sqlserver/redis را نگه دارد و هم /health/ready واقعی بماند.
+            services.PostConfigure<HealthCheckServiceOptions>(options =>
+            {
+                foreach (var reg in options.Registrations)
+                    reg.Tags.Remove("ready");
+
+                options.Registrations.Add(new HealthCheckRegistration(
+                    "sqlite",
+                    sp => new SqliteReadinessHealthCheck(sp.GetRequiredService<IServiceScopeFactory>()),
+                    HealthStatus.Unhealthy,
+                    new[] { "db", "sqlite", "ready" }));
+            });
         });
+    }
+
+    private sealed class SqliteReadinessHealthCheck(IServiceScopeFactory scopeFactory) : IHealthCheck
+    {
+        public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
+        {
+            await using var scope = scopeFactory.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            return await db.Database.CanConnectAsync(cancellationToken)
+                ? HealthCheckResult.Healthy()
+                : HealthCheckResult.Unhealthy("SQLite test database is unreachable.");
+        }
     }
 
     public async Task InitializeDatabaseAsync()

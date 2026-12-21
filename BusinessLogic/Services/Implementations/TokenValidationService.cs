@@ -47,13 +47,17 @@ public sealed class TokenValidationService : ITokenValidationService
         }
 
         // یک کوئری پیش‌بینی‌شده به‌جای دو کوئری جداگانه (AnyAsync روی UserSession + بارگذاری کامل User).
+        // Phase 17 (Batch 112): کنترل صریح IsActive، !IsSystem و AbsoluteExpiryUtc > now و سقف TTL کش تا انقضای نشست.
         var projected = await _unitOfWork.Repository<UserSession>()
             .Query()
             .AsNoTracking()
             .Where(s => s.Id == sessionId
                         && s.UserId == userId
-                        && s.Status == UserSession.SessionStatus.Active)
-            .Select(s => new { s.UserId, s.User.SecurityStamp })
+                        && s.Status == UserSession.SessionStatus.Active
+                        && s.AbsoluteExpiryUtc > now
+                        && s.User.IsActive
+                        && !s.User.IsSystem)
+            .Select(s => new { s.UserId, s.User.SecurityStamp, s.AbsoluteExpiryUtc })
             .FirstOrDefaultAsync(ct);
 
         if (projected is null)
@@ -61,8 +65,13 @@ public sealed class TokenValidationService : ITokenValidationService
 
         if (_cacheService is not null)
         {
-            var entry = new CachedSessionValidation(projected.UserId, projected.SecurityStamp, now.Add(CacheTtl));
-            await _cacheService.SetAsync(cacheKey, entry, CacheTtl, ct);
+            var remaining = projected.AbsoluteExpiryUtc - now;
+            var ttl = remaining < CacheTtl ? remaining : CacheTtl;
+            if (ttl > TimeSpan.Zero)
+            {
+                var entry = new CachedSessionValidation(projected.UserId, projected.SecurityStamp, now.Add(ttl));
+                await _cacheService.SetAsync(cacheKey, entry, ttl, ct);
+            }
         }
 
         return string.Equals(projected.SecurityStamp, securityStamp, StringComparison.Ordinal);

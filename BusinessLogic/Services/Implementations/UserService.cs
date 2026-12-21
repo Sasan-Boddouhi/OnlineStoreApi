@@ -256,6 +256,34 @@ public sealed class UserService : IUserService
         }
 
         _unitOfWork.Repository<User>().Update(user);
+
+        // Phase 17 (Batch 112): تغییر شماره موبایل باید همهٔ نشست‌ها و رفرش‌توکن‌های قبلی را باطل کند.
+        if (phoneChanged)
+        {
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            var activeSessions = await _unitOfWork.Repository<UserSession>().ListAsync(
+                new Spec<UserSession>()
+                    .Where(s => s.UserId == user.UserId && s.Status == UserSession.SessionStatus.Active)
+                    .AsTracking(),
+                cancellationToken);
+            foreach (var session in activeSessions)
+            {
+                session.Status = UserSession.SessionStatus.Revoked;
+                session.RevokedAtUtc = now;
+            }
+
+            var activeTokens = await _unitOfWork.Repository<RefreshTokenEntity>().ListAsync(
+                new Spec<RefreshTokenEntity>()
+                    .Where(t => t.UserId == user.UserId && !t.IsRevoked)
+                    .AsTracking(),
+                cancellationToken);
+            foreach (var token in activeTokens)
+            {
+                token.IsRevoked = true;
+                token.RevokedAtUtc = now;
+            }
+        }
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("User updated successfully: {UserId}", dto.UserId);

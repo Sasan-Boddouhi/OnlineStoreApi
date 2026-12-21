@@ -131,10 +131,14 @@ services:
       PaymentGatewaySettings__EnableRealGateway: "${PAYMENT_ENABLE_REAL:-true}"
       PaymentGatewaySettings__MerchantId: "${ZARINPAL_MERCHANT_ID:-}"
       PaymentGatewaySettings__CallbackUrl: "${PAYMENT_CALLBACK_URL:-}"
+      PaymentGatewaySettings__ReturnTargets__web: "${PAYMENT_CALLBACK_URL:-}"
       CorsOrigins__0: "${CORS_ORIGIN_0:-}"
 
       Otp__HmacKey: ${OTP_HMAC_KEY:?OTP_HMAC_KEY is required}
-      Sms__Provider: "${SMS_PROVIDER:-Logging}"
+      Sms__Provider: "${SMS_PROVIDER:-Kavenegar}"
+      Sms__ApiKey: "${SMS_API_KEY:-}"
+      Sms__SenderLine: "${SMS_SENDER_LINE:-}"
+      Sms__AllowLoggingInProduction: "${SMS_ALLOW_LOGGING_IN_PRODUCTION:-false}"
 
       PlatformWarehouse__Name: "${PLATFORM_WAREHOUSE_NAME:-انبار مرکزی فروشگاه}"
       PlatformWarehouse__ProvinceName: "${PLATFORM_WAREHOUSE_PROVINCE:-تهران}"
@@ -147,8 +151,7 @@ services:
       PlatformWarehouse__RecipientLastName: "${PLATFORM_WAREHOUSE_RECIPIENT_LAST_NAME:-انبار}"
       PlatformWarehouse__PhoneNumber: "${PLATFORM_WAREHOUSE_PHONE:-}"
 
-      SuperAdmin__PhoneNumber: "${SUPERADMIN_PHONE:-}"
-      SuperAdmin__Password: "${SUPERADMIN_PASSWORD:-}"
+      BOOTSTRAP_SUPERADMIN_PHONE: "${BOOTSTRAP_SUPERADMIN_PHONE:-}"
 
       AllowedHosts: "${ALLOWED_HOSTS:-*}"
       ForwardedHeaders__KnownNetworks__0: "${TRUSTED_PROXY_NETWORK:-}"
@@ -160,6 +163,7 @@ services:
       OpenTelemetry__Enabled: "${OTEL_ENABLED:-false}"
     volumes:
       - uploads_data:/app/wwwroot/uploads
+      - private_uploads_data:/app/App_Data/private-uploads
     ports:
       - "${API_BIND_ADDRESS:-127.0.0.1}:${API_PORT:-5000}:80"
     mem_limit: 512m
@@ -171,6 +175,7 @@ volumes:
   sqlserver_data:
   redis_data:
   uploads_data:
+  private_uploads_data:
 
 networks:
   store-network:

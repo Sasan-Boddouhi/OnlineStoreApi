@@ -312,11 +312,44 @@ public class ProductionStartupValidationTests
     [Fact]
     public void Batch46_AnSmsProviderWithoutAnAdapter_FailsToStart_InEveryEnvironment()
     {
-        using var factory = new EnvironmentFactory("Testing", new Dictionary<string, string?> { ["Sms:Provider"] = "Kavenegar" });
+        // Phase 17 (Batch 112): Kavenegar اکنون آداپتور واقعی دارد؛ ارائه‌دهندهٔ ناشناخته همچنان رد می‌شود.
+        using var factory = new EnvironmentFactory("Testing", new Dictionary<string, string?> { ["Sms:Provider"] = "UnsupportedSmsProvider" });
 
         var act = () => factory.CreateClient();
 
         act.Should().Throw<OptionsValidationException>().WithMessage("*Sms:Provider*");
+    }
+
+    [Fact]
+    public void Batch112_KavenegarWithoutApiKey_FailsToStart()
+    {
+        using var factory = new LoggingSenderFactory("Production", With(("Sms:Provider", "Kavenegar"), ("Sms:ApiKey", "")));
+
+        var act = () => factory.CreateClient();
+
+        act.Should().Throw<OptionsValidationException>().WithMessage("*Sms:ApiKey*");
+    }
+
+    [Fact]
+    public void Batch112_KavenegarWithApiKey_StartsInProduction_AndResolvesKavenegarSender()
+    {
+        using var factory = new LoggingSenderFactory("Production", With(("Sms:Provider", "Kavenegar"), ("Sms:ApiKey", "test-kavenegar-key")));
+
+        using var client = factory.CreateClient();
+
+        factory.Services.GetRequiredService<Application.Interfaces.ISmsSender>()
+            .Should().BeOfType<KavenegarSmsSender>();
+    }
+
+    [Fact]
+    public void Batch112_AllowLoggingInProduction_AllowsStagingPilotBoot()
+    {
+        using var factory = new LoggingSenderFactory("Production", With(("Sms:Provider", "Logging"), ("Sms:AllowLoggingInProduction", "true")));
+
+        using var client = factory.CreateClient();
+
+        factory.Services.GetRequiredService<Application.Interfaces.ISmsSender>()
+            .Should().BeOfType<LoggingSmsSender>();
     }
 
     [Theory]

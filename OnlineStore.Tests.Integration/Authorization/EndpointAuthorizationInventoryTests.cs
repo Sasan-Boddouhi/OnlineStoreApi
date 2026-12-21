@@ -327,7 +327,10 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["PATCH api/v{version:apiVersion}/admin/contact-messages/{id:int}"] = AdminOnly,
         ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/receipt"] = Authenticated,
         ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/receipt/upload"] = Authenticated,
+        ["GET api/v{version:apiVersion}/orders/{id:int}/bank-transfer/receipt/file"] = Authenticated,
         ["POST api/v{version:apiVersion}/orders/{id:int}/bank-transfer/confirm"] = AuthenticatedAdminOnly,
+        // Phase 17 (Batch 112): ثبت ارسال سفارش توسط ادمین (تک‌فروشنده و چندفروشنده).
+        ["POST api/v{version:apiVersion}/orders/{id:int}/ship"] = AuthenticatedAdminOnly,
     };
 
     private readonly IntegrationTestFactory<Program> _factory;

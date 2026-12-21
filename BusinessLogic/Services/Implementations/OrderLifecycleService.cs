@@ -226,6 +226,88 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
         return _mapper.Map<OrderDto>(order);
     }
 
+    public async Task<OrderDto> MarkShippedAsync(int orderId, ShipOrderRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        _logger.LogInformation("Marking order {OrderId} as shipped", orderId);
+
+        var spec = new Spec<Order>()
+            .Where(o => o.OrderId == orderId)
+            .Include(o => o.OrderItems)
+            .Include(o => o.SellerGroups)
+            .AsTracking();
+
+        var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(spec, cancellationToken);
+        if (order is null)
+            throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
+
+        await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, order, cancellationToken);
+
+        List<OrderSellerGroup> targetGroups;
+        if (request.OrderSellerGroupId.HasValue)
+        {
+            var matched = order.SellerGroups.FirstOrDefault(g => g.OrderSellerGroupId == request.OrderSellerGroupId.Value)
+                ?? throw new NotFoundException("گروه سفارش یافت نشد.", "GROUP_NOT_FOUND");
+            targetGroups = new List<OrderSellerGroup> { matched };
+        }
+        else
+        {
+            targetGroups = order.SellerGroups
+                .Where(g => g.Status != SellerGroupStatus.Shipped
+                            && g.Status != SellerGroupStatus.Delivered
+                            && g.Status != SellerGroupStatus.Cancelled)
+                .OrderBy(g => g.OrderSellerGroupId)
+                .ToList();
+
+            if (targetGroups.Count == 0)
+                throw new ConflictException("بستهٔ قابل ارسالی برای این سفارش وجود ندارد.", "ORDER_NOT_SHIPPABLE");
+        }
+
+        foreach (var group in targetGroups)
+            OrderFulfilmentGuard.EnsureGroupCanBeShipped(group);
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        foreach (var group in targetGroups)
+        {
+            group.MarkShipped(request.CarrierName, request.TrackingNumber, now);
+            _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+
+            if (_outbox is not null)
+                await _outbox.EnqueueOrderShippedAsync(order, group, cancellationToken);
+        }
+
+        if (order.Status == OrderStatus.Processing
+            && order.SellerGroups.Any(g => g.Status == SellerGroupStatus.Shipped)
+            && order.SellerGroups.All(g => g.Status is SellerGroupStatus.Shipped or SellerGroupStatus.Delivered or SellerGroupStatus.Cancelled))
+        {
+            var prev = order.Status;
+            order.MarkShipped();
+
+            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+            if (historyRepo is not null)
+            {
+                await historyRepo.AddAsync(new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    FromStatus = prev,
+                    ToStatus = OrderStatus.Shipped,
+                    ChangedByUserId = _currentUserService.TryGetCurrentUserId(),
+                    Note = string.IsNullOrWhiteSpace(request.TrackingNumber)
+                        ? "سفارش ارسال شد."
+                        : $"سفارش ارسال شد (کد رهگیری: {request.TrackingNumber.Trim()}).",
+                    ChangedAtUtc = now
+                }, cancellationToken);
+            }
+        }
+
+        _unitOfWork.Repository<Order>().Update(order);
+        await OrderFulfilmentGuard.SaveAsync(_unitOfWork, Array.Empty<int>(), cancellationToken);
+
+        _logger.LogInformation("Order {OrderId} shipped ({Count} groups)", orderId, targetGroups.Count);
+        return _mapper.Map<OrderDto>(order);
+    }
+
     public async Task<OrderDto> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default)
     {
         _logger.LogInformation("Marking order {OrderId} as delivered", orderId);
@@ -411,7 +493,8 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
 
     private async Task<(Order Order, bool IsAdmin)> GetCancellableOrderAsync(int orderId, CancellationToken cancellationToken)
     {
-        var isAdmin = await _currentUserService.HasPermissionAsync(PermissionCodes.OrdersRead, cancellationToken);
+        // Phase 17 (Batch 112): فقط ادمین (admin.full) مجاز به لغو سفارش مشتریان دیگر است؛ orders.read فقط خواندنی است.
+        var isAdmin = await _currentUserService.HasPermissionAsync(PermissionCodes.AdminFull, cancellationToken);
         if (!isAdmin)
             return (await GetOwnedOrderAsync(orderId, cancellationToken, includeItems: true), false);
 

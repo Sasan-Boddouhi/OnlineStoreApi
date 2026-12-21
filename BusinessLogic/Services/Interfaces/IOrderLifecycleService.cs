@@ -27,6 +27,8 @@ public interface IOrderLifecycleService
 
     Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default);
 
+    Task<OrderDto> MarkShippedAsync(int orderId, ShipOrderRequest request, CancellationToken cancellationToken = default);
+
     Task<OrderDto> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default);
 
     Task<OrderDto> MarkReturnedAsync(int orderId, CancellationToken cancellationToken = default);

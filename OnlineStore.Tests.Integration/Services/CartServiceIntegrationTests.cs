@@ -545,6 +545,9 @@ public class CartServiceIntegrationTests : BaseIntegrationTest
         public Task<OrderDto> AddItemsToOrderAsync(int orderId, IEnumerable<BusinessLogic.DTOs.OrderItem.AddOrderItemDto> itemsDto, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 
+        public Task<OrderDto> MarkShippedAsync(int orderId, ShipOrderRequest request, CancellationToken cancellationToken = default)
+            => throw new NotSupportedException();
+
         public Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default)
             => throw new NotSupportedException();
 

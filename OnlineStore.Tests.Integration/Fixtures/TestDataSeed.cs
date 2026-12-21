@@ -41,7 +41,7 @@ public static class TestDataSeed
             "admin.full", "catalog.products.write", "users.manage", "employees.manage", "orders.read", "finance.read"
         },
         ["Manager"] = new[] { "catalog.products.write", "orders.read" },
-        ["Seller"] = new[] { "orders.read" },
+        ["Seller"] = Array.Empty<string>(),
         ["Customer"] = Array.Empty<string>()
     };
 

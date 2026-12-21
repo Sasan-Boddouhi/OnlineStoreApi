@@ -21,12 +21,12 @@ public static class HealthCheckExtensions
                 databaseOptions.DefaultConnection,
                 name: "sqlserver",
                 failureStatus: HealthStatus.Unhealthy,
-                tags: new[] { "db", "sql", "sqlserver" })
+                tags: new[] { "db", "sql", "sqlserver", "ready" })
             .AddRedis(
                 redisOptions.Configuration,
                 name: "redis",
                 failureStatus: HealthStatus.Unhealthy,
-                tags: new[] { "cache", "redis" });
+                tags: new[] { "cache", "redis", "ready" });
 
         return services;
     }

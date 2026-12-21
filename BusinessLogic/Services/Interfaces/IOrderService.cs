@@ -35,6 +35,9 @@ namespace BusinessLogic.Services.Interfaces
         // لغو سفارش (اگر امکان‌پذیر باشد)
         Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default);
 
+        // Phase 17 (Batch 112): ثبت ارسال سفارش توسط ادمین (تک‌فروشنده و چندفروشنده)
+        Task<OrderDto> MarkShippedAsync(int orderId, ShipOrderRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         // Phase 3: تحویل سفارش و ساخت تسویهٔ فروشندگان (عملیات مدیریتی)
         Task<OrderDto> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default);
 

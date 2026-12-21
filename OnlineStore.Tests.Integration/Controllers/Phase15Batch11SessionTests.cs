@@ -155,7 +155,7 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
 
         (await SendAsync(HttpMethod.Get, "/api/v1/auth/me", first.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await SendAsync(HttpMethod.Get, "/api/v1/auth/me", second.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await RefreshAsync(second.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await RefreshAsync(second.RefreshToken, "second-device")).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
 
         (await SessionStatusesAsync(first.User.UserId)).Should().HaveCount(2)
             .And.OnlyContain(s => s == UserSession.SessionStatus.Revoked);
@@ -215,8 +215,8 @@ public class Phase15Batch11SessionTests : ControllerIntegrationTestBase
         return (await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options))!;
     }
 
-    private Task<HttpResponseMessage> RefreshAsync(string refreshToken)
-        => Client.PostAsJsonAsync("/api/v1/auth/refresh", new { RefreshToken = refreshToken });
+    private Task<HttpResponseMessage> RefreshAsync(string refreshToken, string deviceId = "b11-device")
+        => Client.PostAsJsonAsync("/api/v1/auth/refresh", new { RefreshToken = refreshToken, DeviceId = deviceId });
 
     private Task<HttpResponseMessage> SendAsync(HttpMethod method, string url, string accessToken, object? body = null)
     {

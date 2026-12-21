@@ -71,11 +71,11 @@ public sealed class LoginPhonePartitionMiddleware
             {
                 foreach (var property in document.RootElement.EnumerateObject())
                 {
+                    // Phase 17 (Batch 112): بدون break تا در صورت کلید تکراری، آخرین کلید (هم‌سو با System.Text.Json) ملاک باشد.
                     if (string.Equals(property.Name, "phoneNumber", StringComparison.OrdinalIgnoreCase)
                         && property.Value.ValueKind == JsonValueKind.String)
                     {
                         raw = property.Value.GetString();
-                        break;
                     }
                 }
             }

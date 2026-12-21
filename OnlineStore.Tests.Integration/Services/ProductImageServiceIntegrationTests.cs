@@ -57,6 +57,22 @@ public class ProductImageServiceIntegrationTests : BaseIntegrationTest
             Deleted.Add(url);
             return Task.CompletedTask;
         }
+
+        public Task<string> SavePrivateAsync(Stream content, string fileName, string contentType, CancellationToken cancellationToken = default)
+        {
+            var key = $"{Guid.NewGuid():N}.png";
+            Saved.Add(key);
+            return Task.FromResult(key);
+        }
+
+        public Task<(Stream Stream, string ContentType, string FileName)?> OpenPrivateReadAsync(string storedKey, CancellationToken cancellationToken = default)
+            => Task.FromResult<(Stream Stream, string ContentType, string FileName)?>(null);
+
+        public Task DeletePrivateAsync(string storedKey, CancellationToken cancellationToken = default)
+        {
+            Deleted.Add(storedKey);
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

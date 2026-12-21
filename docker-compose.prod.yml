@@ -162,14 +162,16 @@ services:
       PaymentGatewaySettings__Provider: "Zarinpal"
       PaymentGatewaySettings__EnableRealGateway: "true"
       PaymentGatewaySettings__MerchantId: ${ZARINPAL_MERCHANT_ID}
-      PaymentGatewaySettings__WebhookSecret: ${PAYMENT_WEBHOOK_SECRET}
       PaymentGatewaySettings__CallbackUrl: ${PAYMENT_CALLBACK_URL}
+      PaymentGatewaySettings__ReturnTargets__web: ${PAYMENT_CALLBACK_URL}
       CorsOrigins__0: ${CORS_ORIGIN_0}
 
-      # Batch 46 (N9): کلید HMAC کدهای OTP (حداقل ۳۲ کاراکتر تصادفی) و ارائه‌دهندهٔ پیامک. بدون ارائه‌دهندهٔ واقعی
-      # (آداپتور Batch 46b) راه‌اندازی در Production متوقف می‌شود (docs/deployment.md §7).
+      # Batch 46 / Phase 17 (Batch 112): کلید HMAC کدهای OTP (حداقل ۳۲ کاراکتر تصادفی) و ارائه‌دهندهٔ واقعی پیامک.
       Otp__HmacKey: ${OTP_HMAC_KEY}
-      Sms__Provider: ${SMS_PROVIDER:-Logging}
+      Sms__Provider: "${SMS_PROVIDER:-Kavenegar}"
+      Sms__ApiKey: "${SMS_API_KEY:-}"
+      Sms__SenderLine: "${SMS_SENDER_LINE:-}"
+      Sms__AllowLoggingInProduction: "${SMS_ALLOW_LOGGING_IN_PRODUCTION:-false}"
 
       # Batch 49b: اگر هیچ انبار پلتفرمی (SellerId = null) نباشد، API هنگام راه‌اندازی آن را از این مقادیر می‌سازد؛
       # بدون انبار و بدون این مقادیر، راه‌اندازی در Production متوقف می‌شود (docs/deployment.md §8).

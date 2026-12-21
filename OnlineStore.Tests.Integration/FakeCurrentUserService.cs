@@ -205,7 +205,7 @@ public sealed class FakeCurrentUserService : ICurrentUserService
             return new[] { PermissionCodes.CatalogProductsWrite, PermissionCodes.OrdersRead };
 
         if (string.Equals(role, RoleConstants.Seller, StringComparison.OrdinalIgnoreCase))
-            return new[] { PermissionCodes.OrdersRead };
+            return Array.Empty<string>();
 
         return Array.Empty<string>();
     }

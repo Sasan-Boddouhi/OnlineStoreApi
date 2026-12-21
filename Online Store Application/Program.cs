@@ -292,6 +292,7 @@ builder.Services.AddAuthentication(options =>
         ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
+        ClockSkew = TimeSpan.FromSeconds(30),
 
         ValidIssuer = jwtOptions.Issuer,
         ValidAudience = jwtOptions.Audience,
@@ -498,7 +499,7 @@ app.UseRouting();
 // Batch 52 (OPS-07): خروجی تفصیلی بیرون از Development فقط برای مدیر؛ live/ready عمومی می‌مانند.
 app.MapHealthChecks("/health", new HealthCheckOptions
 {
-    Predicate = check => !check.Tags.Contains("ready"),
+    Predicate = _ => true,
     ResponseWriter = async (context, report) =>
     {
         context.Response.ContentType = "application/json";

@@ -348,17 +348,6 @@ public sealed class AuthService : IAuthService
             return null;
         }
 
-        // Batch 56 (SEC-18): تازه‌سازی به دستگاه همان نشست گره می‌خورد. توکن دزدیده‌شده از دستگاه دیگری
-        // نشست را باطل می‌کند، نه اینکه توکن تازه بگیرد.
-        if (!string.IsNullOrWhiteSpace(deviceId)
-            && token.Session is not null
-            && !string.Equals(deviceId.Trim(), token.Session.DeviceId, StringComparison.Ordinal))
-        {
-            await RevokeSessionAndTokensAsync(token.Session, "Refresh token presented from a different device", ct, useTransaction: false);
-            activity?.SetStatus(ActivityStatusCode.Error, "Device mismatch");
-            throw new UnauthorizedException(ErrorCodes.SessionDeviceMismatch.Message, ErrorCodes.SessionDeviceMismatch.Code);
-        }
-
         // M7.11: Validate user active status. Deactivated/suspended users must not refresh tokens.
         if (token.User is null || !token.User.CanSignIn)
         {
@@ -368,6 +357,18 @@ public sealed class AuthService : IAuthService
             }
             activity?.SetStatus(ActivityStatusCode.Error, "User inactive");
             throw new UnauthorizedException("حساب کاربری غیرفعال است.", "USER_INACTIVE");
+        }
+
+        // Batch 56 (SEC-18) / Phase 17 (Batch 112): تازه‌سازی به دستگاه همان نشست گره می‌خورد (fail-closed).
+        // حذف یا ناهماهنگی deviceId در نشستی که DeviceId دارد، نشست را باطل می‌کند.
+        if (token.Session is not null
+            && !string.IsNullOrWhiteSpace(token.Session.DeviceId)
+            && (string.IsNullOrWhiteSpace(deviceId)
+                || !string.Equals(deviceId.Trim(), token.Session.DeviceId, StringComparison.Ordinal)))
+        {
+            await RevokeSessionAndTokensAsync(token.Session, "Refresh token presented from a different or missing device", ct, useTransaction: false);
+            activity?.SetStatus(ActivityStatusCode.Error, "Device mismatch");
+            throw new UnauthorizedException(ErrorCodes.SessionDeviceMismatch.Message, ErrorCodes.SessionDeviceMismatch.Code);
         }
 
         activity?.SetTag("user.id", token.UserId);

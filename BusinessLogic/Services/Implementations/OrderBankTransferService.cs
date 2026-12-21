@@ -1,3 +1,4 @@
+using Application.Common.Constants;
 using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
@@ -111,25 +112,71 @@ public sealed class OrderBankTransferService : IOrderBankTransferService
 
         // Validate ownership and order state BEFORE storing the file.
         var order = await GetSubmittableOwnedOrderAsync(orderId, cancellationToken);
+        var previousUrl = order.BankTransferReceiptUrl;
 
-        var url = await _storage.SaveAsync(content, fileName, contentType, cancellationToken);
+        // Phase 17 (Batch 112): ذخیره در پوشهٔ خصوصی خارج از wwwroot؛ فایل قبلی پس از ثبت موفق پاک می‌شود.
+        var storedKey = await _storage.SavePrivateAsync(content, fileName, contentType, cancellationToken);
         try
         {
             if (trimmedRef is not null)
                 order.BankTransferReceiptReference = trimmedRef;
 
-            order.BankTransferReceiptUrl = url;
+            order.BankTransferReceiptUrl = $"private:{storedKey}";
             order.BankTransferSubmittedAtUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
             _unitOfWork.Repository<Order>().Update(order);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            if (!string.IsNullOrWhiteSpace(previousUrl) && previousUrl.StartsWith("private:", StringComparison.Ordinal))
+                await _storage.DeletePrivateAsync(previousUrl["private:".Length..], CancellationToken.None);
+
             return _mapper.Map<OrderDto>(order);
         }
         catch
         {
-            await _storage.DeleteAsync(url, CancellationToken.None);
+            await _storage.DeletePrivateAsync(storedKey, CancellationToken.None);
             throw;
         }
+    }
+
+    public async Task<(Stream Stream, string ContentType, string FileName)> GetReceiptFileAsync(
+        int orderId,
+        CancellationToken cancellationToken = default)
+    {
+        var order = await _unitOfWork.Repository<Order>()
+            .FirstOrDefaultAsync(new Spec<Order>().Where(o => o.OrderId == orderId), cancellationToken);
+
+        if (order is null)
+            throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
+
+        var canReadAll = await _currentUser.HasPermissionAsync(PermissionCodes.AdminFull, cancellationToken)
+                         || await _currentUser.HasPermissionAsync(PermissionCodes.FinanceRead, cancellationToken)
+                         || await _currentUser.HasPermissionAsync(PermissionCodes.OrdersRead, cancellationToken);
+
+        if (!canReadAll)
+        {
+            var userId = _currentUser.TryGetCurrentUserId();
+            var customer = userId.HasValue
+                ? await _unitOfWork.Repository<Customer>()
+                    .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId.Value), cancellationToken)
+                : null;
+
+            if (customer is null || order.CustomerId != customer.CustomerId)
+                throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
+        }
+
+        if (string.IsNullOrWhiteSpace(order.BankTransferReceiptUrl)
+            || !order.BankTransferReceiptUrl.StartsWith("private:", StringComparison.Ordinal))
+        {
+            throw new NotFoundException("تصویر فیش واریزی برای این سفارش یافت نشد.", "NOT_FOUND");
+        }
+
+        var storedKey = order.BankTransferReceiptUrl["private:".Length..];
+        var opened = await _storage.OpenPrivateReadAsync(storedKey, cancellationToken);
+        if (opened is null)
+            throw new NotFoundException("فایل تصویر فیش یافت نشد.", "NOT_FOUND");
+
+        return opened.Value;
     }
 
     public async Task<OrderDto> ConfirmAsync(

@@ -17,6 +17,7 @@ namespace Infrastructure.Storage
         private readonly ILogger<LocalStorageService> _logger;
         private readonly StorageSettings _settings;
         private readonly string _rootPath;
+        private readonly string _privateRootPath;
 
         public LocalStorageService(IOptions<StorageSettings> settings, ILogger<LocalStorageService> logger)
         {
@@ -27,7 +28,12 @@ namespace Infrastructure.Storage
                 ? _settings.RootPath
                 : Path.Combine(Directory.GetCurrentDirectory(), _settings.RootPath);
 
+            _privateRootPath = Path.IsPathRooted(_settings.PrivateRootPath)
+                ? _settings.PrivateRootPath
+                : Path.Combine(Directory.GetCurrentDirectory(), _settings.PrivateRootPath);
+
             Directory.CreateDirectory(_rootPath);
+            Directory.CreateDirectory(_privateRootPath);
         }
 
         public async Task<string> SaveAsync(
@@ -35,6 +41,75 @@ namespace Infrastructure.Storage
             string fileName,
             string contentType,
             CancellationToken cancellationToken = default)
+        {
+            var safeName = await SaveValidatedImageAsync(content, fileName, _rootPath, cancellationToken);
+            _logger.LogInformation("File stored as {FileName} ({ContentType})", safeName, contentType);
+            return $"{_settings.PublicBaseUrl.TrimEnd('/')}/{safeName}";
+        }
+
+        public async Task<string> SavePrivateAsync(
+            Stream content,
+            string fileName,
+            string contentType,
+            CancellationToken cancellationToken = default)
+        {
+            var safeName = await SaveValidatedImageAsync(content, fileName, _privateRootPath, cancellationToken);
+            _logger.LogInformation("Private file stored as {FileName} ({ContentType})", safeName, contentType);
+            return safeName;
+        }
+
+        public Task<(Stream Stream, string ContentType, string FileName)?> OpenPrivateReadAsync(
+            string storedKey,
+            CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(storedKey))
+                return Task.FromResult<(Stream Stream, string ContentType, string FileName)?>(null);
+
+            var fileName = Path.GetFileName(storedKey);
+            if (string.IsNullOrWhiteSpace(fileName))
+                return Task.FromResult<(Stream Stream, string ContentType, string FileName)?>(null);
+
+            var targetPath = Path.Combine(_privateRootPath, fileName);
+            if (!File.Exists(targetPath))
+                return Task.FromResult<(Stream Stream, string ContentType, string FileName)?>(null);
+
+            var extension = Path.GetExtension(fileName).ToLowerInvariant();
+            var contentType = extension switch
+            {
+                ".jpg" or ".jpeg" => "image/jpeg",
+                ".png" => "image/png",
+                ".webp" => "image/webp",
+                _ => "application/octet-stream"
+            };
+
+            Stream stream = File.OpenRead(targetPath);
+            return Task.FromResult<(Stream Stream, string ContentType, string FileName)?>((stream, contentType, fileName));
+        }
+
+        public Task DeletePrivateAsync(string storedKey, CancellationToken cancellationToken = default)
+        {
+            if (string.IsNullOrWhiteSpace(storedKey))
+                return Task.CompletedTask;
+
+            var fileName = Path.GetFileName(storedKey);
+            if (string.IsNullOrWhiteSpace(fileName))
+                return Task.CompletedTask;
+
+            var targetPath = Path.Combine(_privateRootPath, fileName);
+            if (File.Exists(targetPath))
+            {
+                File.Delete(targetPath);
+                _logger.LogInformation("Private file {FileName} deleted", fileName);
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private async Task<string> SaveValidatedImageAsync(
+            Stream content,
+            string fileName,
+            string directory,
+            CancellationToken cancellationToken)
         {
             if (content is null || !content.CanRead)
                 throw new BusinessException("فایل ارسالی خوانا نیست.", "INVALID_FILE");
@@ -51,36 +126,46 @@ namespace Infrastructure.Storage
                     $"حجم فایل حداکثر {_settings.MaxFileSizeBytes / 1024 / 1024} مگابایت است.",
                     "FILE_TOO_LARGE");
 
-            // M7.12: Magic byte validation against executable/malicious uploads disguised as images
+            // M7.12 / Batch 112: خوانش تضمینی ۱۲ بایت امضای فایل و کنترل سقف حجم حتی برای جریان‌های غیرقابل‌جست‌وجو.
             var header = new byte[12];
-            var bytesRead = await content.ReadAsync(header.AsMemory(0, header.Length), cancellationToken);
+            var bytesRead = await content.ReadAtLeastAsync(header.AsMemory(0, header.Length), header.Length, throwOnEndOfStream: false, cancellationToken);
             if (!ValidateImageSignature(header, bytesRead, extension))
                 throw new BusinessException("محتوای فایل با پسوند تصویر هم‌خوانی ندارد.", "INVALID_FILE_CONTENT");
+
+            var safeName = $"{Guid.NewGuid():N}{extension}";
+            var targetPath = Path.Combine(directory, safeName);
 
             if (content.CanSeek)
             {
                 content.Seek(0, SeekOrigin.Begin);
+                await using var fileStream = File.Create(targetPath);
+                await content.CopyToAsync(fileStream, cancellationToken);
+                return safeName;
             }
-            else
+
+            using var memoryStream = new MemoryStream();
+            await memoryStream.WriteAsync(header.AsMemory(0, bytesRead), cancellationToken);
+            long totalBytes = bytesRead;
+            var chunk = new byte[8192];
+            int read;
+            while ((read = await content.ReadAsync(chunk, cancellationToken)) > 0)
             {
-                var memoryStream = new MemoryStream();
-                await memoryStream.WriteAsync(header.AsMemory(0, bytesRead), cancellationToken);
-                await content.CopyToAsync(memoryStream, cancellationToken);
-                memoryStream.Seek(0, SeekOrigin.Begin);
-                content = memoryStream;
+                totalBytes += read;
+                if (totalBytes > _settings.MaxFileSizeBytes)
+                    throw new BusinessException(
+                        $"حجم فایل حداکثر {_settings.MaxFileSizeBytes / 1024 / 1024} مگابایت است.",
+                        "FILE_TOO_LARGE");
+
+                await memoryStream.WriteAsync(chunk.AsMemory(0, read), cancellationToken);
             }
 
-            var safeName = $"{Guid.NewGuid():N}{extension}";
-            var targetPath = Path.Combine(_rootPath, safeName);
-
+            memoryStream.Seek(0, SeekOrigin.Begin);
             await using (var fileStream = File.Create(targetPath))
             {
-                await content.CopyToAsync(fileStream, cancellationToken);
+                await memoryStream.CopyToAsync(fileStream, cancellationToken);
             }
 
-            _logger.LogInformation("File stored as {FileName} ({ContentType})", safeName, contentType);
-
-            return $"{_settings.PublicBaseUrl.TrimEnd('/')}/{safeName}";
+            return safeName;
         }
 
         private static bool ValidateImageSignature(byte[] header, int bytesRead, string extension)

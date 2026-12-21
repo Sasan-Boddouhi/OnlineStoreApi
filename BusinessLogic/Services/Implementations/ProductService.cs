@@ -301,7 +301,9 @@ public sealed class ProductService : IProductService
 
         if (criteria.HasDiscount is bool hasDiscount)
         {
-            var now = nowUtc ?? TimeProvider.System.GetUtcNow().UtcDateTime;
+            // Phase 17 (Batch 112): گردکردن به دقیقه تا کلید کش hasDiscount در هر تیک عوض نشود.
+            var rawNow = nowUtc ?? TimeProvider.System.GetUtcNow().UtcDateTime;
+            var now = new DateTime(rawNow.Year, rawNow.Month, rawNow.Day, rawNow.Hour, rawNow.Minute, 0, DateTimeKind.Utc);
             var onSale = Bind<DateTime>((p, current) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
                 l.Status == SellerProductStatus.Active
                 && l.Seller != null

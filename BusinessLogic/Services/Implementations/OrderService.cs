@@ -71,6 +71,9 @@ public sealed class OrderService : IOrderService
     public Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default)
         => _lifecycleService.CancelOrderAsync(orderId, cancellationToken);
 
+    public Task<OrderDto> MarkShippedAsync(int orderId, ShipOrderRequest request, CancellationToken cancellationToken = default)
+        => _lifecycleService.MarkShippedAsync(orderId, request, cancellationToken);
+
     public Task<OrderDto> MarkDeliveredAsync(int orderId, CancellationToken cancellationToken = default)
         => _lifecycleService.MarkDeliveredAsync(orderId, cancellationToken);
 

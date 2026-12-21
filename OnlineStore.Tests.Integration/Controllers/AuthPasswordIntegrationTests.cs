@@ -77,7 +77,7 @@ public class AuthPasswordIntegrationTests : IClassFixture<AuthPasswordTestFactor
 
         (await GetAsync(MeUrl, first.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await GetAsync(MeUrl, second.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await _client.PostAsJsonAsync(RefreshUrl, new { refreshToken = first.RefreshToken })).StatusCode
+        (await _client.PostAsJsonAsync(RefreshUrl, new { refreshToken = first.RefreshToken, deviceId = "default" })).StatusCode
             .Should().Be(HttpStatusCode.Unauthorized);
 
         (await LoginAsync(phone, OldPassword)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -267,7 +267,7 @@ public class AuthPasswordIntegrationTests : IClassFixture<AuthPasswordTestFactor
 
         (await GetAsync(MeUrl, a.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         (await GetAsync(MeUrl, b.AccessToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        (await _client.PostAsJsonAsync(RefreshUrl, new { refreshToken = b.RefreshToken })).StatusCode
+        (await _client.PostAsJsonAsync(RefreshUrl, new { refreshToken = b.RefreshToken, deviceId = "b" })).StatusCode
             .Should().Be(HttpStatusCode.Unauthorized);
         (await GetAsync(MeUrl, other.AccessToken)).StatusCode.Should().Be(HttpStatusCode.OK);
     }

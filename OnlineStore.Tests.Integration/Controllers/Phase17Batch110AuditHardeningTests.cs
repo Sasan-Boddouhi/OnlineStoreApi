@@ -90,7 +90,7 @@ public class Phase17Batch110AuditHardeningTests : ControllerIntegrationTestBase
                 uploadResp.StatusCode.Should().Be(HttpStatusCode.OK);
                 var updated = (await uploadResp.Content.ReadFromJsonAsync<OrderDto>(TestJson.Options))!;
                 updated.BankTransferReceiptReference.Should().Be($"REF-{suffix}");
-                updated.BankTransferReceiptUrl.Should().StartWith("/uploads/");
+                updated.BankTransferReceiptUrl.Should().Be($"/api/v1/orders/{order.OrderId}/bank-transfer/receipt/file");
             }
 
             // Admin confirms transfer, then cancels order -> balanced BankTransferRefunded ledger entry + wallet restored
