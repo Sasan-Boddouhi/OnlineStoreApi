@@ -139,7 +139,9 @@ public sealed class SellerMeService : ISellerMeService
         var delivered = await _unitOfWork.Repository<OrderSellerGroup>()
             .ListAsync(
                 new Spec<OrderSellerGroup>()
-                    .Where(g => g.SellerId == seller.SellerId && g.DeliveredAt != null)
+                    .Where(g => g.SellerId == seller.SellerId
+                                && g.DeliveredAt != null
+                                && g.Status != SellerGroupStatus.Returned)
                     .Where(g => from == null || g.DeliveredAt >= from)
                     .Where(g => g.DeliveredAt <= to),
                 cancellationToken);
@@ -154,7 +156,17 @@ public sealed class SellerMeService : ISellerMeService
                     .Where(p => p.PaidAt <= to),
                 cancellationToken);
 
-        var payoutPage = (await _sellerPayoutService.GetMyPayoutsAsync(1, 100, cancellationToken)).Items;
+        // Phase 17 (Batch 114): خواندن کامل تمام صفحات تسویه برای جلوگیری از برش بی‌صدای بیش از ۱۰۰ تسویه.
+        var payoutPage = new List<BusinessLogic.DTOs.Payout.SellerPayoutDto>();
+        var currentPage = 1;
+        while (true)
+        {
+            var page = await _sellerPayoutService.GetMyPayoutsAsync(currentPage, 100, cancellationToken);
+            payoutPage.AddRange(page.Items);
+            if (page.Items.Count == 0 || payoutPage.Count >= page.TotalCount || !page.HasNext)
+                break;
+            currentPage++;
+        }
 
         var pendingPayoutDtos = payoutPage
             .Where(p => p.Status == PayoutStatus.Pending)

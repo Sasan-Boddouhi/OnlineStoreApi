@@ -7,6 +7,7 @@ using Application.Interfaces;
 using BusinessLogic.DTOs.Return;
 using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace BusinessLogic.Services.Implementations;
@@ -100,6 +101,12 @@ public sealed class ReturnRequestService : IReturnRequestService
         if (group.Status != SellerGroupStatus.Delivered || group.DeliveredAt is null)
             throw new ConflictException("فقط بستهٔ تحویل‌شده قابل مرجوع است.", "RETURN_NOT_ALLOWED");
 
+        // Phase 17 (Batch 114): در سفارش COD چندفروشنده، تا پیش از تحویل کامل و وصول وجه امکان مرجوعی وجود ندارد.
+        if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
+            throw new ConflictException(
+                "مرجوعی سفارش پرداخت در محل (COD) تا پیش از تحویل کامل و وصول وجه مجاز نیست.",
+                "RETURN_NOT_ALLOWED");
+
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var deadline = group.DeliveredAt.Value.AddDays(ReturnWindowDays);
         if (now > deadline)
@@ -131,6 +138,13 @@ public sealed class ReturnRequestService : IReturnRequestService
 
         var shares = AllocateGroupShares(group, groupItems.Values.ToList());
 
+        var productIds = groupItems.Values.Select(i => i.ProductId).Where(id => id > 0).Distinct().ToList();
+        var productRepo = _unitOfWork.Repository<Product>();
+        var productUnits = (productRepo is null || productIds.Count == 0)
+            ? new Dictionary<int, UnitOfMeasurement>()
+            : (await productRepo.ListAsync(new Spec<Product>().Where(p => productIds.Contains(p.ProductId)), cancellationToken))
+                .ToDictionary(p => p.ProductId, p => p.Unit);
+
         var request = new ReturnRequest(order, customer.CustomerId, group, dto.Reason, now);
 
         foreach (var line in dto.Items)
@@ -141,6 +155,9 @@ public sealed class ReturnRequestService : IReturnRequestService
 
             if (line.Quantity <= 0)
                 throw new UnprocessableEntityException("مقدار مرجوعی باید بزرگ‌تر از صفر باشد.", "VALIDATION_ERROR");
+
+            if (productUnits.TryGetValue(orderItem.ProductId, out var unit))
+                OrderQuantity.EnsureValid(unit, line.Quantity);
 
             reserved.TryGetValue(line.OrderItemId, out var alreadyReserved);
             var available = orderItem.RemainingReturnableQuantity - alreadyReserved;
@@ -338,6 +355,11 @@ public sealed class ReturnRequestService : IReturnRequestService
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw new ConflictException("تغییرات هم‌زمان روی این درخواست مرجوعی رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
+        }
         catch
         {
             await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
@@ -436,6 +458,7 @@ public sealed class ReturnRequestService : IReturnRequestService
         request.RecordRefund(refund, clawback, now);
         _unitOfWork.Repository<ReturnRequest>().Update(request);
 
+        var settledToWallet = false;
         if (refund > 0)
         {
             var invoice = await _unitOfWork.Repository<Invoice>().FirstOrDefaultAsync(
@@ -447,7 +470,7 @@ public sealed class ReturnRequestService : IReturnRequestService
                 _unitOfWork.Repository<Invoice>().Update(invoice);
             }
 
-            // Phase 17 (Batch 110/111): برای سفارش‌های تسویه‌شده به‌طور کامل از کیف پول، مبلغ مرجوعی خودکار با سقف باقی‌مانده به کیف پول برمی‌گردد.
+            // Phase 17 (Batch 110/111/114): برای سفارش‌های تسویه‌شده به‌طور کامل از کیف پول، مبلغ مرجوعی خودکار به کیف پول برمی‌گردد و بلافاصله تسویه می‌شود.
             var paidByWalletFull = order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m;
             if (paidByWalletFull && !order.WalletRefunded && _walletService is not null)
             {
@@ -468,6 +491,12 @@ public sealed class ReturnRequestService : IReturnRequestService
                             $"بازگشت اعتبار کیف پول بابت مرجوعی {request.ReturnNumber}",
                             cancellationToken,
                             deduplicationKey: $"return-refund:{request.ReturnRequestId}");
+
+                        if (walletRefundAmount >= refund)
+                        {
+                            request.ConfirmRefund($"WALLET:{request.ReturnNumber}", now);
+                            settledToWallet = true;
+                        }
                     }
 
                     if (order.Status == OrderStatus.Returned || alreadyRefunded + walletRefundAmount >= order.WalletAmountUsed)
@@ -479,8 +508,8 @@ public sealed class ReturnRequestService : IReturnRequestService
             }
         }
 
-        // Batch 64: برگشت وجه مرجوعی هم مثل برگشت وجه پرداخت در دفتر مالی ثبت می‌شود.
-        await _ledgerService.PostReturnRefundRequestedAsync(request, order, group, cancellationToken);
+        // Batch 64 / 114: برگشت وجه مرجوعی هم مثل برگشت وجه پرداخت در دفتر مالی ثبت می‌شود (با ReturnRequestId یکتا).
+        await _ledgerService.PostReturnRefundRequestedAsync(request, order, group, cancellationToken, refundedToWallet: settledToWallet);
 
         if (clawback > 0)
         {
@@ -525,46 +554,61 @@ public sealed class ReturnRequestService : IReturnRequestService
         if (string.IsNullOrWhiteSpace(dto.BankReference))
             throw new UnprocessableEntityException("شمارهٔ پیگیری بانکی برگشت وجه الزامی است.", "VALIDATION_ERROR");
 
-        var request = await _unitOfWork.Repository<ReturnRequest>()
-            .FirstOrDefaultAsync(
-                new Spec<ReturnRequest>()
-                    .Where(r => r.ReturnRequestId == returnRequestId)
-                    .Include(r => r.Items)
-                    .Include(r => r.OrderSellerGroup)
-                    .AsTracking(),
-                cancellationToken)
-            ?? throw new NotFoundException("درخواست مرجوعی یافت نشد.", "RETURN_REQUEST_NOT_FOUND");
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var request = await _unitOfWork.Repository<ReturnRequest>()
+                .FirstOrDefaultAsync(
+                    new Spec<ReturnRequest>()
+                        .Where(r => r.ReturnRequestId == returnRequestId)
+                        .Include(r => r.Items)
+                        .Include(r => r.OrderSellerGroup)
+                        .AsTracking(),
+                    cancellationToken)
+                ?? throw new NotFoundException("درخواست مرجوعی یافت نشد.", "RETURN_REQUEST_NOT_FOUND");
 
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        var refundedAt = dto.RefundedAtUtc?.ToUniversalTime();
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            var refundedAt = dto.RefundedAtUtc?.ToUniversalTime();
 
-        if (refundedAt > now.AddMinutes(5))
-            throw new UnprocessableEntityException("تاریخ برگشت وجه نمی‌تواند در آینده باشد.", "VALIDATION_ERROR");
+            if (refundedAt > now.AddMinutes(5))
+                throw new UnprocessableEntityException("تاریخ برگشت وجه نمی‌تواند در آینده باشد.", "VALIDATION_ERROR");
 
-        request.ConfirmRefund(dto.BankReference, now, refundedAt);
-        _unitOfWork.Repository<ReturnRequest>().Update(request);
+            request.ConfirmRefund(dto.BankReference, now, refundedAt);
+            _unitOfWork.Repository<ReturnRequest>().Update(request);
 
-        // Batch 64: حرکت واقعی پول در دفتر مالی.
-        await _ledgerService.PostReturnRefundConfirmedAsync(request, cancellationToken);
+            // Batch 64: حرکت واقعی پول در دفتر مالی.
+            await _ledgerService.PostReturnRefundConfirmedAsync(request, cancellationToken);
 
-        await _auditService.RecordAsync(
-            "ReturnRequest.RefundConfirmed",
-            nameof(ReturnRequest),
-            request.ReturnRequestId.ToString(),
-            $"order={request.OrderId} | amount={request.RefundAmount} | bankReference={request.RefundReference} " +
-            $"| refundedAtUtc={request.RefundedAtUtc:O} | note={dto.Note ?? "none"} | MONEY_MOVED_MANUALLY=true",
-            cancellationToken);
+            await _auditService.RecordAsync(
+                "ReturnRequest.RefundConfirmed",
+                nameof(ReturnRequest),
+                request.ReturnRequestId.ToString(),
+                $"order={request.OrderId} | amount={request.RefundAmount} | bankReference={request.RefundReference} " +
+                $"| refundedAtUtc={request.RefundedAtUtc:O} | note={dto.Note ?? "none"} | MONEY_MOVED_MANUALLY=true",
+                cancellationToken);
 
-        if (_outbox is not null)
-            await _outbox.EnqueueReturnRefundConfirmedAsync(request, cancellationToken);
+            if (_outbox is not null)
+                await _outbox.EnqueueReturnRefundConfirmedAsync(request, cancellationToken);
 
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
-        _logger.LogInformation(
-            "Return refund for {ReturnNumber} confirmed with bank reference {Reference}",
-            request.ReturnNumber, request.RefundReference);
+            _logger.LogInformation(
+                "Return refund for {ReturnNumber} confirmed with bank reference {Reference}",
+                request.ReturnNumber, request.RefundReference);
 
-        return await MapAsync(request, includeSellerAmounts: true, cancellationToken);
+            return await MapAsync(request, includeSellerAmounts: true, cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw new ConflictException("تغییرات هم‌زمان روی این درخواست مرجوعی رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
+        }
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     // ==================== ابزارها ====================

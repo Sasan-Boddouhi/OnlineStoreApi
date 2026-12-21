@@ -71,7 +71,10 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
         var returnRefunds = await _unitOfWork.Repository<ReturnRequest>()
             .Query()
             .AsNoTracking()
-            .Where(r => r.RefundedAtUtc.HasValue && r.RefundedAtUtc.Value >= from && r.RefundedAtUtc.Value <= to)
+            .Where(r => r.RefundedAtUtc.HasValue
+                        && r.RefundedAtUtc.Value >= from
+                        && r.RefundedAtUtc.Value <= to
+                        && (r.RefundReference == null || !r.RefundReference.StartsWith("WALLET:")))
             .Select(r => r.RefundAmount)
             .ToListAsync(cancellationToken);
 
@@ -191,6 +194,8 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .Query()
             .AsNoTracking()
             .Where(o => o.OrderDate >= from && o.OrderDate <= to
+                        && o.Status != OrderStatus.Cancelled
+                        && o.Status != OrderStatus.Returned
                         && (o.PaidAtUtc != null
                             || (o.PaymentMethod != OrderPaymentMethod.CashOnDelivery
                                 && (o.Status == OrderStatus.Processing
@@ -247,6 +252,8 @@ public sealed class AdminAnalyticsService : IAdminAnalyticsService
             .Query()
             .AsNoTracking()
             .Where(oi => oi.Order.OrderDate >= from && oi.Order.OrderDate <= to
+                         && oi.Order.Status != OrderStatus.Cancelled
+                         && oi.Order.Status != OrderStatus.Returned
                          && (oi.Order.PaidAtUtc != null
                              || (oi.Order.PaymentMethod != OrderPaymentMethod.CashOnDelivery
                                  && (oi.Order.Status == OrderStatus.Processing

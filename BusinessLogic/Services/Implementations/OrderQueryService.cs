@@ -201,7 +201,7 @@ public sealed class OrderQueryService : IOrderQueryService
             ReturnDeadlineUtc = returnDeadline,
             InvoiceNumber = order.Invoice?.InvoiceNumber,
             IsPaid = (order.PaidAtUtc.HasValue && ((order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m) || order.PaymentMethod == OrderPaymentMethod.BankTransfer || order.PaymentMethod == OrderPaymentMethod.CashOnDelivery))
-                     || (order.Invoice != null && order.Invoice.Status == InvoiceStatus.Paid)
+                     || (order.Invoice != null && order.Invoice.Status is InvoiceStatus.Paid or InvoiceStatus.Credited)
         };
     }
 
@@ -267,6 +267,7 @@ public sealed class OrderQueryService : IOrderQueryService
         ProductImageUrl = i.ProductImageUrl,
         SellerStoreName = i.SellerStoreName,
         Quantity = i.Quantity,
+        ReturnedQuantity = i.ReturnedQuantity,
         UnitPrice = i.UnitPrice,
         TotalPrice = i.TotalPrice
     };

@@ -99,11 +99,10 @@ public sealed class AbandonedPaymentSweeper : IAbandonedPaymentSweeper
             }
             catch (Exception ex)
             {
-                // یک پرداخت خراب نباید بقیه را متوقف کند. تراکنش بازمانده برگردانده و ردیابی پاک می‌شود تا تغییر نیمه‌کارهٔ
-                // این پرداخت با ذخیرهٔ پرداخت بعدی نوشته نشود.
+                // یک پرداخت خراب نباید بقیه را متوقف کند. اگر تراکنشی باز مانده برگردانده و ردیابی پاک می‌شود؛
+                // اگر تراکنشی باز نباشد RollbackTransactionAsync بی‌اثر است (Phase 17 / Batch 114).
                 failed++;
                 _logger.LogError(ex, "Reconciling stale payment {PaymentId} failed; it is retried on the next run.", paymentId);
-                await _unitOfWork.BeginTransactionAsync(CancellationToken.None);
                 await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
                 continue;
             }

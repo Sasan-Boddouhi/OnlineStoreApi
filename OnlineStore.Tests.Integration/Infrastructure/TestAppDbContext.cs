@@ -71,5 +71,10 @@ public class TestAppDbContext : AppDbContext
         modelBuilder.Entity<Wallet>()
             .Property(w => w.RowVersion)
             .ValueGeneratedNever();
+
+        // Phase 17 (Batch 114): ReturnRequest RowVersion for SQLite
+        modelBuilder.Entity<ReturnRequest>()
+            .Property(r => r.RowVersion)
+            .ValueGeneratedNever();
     }
 }

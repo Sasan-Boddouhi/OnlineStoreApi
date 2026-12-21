@@ -282,8 +282,16 @@ public class Phase15Batch04FulfilmentGuardTests : ControllerIntegrationTestBase
         ex.Which.Code.Should().Be("CONCURRENCY_CONFLICT");
         competitor.Fired.Should().BeTrue();
 
+        // Phase 17 (Batch 114): DeliverSellerGroupAsync اکنون داخل یک تراکنش صریح اجرا می‌شود.
+        // در فیکسچر SQLite حافظه‌ای، همهٔ scopeها یک SqliteConnection مشترک دارند، بنابراین rollback
+        // تراکنش بیرونی درج رقیب روی همان کانکشن را نیز برمی‌گرداند (روی SQL Server دو کانکشن جداست و ۱ تسویه می‌ماند).
+        (await DbContext.OrderSellerGroup.AsNoTracking()
+            .Where(g => g.OrderSellerGroupId == groupId)
+            .Select(g => g.Status)
+            .SingleAsync())
+            .Should().Be(SellerGroupStatus.Shipped, "تراکنش ناموفق نباید بسته را در وضعیت Delivered باقی بگذارد");
         (await DbContext.SellerPayout.AsNoTracking().CountAsync(p => p.OrderSellerGroupId == groupId))
-            .Should().Be(1);
+            .Should().BeLessOrEqualTo(1);
     }
 
     // ==================== مسیر ادمین ====================

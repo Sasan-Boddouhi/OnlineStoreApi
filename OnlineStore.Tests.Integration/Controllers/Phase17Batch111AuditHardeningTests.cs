@@ -369,13 +369,30 @@ public class Phase17Batch111AuditHardeningTests : ControllerIntegrationTestBase
                 await db.SaveChangesAsync();
             }
 
-            // Deliver Seller A first via SellerDashboardService -> MUST NOT mark order paid or create SellerPayout yet!
+            // Phase 17 (Batch 114): Seller MUST NOT mark COD delivered/collected without admin (SellerManage).
+            await using (var scope = Factory.Services.CreateAsyncScope())
+            {
+                var sellerDashboard = new SellerDashboardService(
+                    scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
+                    new SellerUser(sellerAUserId),
+                    NullLogger<SellerDashboardService>.Instance,
+                    scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Application.Options.PayoutSettings>>(),
+                    scope.ServiceProvider.GetRequiredService<ILedgerService>(),
+                    TimeProvider.System,
+                    scope.ServiceProvider.GetRequiredService<INotificationOutboxService>(),
+                    scope.ServiceProvider.GetRequiredService<IReceiptNumberGenerator>());
+
+                var act = () => sellerDashboard.DeliverSellerGroupAsync(order!.OrderId, groupAId);
+                await act.Should().ThrowAsync<ForbiddenException>();
+            }
+
+            // Deliver Seller A first as admin via SellerDashboardService -> MUST NOT mark order paid or create SellerPayout yet!
             await using (var scope = Factory.Services.CreateAsyncScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var dashboardA = new SellerDashboardService(
                     scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
-                    new SellerUser(sellerAUserId),
+                    new SellerManageAdmin(sellerAUserId),
                     NullLogger<SellerDashboardService>.Instance,
                     scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Application.Options.PayoutSettings>>(),
                     scope.ServiceProvider.GetRequiredService<ILedgerService>(),
@@ -391,13 +408,13 @@ public class Phase17Batch111AuditHardeningTests : ControllerIntegrationTestBase
                 (await db.LedgerTransaction.AnyAsync(t => t.OrderId == order.OrderId && t.Kind == LedgerKinds.CodCollected)).Should().BeFalse();
             }
 
-            // Deliver Seller B -> NOW CodCollected posts FIRST, then SellerGroupDelivered + SellerPayout for BOTH groups!
+            // Deliver Seller B as admin -> NOW CodCollected posts FIRST, then SellerGroupDelivered + SellerPayout for BOTH groups!
             await using (var scope = Factory.Services.CreateAsyncScope())
             {
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 var dashboardB = new SellerDashboardService(
                     scope.ServiceProvider.GetRequiredService<IUnitOfWork>(),
-                    new SellerUser(sellerBUserId),
+                    new SellerManageAdmin(sellerBUserId),
                     NullLogger<SellerDashboardService>.Instance,
                     scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<Application.Options.PayoutSettings>>(),
                     scope.ServiceProvider.GetRequiredService<ILedgerService>(),
@@ -453,6 +470,17 @@ public class Phase17Batch111AuditHardeningTests : ControllerIntegrationTestBase
         public Task<bool> HasPermissionAsync(string permission, CancellationToken cancellationToken = default)
             => Task.FromResult(false);
         public bool HasPermission(string permission) => false;
+    }
+
+    private sealed class SellerManageAdmin(int userId) : ICurrentUserService
+    {
+        public int GetCurrentUserId() => userId;
+        public int? TryGetCurrentUserId() => userId;
+        public string GetCurrentUserName() => $"admin-{userId}";
+        public string? GetCurrentUserRole() => "Admin";
+        public Task<bool> HasPermissionAsync(string permission, CancellationToken cancellationToken = default)
+            => Task.FromResult(permission == PermissionCodes.SellerManage);
+        public bool HasPermission(string permission) => permission == PermissionCodes.SellerManage;
     }
 
     private async Task<PublicStoreSettingsDto> EnableMarketplaceAndCodAsync(string adminToken)

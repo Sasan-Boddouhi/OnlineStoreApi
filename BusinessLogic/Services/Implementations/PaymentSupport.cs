@@ -75,6 +75,9 @@ internal static class PaymentSupport
         if (order.PaidAtUtc.HasValue && order.PaymentMethod == OrderPaymentMethod.BankTransfer)
             return ("ORDER_ALREADY_PAID", "واریز کارت‌به‌کارت این سفارش قبلاً تأیید شده است.");
 
+        if (order.PaymentMethod == OrderPaymentMethod.BankTransfer)
+            return ("ORDER_NOT_PAYABLE", "روش پرداخت این سفارش کارت‌به‌کارت است و نیاز به درگاه آنلاین ندارد.");
+
         if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery)
             return ("ORDER_NOT_PAYABLE", "روش پرداخت این سفارش پرداخت در محل است و نیاز به درگاه آنلاین ندارد.");
 
@@ -89,7 +92,8 @@ internal static class PaymentSupport
         IReceiptNumberGenerator? receiptNumberGenerator,
         TimeProvider timeProvider,
         Order order,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool saveChanges = true)
     {
         var invoice = await unitOfWork.Repository<Invoice>()
             .FirstOrDefaultAsync(
@@ -108,7 +112,8 @@ internal static class PaymentSupport
         invoice = Invoice.CreateReceipt(order, sequenceNumber, timeProvider.GetUtcNow().UtcDateTime);
 
         await unitOfWork.Repository<Invoice>().AddAsync(invoice, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (saveChanges)
+            await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return invoice;
     }

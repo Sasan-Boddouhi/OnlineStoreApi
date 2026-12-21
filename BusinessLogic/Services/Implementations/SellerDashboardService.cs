@@ -73,16 +73,14 @@ public sealed class SellerDashboardService : ISellerDashboardService
         var start = from ?? DateTime.MinValue;
         var end = to ?? DateTime.MaxValue;
 
-        // Batch 4 (F-33): فقط سفارش‌های پرداخت‌شده در فروش و درآمد حساب می‌شوند؛
-        // همان تعریف OrderFulfilmentGuard: وضعیت Processing/Shipped/Delivered و یک پرداخت موفق.
-        // سفارش Pending، تأییدشدهٔ بی‌پرداخت، لغوشده، مرجوعی یا برگشت‌وجه‌شده پولی برای فروشنده ندارد.
+        // Batch 4 (F-33) / Batch 114: سفارش‌های پرداخت‌شده از هر روش (درگاه، کیف پول، کارت‌به‌کارت تأییدشده، COD وصول‌شده).
         var groupQuery = _unitOfWork.Repository<OrderSellerGroup>()
             .Query()
             .Where(g => g.SellerId == sellerId
                      && (g.Order.Status == OrderStatus.Processing
                          || g.Order.Status == OrderStatus.Shipped
                          || g.Order.Status == OrderStatus.Delivered)
-                     && g.Order.Payments.Any(p => p.State == PaymentState.Succeeded));
+                     && (g.Order.PaidAtUtc != null || g.Order.Payments.Any(p => p.State == PaymentState.Succeeded)));
 
         if (from.HasValue)
             groupQuery = groupQuery.Where(g => g.DeliveredAt.HasValue && g.DeliveredAt.Value >= from.Value);
@@ -437,121 +435,140 @@ public sealed class SellerDashboardService : ISellerDashboardService
         if (!isAdmin)
             spec.Where(g => g.SellerId == seller!.SellerId);
 
-        var group = await _unitOfWork.Repository<OrderSellerGroup>().FirstOrDefaultAsync(spec, cancellationToken);
-        if (group is null)
-            throw new NotFoundException("گروه سفارش یافت نشد.", "GROUP_NOT_FOUND");
-
-        // Batch 4 (F-02): تحویل و ساخت تسویه فقط برای سفارش پرداخت‌شده‌ای که لغو/مرجوع/برگشت وجه نشده است.
-        await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, group.Order, cancellationToken);
-
-        if (group.Status == SellerGroupStatus.Delivered)
-            throw new ConflictException("این بسته قبلاً تحویل شده است.", "GROUP_ALREADY_DELIVERED");
-
-        if (group.Status == SellerGroupStatus.Cancelled)
-            throw new ConflictException("بسته لغوشده قابل تحویل نیست.", "GROUP_CANCELLED");
-
-        // تحویل فقط پس از ارسال.
-        OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
-
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        group.MarkDelivered(now);
-        _unitOfWork.Repository<OrderSellerGroup>().Update(group);
-
-        var orderSpec = new Spec<Order>()
-            .Where(o => o.OrderId == orderId)
-            .Include(o => o.SellerGroups)
-            .AsTracking();
-
-        var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(orderSpec, cancellationToken);
-        var allDelivered = order != null && order.SellerGroups.All(g => g.Status == SellerGroupStatus.Delivered);
-        var payoutGroupIds = new List<int>();
-
-        // Phase 17 (Batch 111): برای سفارش COD هنوز وصول‌نشده، تا تحویل کامل و ثبت وصول وجه، تسویه/سند تحویل فروشنده ایجاد نمی‌شود.
-        var isUnpaidCod = (order ?? group.Order).PaymentMethod == OrderPaymentMethod.CashOnDelivery
-                          && !(order ?? group.Order).PaidAtUtc.HasValue;
-
-        if (allDelivered && order != null)
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
         {
-            var prev = order.Status;
-            order.MarkDelivered();
+            var group = await _unitOfWork.Repository<OrderSellerGroup>().FirstOrDefaultAsync(spec, cancellationToken);
+            if (group is null)
+                throw new NotFoundException("گروه سفارش یافت نشد.", "GROUP_NOT_FOUND");
 
-            // Phase 17 (Batch 110/111): در سفارش پرداخت در محل (COD)، وصول وجه پیش از ثبت سند تحویل و ایجاد تسویه فروشندگان انجام می‌شود.
-            if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
+            // Phase 17 (Batch 114): فروشنده نباید بتواند وصول وجه سفارش پرداخت در محل (COD) را بدون تأیید ادمین ثبت کند.
+            if (!isAdmin && group.Order.PaymentMethod == OrderPaymentMethod.CashOnDelivery)
+                throw new ForbiddenException("تأیید تحویل و وصول وجه سفارش‌های پرداخت در محل (COD) فقط توسط ادمین انجام می‌شود.", "FORBIDDEN");
+
+            // Batch 4 (F-02): تحویل و ساخت تسویه فقط برای سفارش پرداخت‌شده‌ای که لغو/مرجوع/برگشت وجه نشده است.
+            await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, group.Order, cancellationToken);
+
+            if (group.Status == SellerGroupStatus.Delivered)
+                throw new ConflictException("این بسته قبلاً تحویل شده است.", "GROUP_ALREADY_DELIVERED");
+
+            if (group.Status == SellerGroupStatus.Cancelled)
+                throw new ConflictException("بسته لغوشده قابل تحویل نیست.", "GROUP_CANCELLED");
+
+            // تحویل فقط پس از ارسال.
+            OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
+
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            group.MarkDelivered(now);
+            _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+
+            var orderSpec = new Spec<Order>()
+                .Where(o => o.OrderId == orderId)
+                .Include(o => o.SellerGroups)
+                .AsTracking();
+
+            var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(orderSpec, cancellationToken);
+            var allDelivered = order != null && order.SellerGroups.All(g => g.Status == SellerGroupStatus.Delivered);
+            var payoutGroupIds = new List<int>();
+
+            // Phase 17 (Batch 111): برای سفارش COD هنوز وصول‌نشده، تا تحویل کامل و ثبت وصول وجه، تسویه/سند تحویل فروشنده ایجاد نمی‌شود.
+            var isUnpaidCod = (order ?? group.Order).PaymentMethod == OrderPaymentMethod.CashOnDelivery
+                              && !(order ?? group.Order).PaidAtUtc.HasValue;
+
+            if (allDelivered && order != null)
             {
-                order.MarkPaid(now);
-                var receipt = await PaymentSupport.EnsureInvoiceAsync(
-                    _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken);
-                if (receipt.Status != InvoiceStatus.Paid)
+                var prev = order.Status;
+                order.MarkDelivered();
+
+                // Phase 17 (Batch 110/111/114): در سفارش پرداخت در محل (COD)، وصول وجه پیش از ثبت سند تحویل و ایجاد تسویه فروشندگان انجام می‌شود.
+                if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
                 {
-                    receipt.MarkAsPaid(now);
-                    _unitOfWork.Repository<Invoice>().Update(receipt);
-                }
-
-                if (_ledgerService is not null)
-                    await _ledgerService.PostCodCollectedAsync(order, now, cancellationToken);
-
-                if (_outbox is not null)
-                    await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
-
-                // اکنون که وجه وصول شده است، سند تحویل و تسویهٔ همهٔ بسته‌های تحویل‌شده (شامل بسته‌های تحویل‌شدهٔ قبلی) ثبت می‌شود.
-                foreach (var deliveredGroup in order.SellerGroups.OrderBy(g => g.OrderSellerGroupId))
-                {
-                    var added = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
-                        _unitOfWork, deliveredGroup, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);
-                    if (added)
+                    order.MarkPaid(now);
+                    var receipt = await PaymentSupport.EnsureInvoiceAsync(
+                        _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken, saveChanges: false);
+                    if (receipt.Status != InvoiceStatus.Paid)
                     {
-                        payoutGroupIds.Add(deliveredGroup.OrderSellerGroupId);
-                        if (_ledgerService is not null)
-                            await _ledgerService.PostSellerGroupDeliveredAsync(deliveredGroup, cancellationToken);
+                        receipt.MarkAsPaid(now);
+                        _unitOfWork.Repository<Invoice>().Update(receipt);
+                    }
+
+                    if (_ledgerService is not null)
+                        await _ledgerService.PostCodCollectedAsync(order, now, cancellationToken);
+
+                    if (_outbox is not null)
+                        await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+
+                    // اکنون که وجه وصول شده است، سند تحویل و تسویهٔ همهٔ بسته‌های تحویل‌شده (شامل بسته‌های تحویل‌شدهٔ قبلی) ثبت می‌شود.
+                    foreach (var deliveredGroup in order.SellerGroups.OrderBy(g => g.OrderSellerGroupId))
+                    {
+                        var added = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+                            _unitOfWork, deliveredGroup, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);
+                        if (added)
+                        {
+                            payoutGroupIds.Add(deliveredGroup.OrderSellerGroupId);
+                            if (_ledgerService is not null)
+                                await _ledgerService.PostSellerGroupDeliveredAsync(deliveredGroup, cancellationToken);
+                        }
                     }
                 }
+                else
+                {
+                    if (_ledgerService is not null)
+                        await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
+
+                    if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+                            _unitOfWork, group, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
+                    {
+                        payoutGroupIds.Add(group.OrderSellerGroupId);
+                    }
+                }
+
+                _unitOfWork.Repository<Order>().Update(order);
+                var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+                if (historyRepo is not null)
+                {
+                    await historyRepo.AddAsync(new OrderStatusHistory
+                    {
+                        OrderId = order.OrderId,
+                        FromStatus = prev,
+                        ToStatus = OrderStatus.Delivered,
+                        ChangedByUserId = _currentUser.TryGetCurrentUserId(),
+                        Note = "سفارش تحویل مشتری شد.",
+                        ChangedAtUtc = now
+                    }, cancellationToken);
+                }
             }
-            else
+            else if (!isUnpaidCod)
             {
+                // Batch 51 (FIN-07): انتقال سهم فروشنده به «آمادهٔ تسویه» در همان تراکنش تحویل.
                 if (_ledgerService is not null)
                     await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
 
                 if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
-                        _unitOfWork, group, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
+                        _unitOfWork, group, group.Order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
                 {
                     payoutGroupIds.Add(group.OrderSellerGroupId);
                 }
             }
 
-            _unitOfWork.Repository<Order>().Update(order);
-            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
-            if (historyRepo is not null)
-            {
-                await historyRepo.AddAsync(new OrderStatusHistory
-                {
-                    OrderId = order.OrderId,
-                    FromStatus = prev,
-                    ToStatus = OrderStatus.Delivered,
-                    ChangedByUserId = _currentUser.TryGetCurrentUserId(),
-                    Note = "سفارش تحویل مشتری شد.",
-                    ChangedAtUtc = now
-                }, cancellationToken);
-            }
+            await OrderFulfilmentGuard.SaveAsync(
+                _unitOfWork,
+                payoutGroupIds,
+                cancellationToken);
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            return MapSellerOrderDetails(group);
         }
-        else if (!isUnpaidCod)
+        catch (DbUpdateConcurrencyException)
         {
-            // Batch 51 (FIN-07): انتقال سهم فروشنده به «آمادهٔ تسویه» در همان تراکنش تحویل.
-            if (_ledgerService is not null)
-                await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
-
-            if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
-                    _unitOfWork, group, group.Order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
-            {
-                payoutGroupIds.Add(group.OrderSellerGroupId);
-            }
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
         }
-
-        await OrderFulfilmentGuard.SaveAsync(
-            _unitOfWork,
-            payoutGroupIds,
-            cancellationToken);
-
-        return MapSellerOrderDetails(group);
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     private static SellerOrderDetailsDto MapSellerOrderDetails(OrderSellerGroup group) => new()

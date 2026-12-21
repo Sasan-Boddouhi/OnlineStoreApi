@@ -7,6 +7,7 @@ using Application.Options;
 using AutoMapper;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.Services.Interfaces;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using System;
 using System.IO;
@@ -186,67 +187,82 @@ public sealed class OrderBankTransferService : IOrderBankTransferService
     {
         ArgumentNullException.ThrowIfNull(dto);
 
-        var order = await _unitOfWork.Repository<Order>()
-            .FirstOrDefaultAsync(
-                new Spec<Order>()
-                    .Where(o => o.OrderId == orderId)
-                    .Include(o => o.OrderItems)
-                    .Include(o => o.SellerGroups)
-                    .AsTracking(),
-                cancellationToken)
-            ?? throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
-
-        if (order.PaymentMethod != OrderPaymentMethod.BankTransfer)
-            throw new ConflictException("روش پرداخت این سفارش کارت‌به‌کارت نیست.", "ORDER_NOT_BANK_TRANSFER");
-
-        if (order.PaidAtUtc.HasValue)
-            throw new ConflictException("واریز این سفارش قبلاً تأیید شده است.", "ORDER_ALREADY_PAID");
-
-        if (order.Status != OrderStatus.Pending)
-            throw new ConflictException("فقط سفارش در انتظار تأیید قابل تأیید واریز است.", "ORDER_NOT_PENDING");
-
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-        order.MarkPaid(now);
-        order.Confirm();
-
-        foreach (var group in order.SellerGroups)
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
         {
-            if (group.Status == SellerGroupStatus.Pending)
+            var order = await _unitOfWork.Repository<Order>()
+                .FirstOrDefaultAsync(
+                    new Spec<Order>()
+                        .Where(o => o.OrderId == orderId)
+                        .Include(o => o.OrderItems)
+                        .Include(o => o.SellerGroups)
+                        .AsTracking(),
+                    cancellationToken)
+                ?? throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
+
+            if (order.PaymentMethod != OrderPaymentMethod.BankTransfer)
+                throw new ConflictException("روش پرداخت این سفارش کارت‌به‌کارت نیست.", "ORDER_NOT_BANK_TRANSFER");
+
+            if (order.PaidAtUtc.HasValue)
+                throw new ConflictException("واریز این سفارش قبلاً تأیید شده است.", "ORDER_ALREADY_PAID");
+
+            if (order.Status != OrderStatus.Pending)
+                throw new ConflictException("فقط سفارش در انتظار تأیید قابل تأیید واریز است.", "ORDER_NOT_PENDING");
+
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+            order.MarkPaid(now);
+            order.Confirm();
+
+            foreach (var group in order.SellerGroups)
             {
-                group.ApplyCommission();
-                _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+                if (group.Status == SellerGroupStatus.Pending)
+                {
+                    group.ApplyCommission();
+                    _unitOfWork.Repository<OrderSellerGroup>().Update(group);
+                }
             }
+
+            var receipt = await PaymentSupport.EnsureInvoiceAsync(
+                _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken, saveChanges: false);
+            if (receipt.Status != InvoiceStatus.Paid)
+            {
+                receipt.MarkAsPaid(now);
+                _unitOfWork.Repository<Invoice>().Update(receipt);
+            }
+
+            await _unitOfWork.Repository<OrderStatusHistory>().AddAsync(new OrderStatusHistory
+            {
+                OrderId = order.OrderId,
+                FromStatus = OrderStatus.Pending,
+                ToStatus = OrderStatus.Processing,
+                ChangedByUserId = _currentUser.TryGetCurrentUserId(),
+                Note = string.IsNullOrWhiteSpace(dto.Note)
+                    ? "واریز کارت‌به‌کارت توسط ادمین تأیید شد."
+                    : dto.Note.Trim(),
+                ChangedAtUtc = now
+            }, cancellationToken);
+
+            await _ledgerService.PostBankTransferConfirmedAsync(order, now, cancellationToken);
+
+            if (_outbox is not null)
+                await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+
+            _unitOfWork.Repository<Order>().Update(order);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            return _mapper.Map<OrderDto>(order);
         }
-
-        var receipt = await PaymentSupport.EnsureInvoiceAsync(
-            _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken);
-        if (receipt.Status != InvoiceStatus.Paid)
+        catch (DbUpdateConcurrencyException)
         {
-            receipt.MarkAsPaid(now);
-            _unitOfWork.Repository<Invoice>().Update(receipt);
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
         }
-
-        await _unitOfWork.Repository<OrderStatusHistory>().AddAsync(new OrderStatusHistory
+        catch
         {
-            OrderId = order.OrderId,
-            FromStatus = OrderStatus.Pending,
-            ToStatus = OrderStatus.Processing,
-            ChangedByUserId = _currentUser.TryGetCurrentUserId(),
-            Note = string.IsNullOrWhiteSpace(dto.Note)
-                ? "واریز کارت‌به‌کارت توسط ادمین تأیید شد."
-                : dto.Note.Trim(),
-            ChangedAtUtc = now
-        }, cancellationToken);
-
-        await _ledgerService.PostBankTransferConfirmedAsync(order, now, cancellationToken);
-
-        if (_outbox is not null)
-            await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
-
-        _unitOfWork.Repository<Order>().Update(order);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
-
-        return _mapper.Map<OrderDto>(order);
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     private async Task<Order> GetSubmittableOwnedOrderAsync(int orderId, CancellationToken cancellationToken)

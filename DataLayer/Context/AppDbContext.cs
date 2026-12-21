@@ -894,6 +894,10 @@ namespace DataLayer.Context
                 entity.HasIndex(r => new { r.OrderSellerGroupId, r.Status });
                 entity.HasIndex(r => new { r.CustomerId, r.Status });
 
+                entity.Property(r => r.RowVersion)
+                    .IsRowVersion()
+                    .IsConcurrencyToken();
+
                 entity.HasOne(r => r.Order)
                     .WithMany()
                     .HasForeignKey(r => r.OrderId)
@@ -960,6 +964,7 @@ namespace DataLayer.Context
                 entity.HasIndex(t => new { t.Kind, t.SellerPayoutId }).IsUnique().HasFilter("[SellerPayoutId] IS NOT NULL");
                 entity.HasIndex(t => new { t.Kind, t.SellerDebtId }).IsUnique().HasFilter("[SellerDebtId] IS NOT NULL");
                 entity.HasIndex(t => new { t.Kind, t.OrderSellerGroupId }).IsUnique().HasFilter("[OrderSellerGroupId] IS NOT NULL");
+                entity.HasIndex(t => new { t.Kind, t.ReturnRequestId }).IsUnique().HasFilter("[ReturnRequestId] IS NOT NULL");
                 entity.HasIndex(t => t.OrderId);
                 entity.HasIndex(t => t.OccurredAtUtc);
             });

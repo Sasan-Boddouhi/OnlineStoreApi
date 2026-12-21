@@ -21,6 +21,7 @@ public class LedgerTransactionDto
     public int? SellerDebtId { get; set; }
     public int? OrderSellerGroupId { get; set; }
     public int? SellerId { get; set; }
+    public int? ReturnRequestId { get; set; }
     public string? Description { get; set; }
     public IReadOnlyList<LedgerLineDto> Lines { get; set; } = Array.Empty<LedgerLineDto>();
 }

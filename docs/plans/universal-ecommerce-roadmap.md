@@ -109,18 +109,25 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
 - [x] **Batch 112 (`c86c1af`) — Critical Security, SingleVendor Fulfillment, Production Readiness & Cache Poisoning Fix**
   - Closed platform-wide `orders.read` IDOR by revoking `orders.read` from `Seller` (migration `20261221053241_Phase17_Batch112_RevokeSellerOrdersRead`) and requiring `admin.full` for admin order cancellation; added `POST /api/v1/orders/{id}/ship` (`AdminOnly`) unblocking `SingleVendor` fulfillment; added `KavenegarSmsSender` + `Sms:AllowLoggingInProduction`, fixed `docker-compose.store.yml`/`docker-compose.prod.yml` (`BOOTSTRAP_SUPERADMIN_PHONE`, `ReturnTargets__web`) and `/health/ready` readiness tags; fixed catalog cache poisoning in `QueryContractExtensions` (`int[]`/`string[]`) and minute-truncated `hasDiscount`; moved bank-transfer receipts to private storage served via authenticated `GET /api/v1/orders/{id}/bank-transfer/receipt/file` with old-file cleanup; enforced fail-closed Refresh `DeviceId`, revoked sessions on admin phone change, and hardened `TokenValidationService`, `LoginPhonePartitionMiddleware`, and `JsonDepthGuardMiddleware` (1 MB `413`).
 
-- [x] **Batch 113 — Referential Integrity, Delete Guards & FK 547/787 -> 409 Mapping**
+- [x] **Batch 113 (`7fb5541`) — Referential Integrity, Delete Guards & FK 547/787 -> 409 Mapping**
   - Added `RESOURCE_IN_USE` (`409`) to `ErrorCodes.All` / `openapi/error-codes.json` and mapped SQL Server `547` & SQLite `787` FK violations in `DatabaseErrorClassifier` / `ExceptionHandlingMiddleware` (with `Response.HasStarted` guard).
   - Hardened `AdminMediaController` (8 referencing tables + URL/traversal validation + audit) and `ProductImageService` (retain disk file if still referenced by `OrderItem`/other image).
   - Hardened delete/deactivation/tx-leak guards across `UserService` (wallet/orders/payouts/debts, deactivate seller & listings, `EnsureNotSystemAccount` before `!IsActive`, blank email -> `null`), `SellerService` (default seller + 7 tables, soft-deactivate listing on `OrderItem`/`CartItem`/positive `Inventory`, active seller/variant/product checks), `StoreSettingsService`, `EngagementService`, `ProductService.DeleteVariantAsync(productId, variantId)` (product-ownership check, dependency guards before `PRODUCT_REQUIRES_VARIANT`, inactive product variant deactivation), `AddressService`, `AttributeTemplateService`, `ProvinceService`, `ProductCategoryService`, `WarehouseService` (platform warehouse protection), and `MerchandisingService`.
   - Changed `Seller -> SellerProduct`, `Order -> OrderItem`, `Address -> User`, and `CartItem -> ProductVariant` to explicit `DeleteBehavior.Restrict` (migration `20261221070853_Phase17_Batch113_HardenDeleteBehaviors`; Testcontainers migration test written, not run — no Docker).
 
-### Verified Baseline (End of Phase 17 Batch 113)
+- [x] **Batch 114 — Financial, Returns, BankTransfer & COD Hardening**
+  - Added `ReturnRequest.RowVersion` and `LedgerTransaction.ReturnRequestId` with filtered unique index `IX_LedgerTransaction_Kind_ReturnRequestId` (migration `20261221083058_Phase17_Batch114_ReturnConcurrencyAndLedgerIdempotency`; Testcontainers migration test written, not run — no Docker).
+  - Protected submitted `BankTransfer` orders (`BankTransferSubmittedAtUtc != null`) from `AbandonedOrderSweeper` / `OrderReversalService`, blocked online gateway initiation on unpaid `BankTransfer` (`409 ORDER_NOT_PAYABLE`), and fixed `AbandonedPaymentSweeper` catch block crash (removed nested `BeginTransactionAsync`).
+  - Wrapped `OrderBankTransferService.ConfirmAsync`, `OrderLifecycleService.MarkDeliveredAsync`, `SellerDashboardService.DeliverSellerGroupAsync`, and `ReturnRequestService.ConfirmRefundAsync` in explicit transactions (with `EnsureInvoiceAsync(..., saveChanges: false)` and `DbUpdateConcurrencyException` -> `409 CONCURRENCY_CONFLICT`).
+  - Enforced admin-only (`seller.manage`) COD delivery/collection, blocked returns on unpaid multi-seller COD orders (`409 RETURN_NOT_ALLOWED`), validated `OrderQuantity` on `Piece` returns (`422 QUANTITY_INVALID_FOR_UNIT`), auto-settled full-wallet returns directly to `CustomerWallet` (with `WALLET:...` reference excluded from `returnRefunds` in `AdminAnalytics`), and subtracted prior non-wallet approved returns in `BankTransferRefunded`/`CodRefunded` reversals.
+  - Fixed `SellerDashboardService.GetSalesSummaryAsync` (`PaidAtUtc != null`), `AdminAnalyticsService` series/top-products (exclude `Cancelled`/`Returned`), `SellerMeService.GetStatementAsync` (page all payouts & exclude returned groups), `OrderQueryService.IsPaid` (keep `true` on `Credited`), and added `OrderItemDto.ReturnedQuantity` + `LedgerTransactionDto.ReturnRequestId`.
+
+### Verified Baseline (End of Phase 17 Batch 114)
 - **Build:** `0 Error(s), 0 Warning(s)` (`TreatWarningsAsErrors=true`)
 - **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --verbosity minimal` passes
 - **OpenAPI & Error Codes:** `scripts/generate-openapi.ps1 -Check` and `ErrorCodeCatalogFileTests` pass
 - **Unit Tests:** `794/794` passing
-- **Integration Tests (SQLite host):** `1,015/1,015` passing (`1,809` automated tests total)
+- **Integration Tests (SQLite host):** `1,018/1,018` passing (`1,812` automated tests total)
 - **SQL Server Migration & Concurrency Tests (`OnlineStore.Tests.Migrations` & `OnlineStore.Tests.Integration.SqlServer`):** Written and compiled for every batch (require Docker/Testcontainers to execute locally or in CI).
 
 ---

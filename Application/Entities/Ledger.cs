@@ -29,6 +29,9 @@ namespace Application.Entities
         public int? OrderSellerGroupId { get; set; }
         public int? SellerId { get; set; }
 
+        /// <summary>Phase 17 (Batch 114): شناسهٔ درخواست مرجوعی برای جلوگیری از ردشدن مرجوعی‌های دوم و بعدی روی یک سفارش.</summary>
+        public int? ReturnRequestId { get; set; }
+
         [MaxLength(500)]
         public string? Description { get; set; }
 

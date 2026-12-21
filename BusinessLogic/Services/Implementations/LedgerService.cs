@@ -50,6 +50,7 @@ public sealed class LedgerService : ILedgerService
             SellerDebtId = entry.SellerDebtId,
             OrderSellerGroupId = entry.OrderSellerGroupId,
             SellerId = entry.SellerId,
+            ReturnRequestId = entry.ReturnRequestId,
             Description = entry.Description,
             Lines = entry.Lines.Select(l => new LedgerLine
             {
@@ -362,9 +363,9 @@ public sealed class LedgerService : ILedgerService
             Description: $"bank transfer confirmed for order {order.OrderId}"), cancellationToken)!;
     }
 
-    public Task PostBankTransferRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default)
+    public Task PostBankTransferRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default, decimal? bankAmountOverride = null)
         => PostOrderDirectRefundAsync(order, occurredAtUtc, LedgerKinds.BankTransferRefunded,
-            $"bank-transfer order {order.OrderId} reversed to refund payable", cancellationToken);
+            $"bank-transfer order {order.OrderId} reversed to refund payable", cancellationToken, bankAmountOverride);
 
     public Task PostCodCollectedAsync(Order order, DateTime paidAtUtc, CancellationToken cancellationToken = default)
     {
@@ -410,23 +411,30 @@ public sealed class LedgerService : ILedgerService
             Description: $"COD payment collected for order {order.OrderId}"), cancellationToken)!;
     }
 
-    public Task PostCodRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default)
+    public Task PostCodRefundedAsync(Order order, DateTime occurredAtUtc, CancellationToken cancellationToken = default, decimal? bankAmountOverride = null)
         => PostOrderDirectRefundAsync(order, occurredAtUtc, LedgerKinds.CodRefunded,
-            $"collected COD order {order.OrderId} reversed to refund payable", cancellationToken);
+            $"collected COD order {order.OrderId} reversed to refund payable", cancellationToken, bankAmountOverride);
 
     private async Task PostOrderDirectRefundAsync(
         Order order,
         DateTime occurredAtUtc,
         string kind,
         string description,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        decimal? bankAmountOverride = null)
     {
         ArgumentNullException.ThrowIfNull(order);
 
-        var bankAmount = order.GatewayPayableAmount;
+        var bankAmount = bankAmountOverride.HasValue
+            ? Math.Clamp(bankAmountOverride.Value, 0m, order.GatewayPayableAmount)
+            : order.GatewayPayableAmount;
         var walletAmount = order.WalletAmountUsed;
         if (bankAmount <= 0m && walletAmount <= 0m)
             return;
+
+        var originalTotal = order.GatewayPayableAmount + order.WalletAmountUsed;
+        var refundTotal = bankAmount + walletAmount;
+        var isFullRefund = originalTotal <= 0m || refundTotal >= originalTotal;
 
         var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
         var lines = new List<LedgerEntryLine>();
@@ -445,14 +453,24 @@ public sealed class LedgerService : ILedgerService
             var account = deliveredGroupIds.Contains(group.OrderSellerGroupId)
                 ? LedgerAccounts.SellerPayableAvailable
                 : LedgerAccounts.SellerPayable;
-            lines.Add(new LedgerEntryLine(account, group.SellerPayable, 0m, group.SellerId));
+            var payablePortion = isFullRefund
+                ? group.SellerPayable
+                : AllocateProportion(group.SellerPayable, refundTotal, originalTotal);
+            if (payablePortion > 0)
+                lines.Add(new LedgerEntryLine(account, payablePortion, 0m, group.SellerId));
         }
 
-        var commission = groups.Sum(g => g.CommissionAmount);
+        var commissionTotal = groups.Sum(g => g.CommissionAmount);
+        var commission = isFullRefund
+            ? commissionTotal
+            : AllocateProportion(commissionTotal, refundTotal, originalTotal);
         if (commission > 0)
             lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCommission, commission, 0m));
 
-        var platformDiscount = groups.Sum(g => g.PlatformDiscountShare);
+        var platformDiscountTotal = groups.Sum(g => g.PlatformDiscountShare);
+        var platformDiscount = isFullRefund
+            ? platformDiscountTotal
+            : AllocateProportion(platformDiscountTotal, refundTotal, originalTotal);
         if (platformDiscount > 0)
             lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, 0m, platformDiscount));
 
@@ -527,7 +545,8 @@ public sealed class LedgerService : ILedgerService
         ReturnRequest request,
         Order order,
         OrderSellerGroup group,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool refundedToWallet = false)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(order);
@@ -564,7 +583,9 @@ public sealed class LedgerService : ILedgerService
         if (platformDiscountReversed > 0)
             lines.Add(new LedgerEntryLine(LedgerAccounts.PlatformCouponExpense, 0m, platformDiscountReversed));
 
-        lines.Add(new LedgerEntryLine(LedgerAccounts.CustomerRefundPayable, 0m, request.RefundAmount));
+        // Phase 17 (Batch 114): مرجوعی کامل کیف پول فوراً به CustomerWallet بستانکار می‌شود نه CustomerRefundPayable.
+        var refundAccount = refundedToWallet ? LedgerAccounts.CustomerWallet : LedgerAccounts.CustomerRefundPayable;
+        lines.Add(new LedgerEntryLine(refundAccount, 0m, request.RefundAmount));
         AddResidualLine(lines);
 
         await PostAsync(new LedgerEntry(
@@ -573,6 +594,7 @@ public sealed class LedgerService : ILedgerService
             lines,
             OrderId: order.OrderId,
             SellerId: group.SellerId,
+            ReturnRequestId: request.ReturnRequestId,
             Description: $"return refund requested for {request.ReturnNumber} (order {order.OrderId}, group {group.OrderSellerGroupId})"),
             cancellationToken);
     }
@@ -595,6 +617,7 @@ public sealed class LedgerService : ILedgerService
             request.RefundedAtUtc ?? _timeProvider.GetUtcNow().UtcDateTime,
             lines,
             OrderId: request.OrderId,
+            ReturnRequestId: request.ReturnRequestId,
             Description: $"return refund confirmed for {request.ReturnNumber} (order {request.OrderId})"),
             cancellationToken)!;
     }
@@ -744,6 +767,7 @@ public sealed class LedgerService : ILedgerService
             && entry.SellerPayoutId is null
             && entry.SellerDebtId is null
             && entry.OrderSellerGroupId is null
+            && entry.ReturnRequestId is null
             && entry.OrderId is not null;
 
         return await repository.AnyAsync(t =>
@@ -752,6 +776,7 @@ public sealed class LedgerService : ILedgerService
              (entry.SellerPayoutId != null && t.SellerPayoutId == entry.SellerPayoutId) ||
              (entry.SellerDebtId != null && t.SellerDebtId == entry.SellerDebtId) ||
              (entry.OrderSellerGroupId != null && t.OrderSellerGroupId == entry.OrderSellerGroupId) ||
+             (entry.ReturnRequestId != null && t.ReturnRequestId == entry.ReturnRequestId) ||
              (orderScopedOnly && t.OrderId == entry.OrderId)),
             cancellationToken);
     }
@@ -767,6 +792,7 @@ public sealed class LedgerService : ILedgerService
         SellerDebtId = transaction.SellerDebtId,
         OrderSellerGroupId = transaction.OrderSellerGroupId,
         SellerId = transaction.SellerId,
+        ReturnRequestId = transaction.ReturnRequestId,
         Description = transaction.Description,
         Lines = transaction.Lines
             .OrderBy(l => l.LedgerLineId)

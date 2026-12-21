@@ -857,6 +857,9 @@ namespace DataLayer.Migrations
                     b.Property<int?>("PaymentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("ReturnRequestId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("SellerDebtId")
                         .HasColumnType("int");
 
@@ -879,6 +882,10 @@ namespace DataLayer.Migrations
                     b.HasIndex("Kind", "PaymentId")
                         .IsUnique()
                         .HasFilter("[PaymentId] IS NOT NULL");
+
+                    b.HasIndex("Kind", "ReturnRequestId")
+                        .IsUnique()
+                        .HasFilter("[ReturnRequestId] IS NOT NULL");
 
                     b.HasIndex("Kind", "SellerDebtId")
                         .IsUnique()
@@ -2560,6 +2567,12 @@ namespace DataLayer.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
 
                     b.Property<decimal>("SellerClawbackAmount")
                         .HasColumnType("decimal(18,2)");

@@ -118,11 +118,12 @@ public sealed class OrderReversalService : IOrderReversalService
                 "پرداخت این سفارش در حال تأیید است و هنوز نتیجهٔ قطعی ندارد؛ ابتدا تأیید پرداخت را تکرار کنید.",
                 "PAYMENT_VERIFICATION_PENDING");
 
-        // Batch 4c + Batch 107/108: سفارش پرداخت‌شده (درگاه/کیف پول/کارت‌به‌کارت تأییدشده) یا پرداخت در محل هرگز با مهلت زمانی لغو نمی‌شود.
+        // Batch 4c + Batch 107/108/114: سفارش پرداخت‌شده (درگاه/کیف پول/کارت‌به‌کارت تأییدشده)، کارت‌به‌کارت دارای فیش ثبت‌شده یا پرداخت در محل هرگز با مهلت زمانی لغو نمی‌شود.
         var paidByWalletFull = order.PaidAtUtc.HasValue && order.WalletAmountUsed >= order.TotalAmount && order.TotalAmount > 0m;
         var paidByBankTransfer = order.PaidAtUtc.HasValue && order.PaymentMethod == OrderPaymentMethod.BankTransfer;
-        if (kind == OrderReversalKind.AbandonedOrder && (payments.Any(p => p.State == PaymentState.Succeeded) || paidByWalletFull || paidByBankTransfer || order.PaymentMethod == OrderPaymentMethod.CashOnDelivery))
-            throw new ConflictException("این سفارش پرداخت شده یا پرداخت در محل است و با مهلت زمانی لغو نمی‌شود.", "ORDER_ALREADY_PAID");
+        var submittedBankTransfer = order.PaymentMethod == OrderPaymentMethod.BankTransfer && order.BankTransferSubmittedAtUtc.HasValue;
+        if (kind == OrderReversalKind.AbandonedOrder && (payments.Any(p => p.State == PaymentState.Succeeded) || paidByWalletFull || paidByBankTransfer || submittedBankTransfer || order.PaymentMethod == OrderPaymentMethod.CashOnDelivery))
+            throw new ConflictException("این سفارش پرداخت شده، دارای فیش واریز ثبت‌شده یا پرداخت در محل است و با مهلت زمانی لغو نمی‌شود.", "ORDER_ALREADY_PAID");
 
         // ---------------- ۲) سفارش و بسته‌ها ----------------
 
@@ -181,14 +182,25 @@ public sealed class OrderReversalService : IOrderReversalService
                 }
             }
 
-            // Phase 17 (Batch 110): معکوس‌سازی سند سفارش‌های کارت‌به‌کارت تأییدشده یا COD وصول‌شده (بدون رکورد Payment درگاهی).
+            // Phase 17 (Batch 110/114): معکوس‌سازی سند سفارش‌های کارت‌به‌کارت تأییدشده یا COD وصول‌شده با کسر مبالغ قبلاً مرجوع‌شده.
             var hasGatewayPayment = payments.Any(p => p.State == PaymentState.Succeeded);
-            if (!hasGatewayPayment && !paidByWalletFull)
+            if (!hasGatewayPayment && !paidByWalletFull && (paidByBankTransfer || (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && order.PaidAtUtc.HasValue)))
             {
+                var returnRepo = _unitOfWork.Repository<ReturnRequest>();
+                var priorApprovedReturns = returnRepo is null
+                    ? 0m
+                    : (await returnRepo.ListAsync(
+                            new Spec<ReturnRequest>().Where(r => r.OrderId == order.OrderId && r.Status == ReturnRequestStatus.Approved),
+                            cancellationToken))
+                        .Where(r => r.RefundReference is null || !r.RefundReference.StartsWith("WALLET:", StringComparison.Ordinal))
+                        .Sum(r => r.RefundAmount);
+
+                var remainingBankRefund = Math.Max(0m, order.GatewayPayableAmount - priorApprovedReturns);
+
                 if (paidByBankTransfer)
-                    await _ledgerService.PostBankTransferRefundedAsync(order, now, cancellationToken);
-                else if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && order.PaidAtUtc.HasValue)
-                    await _ledgerService.PostCodRefundedAsync(order, now, cancellationToken);
+                    await _ledgerService.PostBankTransferRefundedAsync(order, now, cancellationToken, remainingBankRefund);
+                else
+                    await _ledgerService.PostCodRefundedAsync(order, now, cancellationToken, remainingBankRefund);
             }
         }
 

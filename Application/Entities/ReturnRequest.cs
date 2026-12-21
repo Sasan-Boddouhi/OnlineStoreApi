@@ -77,6 +77,9 @@ namespace Application.Entities
         [MaxLength(100)]
         public string? RefundReference { get; private set; }
 
+        [Timestamp]
+        public byte[] RowVersion { get; set; } = Array.Empty<byte>();
+
         public virtual ICollection<ReturnRequestItem> Items { get; private set; } = new HashSet<ReturnRequestItem>();
 
         private ReturnRequest() { }

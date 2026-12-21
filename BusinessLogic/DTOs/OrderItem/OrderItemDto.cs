@@ -21,6 +21,8 @@ namespace BusinessLogic.DTOs.OrderItem
         public string? ProductImageUrl { get; set; }
         public string? SellerStoreName { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>Phase 17 (Batch 114): مقدار مرجوع‌شده از این قلم.</summary>
+        public decimal ReturnedQuantity { get; set; }
         public decimal UnitPrice { get; set; }
         public decimal TotalPrice { get; set; }
     }

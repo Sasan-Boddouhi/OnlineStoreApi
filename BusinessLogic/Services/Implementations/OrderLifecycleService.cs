@@ -312,85 +312,100 @@ public sealed class OrderLifecycleService : IOrderLifecycleService
     {
         _logger.LogInformation("Marking order {OrderId} as delivered", orderId);
 
-        var spec = new Spec<Order>()
-            .Where(o => o.OrderId == orderId)
-            .Include(o => o.OrderItems)
-            .Include(o => o.SellerGroups)
-            .AsTracking();
-
-        var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(spec, cancellationToken);
-        if (order is null)
-            throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
-
-        await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, order, cancellationToken);
-
-        if (order.Status != OrderStatus.Processing && order.Status != OrderStatus.Shipped)
-            throw new ConflictException(
-                "فقط سفارش در حال پردازش یا ارسال‌شده قابل تحویل است.", "ORDER_NOT_DELIVERABLE");
-
-        var openGroups = order.SellerGroups
-            .Where(g => g.Status != SellerGroupStatus.Delivered && g.Status != SellerGroupStatus.Cancelled)
-            .ToList();
-
-        foreach (var group in openGroups)
-            OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
-
-        var previousStatus = order.Status;
-        order.MarkDelivered();
-
-        var now = _timeProvider.GetUtcNow().UtcDateTime;
-
-        var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
-        if (historyRepo is not null)
+        await _unitOfWork.BeginTransactionAsync(cancellationToken);
+        try
         {
-            await historyRepo.AddAsync(new OrderStatusHistory
-            {
-                OrderId = order.OrderId,
-                FromStatus = previousStatus,
-                ToStatus = OrderStatus.Delivered,
-                ChangedByUserId = _currentUserService.TryGetCurrentUserId(),
-                Note = "سفارش تحویل داده شد.",
-                ChangedAtUtc = now
-            }, cancellationToken);
-        }
+            var spec = new Spec<Order>()
+                .Where(o => o.OrderId == orderId)
+                .Include(o => o.OrderItems)
+                .Include(o => o.SellerGroups)
+                .AsTracking();
 
-        foreach (var group in openGroups)
-            group.MarkDelivered(now);
+            var order = await _unitOfWork.Repository<Order>().FirstOrDefaultAsync(spec, cancellationToken);
+            if (order is null)
+                throw new NotFoundException("سفارش یافت نشد.", "ORDER_NOT_FOUND");
 
-        // Phase 17 (Batch 110): در سفارش پرداخت در محل (COD)، وصول وجه در لحظهٔ تحویل کامل ثبت می‌شود.
-        if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
-        {
-            order.MarkPaid(now);
-            var receipt = await PaymentSupport.EnsureInvoiceAsync(
-                _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken);
-            if (receipt.Status != InvoiceStatus.Paid)
+            await OrderFulfilmentGuard.EnsureOrderIsPaidAsync(_unitOfWork, order, cancellationToken);
+
+            if (order.Status != OrderStatus.Processing && order.Status != OrderStatus.Shipped)
+                throw new ConflictException(
+                    "فقط سفارش در حال پردازش یا ارسال‌شده قابل تحویل است.", "ORDER_NOT_DELIVERABLE");
+
+            var openGroups = order.SellerGroups
+                .Where(g => g.Status != SellerGroupStatus.Delivered && g.Status != SellerGroupStatus.Cancelled)
+                .ToList();
+
+            foreach (var group in openGroups)
+                OrderFulfilmentGuard.EnsureGroupCanBeDelivered(group);
+
+            var previousStatus = order.Status;
+            order.MarkDelivered();
+
+            var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+            var historyRepo = _unitOfWork.Repository<OrderStatusHistory>();
+            if (historyRepo is not null)
             {
-                receipt.MarkAsPaid(now);
-                _unitOfWork.Repository<Invoice>().Update(receipt);
+                await historyRepo.AddAsync(new OrderStatusHistory
+                {
+                    OrderId = order.OrderId,
+                    FromStatus = previousStatus,
+                    ToStatus = OrderStatus.Delivered,
+                    ChangedByUserId = _currentUserService.TryGetCurrentUserId(),
+                    Note = "سفارش تحویل داده شد.",
+                    ChangedAtUtc = now
+                }, cancellationToken);
             }
 
-            await _ledgerService.PostCodCollectedAsync(order, now, cancellationToken);
+            foreach (var group in openGroups)
+                group.MarkDelivered(now);
 
-            if (_outbox is not null)
-                await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+            // Phase 17 (Batch 110/114): در سفارش پرداخت در محل (COD)، وصول وجه در لحظهٔ تحویل کامل ثبت می‌شود.
+            if (order.PaymentMethod == OrderPaymentMethod.CashOnDelivery && !order.PaidAtUtc.HasValue)
+            {
+                order.MarkPaid(now);
+                var receipt = await PaymentSupport.EnsureInvoiceAsync(
+                    _unitOfWork, _receiptNumberGenerator, _timeProvider, order, cancellationToken, saveChanges: false);
+                if (receipt.Status != InvoiceStatus.Paid)
+                {
+                    receipt.MarkAsPaid(now);
+                    _unitOfWork.Repository<Invoice>().Update(receipt);
+                }
+
+                await _ledgerService.PostCodCollectedAsync(order, now, cancellationToken);
+
+                if (_outbox is not null)
+                    await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
+            }
+
+            foreach (var group in openGroups)
+                await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
+
+            var payoutGroupIds = new List<int>();
+
+            foreach (var group in order.SellerGroups.Where(g => g.Status == SellerGroupStatus.Delivered))
+            {
+                if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(_unitOfWork, group, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
+                    payoutGroupIds.Add(group.OrderSellerGroupId);
+            }
+
+            _unitOfWork.Repository<Order>().Update(order);
+            await OrderFulfilmentGuard.SaveAsync(_unitOfWork, payoutGroupIds, cancellationToken);
+            await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            _logger.LogInformation("Order {OrderId} delivered; {Count} seller payouts created", orderId, order.SellerGroups.Count);
+            return _mapper.Map<OrderDto>(order);
         }
-
-        foreach (var group in openGroups)
-            await _ledgerService.PostSellerGroupDeliveredAsync(group, cancellationToken);
-
-        var payoutGroupIds = new List<int>();
-
-        foreach (var group in order.SellerGroups.Where(g => g.Status == SellerGroupStatus.Delivered))
+        catch (DbUpdateConcurrencyException)
         {
-            if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(_unitOfWork, group, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
-                payoutGroupIds.Add(group.OrderSellerGroupId);
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
         }
-
-        _unitOfWork.Repository<Order>().Update(order);
-        await OrderFulfilmentGuard.SaveAsync(_unitOfWork, payoutGroupIds, cancellationToken);
-
-        _logger.LogInformation("Order {OrderId} delivered; {Count} seller payouts created", orderId, order.SellerGroups.Count);
-        return _mapper.Map<OrderDto>(order);
+        catch
+        {
+            await _unitOfWork.RollbackTransactionAsync(CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<OrderDto> CancelOrderAsync(int orderId, CancellationToken cancellationToken = default)

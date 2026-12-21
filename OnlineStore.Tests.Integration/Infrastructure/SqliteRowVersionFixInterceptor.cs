@@ -57,6 +57,10 @@ public sealed class SqliteRowVersionFixInterceptor : SaveChangesInterceptor
             if (entry.Entity is SellerDebt sellerDebt &&
                 (sellerDebt.RowVersion is null || sellerDebt.RowVersion.Length == 0))
                 sellerDebt.RowVersion = new byte[8];
+
+            if (entry.Entity is ReturnRequest returnRequest &&
+                (returnRequest.RowVersion is null || returnRequest.RowVersion.Length == 0))
+                returnRequest.RowVersion = new byte[8];
         }
     }
 }

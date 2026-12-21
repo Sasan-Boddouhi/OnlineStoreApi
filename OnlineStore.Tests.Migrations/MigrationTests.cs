@@ -1430,4 +1430,36 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
               AND delete_referential_action = 1"))
             .Should().Be(3, "Rollback restores prior Cascade actions");
     }
+
+    // ==================== Phase 17 Batch 114 — ReturnRequest RowVersion & LedgerTransaction ReturnRequestId ====================
+
+    [Fact]
+    public async Task Phase17_Batch114_ReturnConcurrencyAndLedgerIdempotency_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261221070853_Phase17_Batch113_HardenDeleteBehaviors");
+        await db.MigrateToAsync("20261221083058_Phase17_Batch114_ReturnConcurrencyAndLedgerIdempotency");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.columns
+            WHERE (object_id = OBJECT_ID('ReturnRequest') AND name = 'RowVersion')
+               OR (object_id = OBJECT_ID('LedgerTransaction') AND name = 'ReturnRequestId')"))
+            .Should().Be(2, "Batch 114 adds ReturnRequest.RowVersion and LedgerTransaction.ReturnRequestId");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.indexes
+            WHERE object_id = OBJECT_ID('LedgerTransaction')
+              AND name = 'IX_LedgerTransaction_Kind_ReturnRequestId'
+              AND is_unique = 1"))
+            .Should().Be(1, "Filtered unique index enforces one ledger entry per (Kind, ReturnRequestId)");
+
+        await db.MigrateToAsync("20261221070853_Phase17_Batch113_HardenDeleteBehaviors");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.columns
+            WHERE (object_id = OBJECT_ID('ReturnRequest') AND name = 'RowVersion')
+               OR (object_id = OBJECT_ID('LedgerTransaction') AND name = 'ReturnRequestId')"))
+            .Should().Be(0, "Rollback removes Batch 114 columns");
+    }
 }

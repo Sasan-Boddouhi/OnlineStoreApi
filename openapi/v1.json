@@ -58168,6 +58168,11 @@
             "format": "int32",
             "nullable": true
           },
+          "returnRequestId": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
           "description": {
             "type": "string",
             "nullable": true
@@ -58856,6 +58861,7 @@
           "orderItemId",
           "productId",
           "quantity",
+          "returnedQuantity",
           "totalPrice",
           "unitPrice"
         ],
@@ -58898,6 +58904,11 @@
           },
           "quantity": {
             "type": "number",
+            "format": "double"
+          },
+          "returnedQuantity": {
+            "type": "number",
+            "description": "Phase 17 (Batch 114): مقدار مرجوع‌شده از این قلم.",
             "format": "double"
           },
           "unitPrice": {

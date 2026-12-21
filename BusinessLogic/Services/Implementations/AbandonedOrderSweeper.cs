@@ -90,7 +90,10 @@ public sealed class AbandonedOrderSweeper : IAbandonedOrderSweeper
 
             return (await unitOfWork.Repository<Order>()
                     .ListAsync(
-                        new Spec<Order>().Where(o => o.Status == OrderStatus.Pending && o.OrderDate < cutoff),
+                        new Spec<Order>().Where(o =>
+                            o.Status == OrderStatus.Pending
+                            && o.OrderDate < cutoff
+                            && !(o.PaymentMethod == OrderPaymentMethod.BankTransfer && o.BankTransferSubmittedAtUtc != null)),
                         cancellationToken))
                 .Select(o => o.OrderId)
                 .ToList();
@@ -125,6 +128,10 @@ public sealed class AbandonedOrderSweeper : IAbandonedOrderSweeper
                 cancellationToken);
 
         if (order is null || order.Status != OrderStatus.Pending)
+            return false;
+
+        // Phase 17 (Batch 114): سفارش کارت‌به‌کارت که مشتری فیش آن را ثبت کرده تا بررسی ادمین نباید لغو شود.
+        if (order.PaymentMethod == OrderPaymentMethod.BankTransfer && order.BankTransferSubmittedAtUtc.HasValue)
             return false;
 
         var auditService = scope.ServiceProvider.GetRequiredService<IAuditService>();
