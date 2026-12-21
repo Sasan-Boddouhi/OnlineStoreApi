@@ -27,19 +27,22 @@ public sealed class SellerService : ISellerService
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<SellerService> _logger;
     private readonly TimeProvider _timeProvider;
+    private readonly ICacheService? _cacheService;
 
     public SellerService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
         ICurrentUserService currentUserService,
         ILogger<SellerService> logger,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ICacheService? cacheService = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _currentUserService = currentUserService;
         _logger = logger;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _cacheService = cacheService;
     }
 
     public SellerService(
@@ -72,15 +75,17 @@ public sealed class SellerService : ISellerService
         if (nameTaken)
             throw new ConflictException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
 
-        if (!string.IsNullOrWhiteSpace(dto.Slug))
+        var normalizedSlug = string.IsNullOrWhiteSpace(dto.Slug) ? null : dto.Slug.Trim();
+        if (normalizedSlug is not null)
         {
             var slugTaken = await _unitOfWork.Repository<Seller>()
-                .AnyAsync(s => s.Slug == dto.Slug, cancellationToken);
+                .AnyAsync(s => s.Slug == normalizedSlug, cancellationToken);
             if (slugTaken)
                 throw new ConflictException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
         }
 
         var entity = _mapper.Map<Seller>(dto);
+        entity.Slug = normalizedSlug;
 
         // فروشندهٔ تازه هرگز Approved شروع نمی‌کند.
         entity.Status = SellerStatus.Pending;
@@ -149,6 +154,23 @@ public sealed class SellerService : ISellerService
         return _mapper.Map<SellerPublicDto>(entity);
     }
 
+    public async Task<SellerPublicDto> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        var normalized = slug?.Trim();
+        if (string.IsNullOrWhiteSpace(normalized))
+            throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
+
+        var entity = await _unitOfWork.Repository<Seller>()
+            .FirstOrDefaultAsync(new Spec<Seller>()
+                .Where(s => s.Slug == normalized && s.Status == SellerStatus.Approved && s.IsActive),
+                cancellationToken);
+
+        if (entity is null)
+            throw new NotFoundException("فروشنده یافت نشد.", "SELLER_NOT_FOUND");
+
+        return _mapper.Map<SellerPublicDto>(entity);
+    }
+
     public async Task<PagedResult<SellerDto>> GetAllAsync(int pageNumber = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
         (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
@@ -182,18 +204,21 @@ public sealed class SellerService : ISellerService
         if (nameTaken)
             throw new ConflictException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
 
-        if (!string.IsNullOrWhiteSpace(dto.Slug))
+        var normalizedSlug = string.IsNullOrWhiteSpace(dto.Slug) ? null : dto.Slug.Trim();
+        if (normalizedSlug is not null)
         {
             var slugTaken = await _unitOfWork.Repository<Seller>()
-                .AnyAsync(s => s.Slug == dto.Slug && s.SellerId != sellerId, cancellationToken);
+                .AnyAsync(s => s.Slug == normalizedSlug && s.SellerId != sellerId, cancellationToken);
             if (slugTaken)
                 throw new ConflictException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
         }
 
         _mapper.Map(dto, entity);
+        entity.Slug = normalizedSlug;
 
         _unitOfWork.Repository<Seller>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
 
         _logger.LogInformation("Seller profile {SellerId} updated", sellerId);
 
@@ -212,15 +237,17 @@ public sealed class SellerService : ISellerService
         if (nameTaken)
             throw new ConflictException("نام فروشگاه تکراری است.", "SELLER_STORE_NAME_DUPLICATE");
 
-        if (!string.IsNullOrWhiteSpace(dto.Slug))
+        var normalizedSlug = string.IsNullOrWhiteSpace(dto.Slug) ? null : dto.Slug.Trim();
+        if (normalizedSlug is not null)
         {
             var slugTaken = await _unitOfWork.Repository<Seller>()
-                .AnyAsync(s => s.Slug == dto.Slug && s.SellerId != sellerId, cancellationToken);
+                .AnyAsync(s => s.Slug == normalizedSlug && s.SellerId != sellerId, cancellationToken);
             if (slugTaken)
                 throw new ConflictException("شناسه URL فروشگاه تکراری است.", "SELLER_SLUG_DUPLICATE");
         }
 
         _mapper.Map(dto, entity);
+        entity.Slug = normalizedSlug;
 
         // M7.11: Cascade seller suspension or deactivation to all active listings
         if (entity.Status == SellerStatus.Suspended || entity.Status == SellerStatus.Rejected || !entity.IsActive)
@@ -236,6 +263,7 @@ public sealed class SellerService : ISellerService
 
         _unitOfWork.Repository<Seller>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
 
         _logger.LogInformation("Seller {SellerId} updated to status {Status}", sellerId, entity.Status);
 
@@ -416,6 +444,7 @@ public sealed class SellerService : ISellerService
 
         _unitOfWork.Repository<Seller>().Update(seller);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
 
         _logger.LogInformation("Seller {SellerId} KYC decision {Decision}", sellerId, decision);
 
@@ -503,6 +532,7 @@ public sealed class SellerService : ISellerService
 
         await _unitOfWork.Repository<SellerProduct>().AddAsync(entity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateProductAsync(_cacheService, variant.ProductId, cancellationToken);
 
         _logger.LogInformation(
             "Listing {ListingId} created for seller {SellerId}, variant {VariantId}, product {ProductId}",
@@ -516,9 +546,40 @@ public sealed class SellerService : ISellerService
 
     public async Task<SellerProductDto> GetListingAsync(int listingId, CancellationToken cancellationToken = default)
     {
-        var entity = await _unitOfWork.Repository<SellerProduct>().GetByIdAsync(listingId, cancellationToken);
+        var entity = await _unitOfWork.Repository<SellerProduct>()
+            .Query()
+            .AsNoTracking()
+            .Include(l => l.Seller)
+            .Include(l => l.Variant)
+            .ThenInclude(v => v.Product)
+            .FirstOrDefaultAsync(l => l.ListingId == listingId, cancellationToken);
         if (entity == null)
             throw new NotFoundException("پیشنهاد فروش یافت نشد.", "LISTING_NOT_FOUND");
+
+        // Phase 17 (Batch 116): جلوگیری از افشای لیستینگ غیرفعال یا متعلق به فروشنده/محصول/واریانت غیرفعال برای کاربر ناشناس یا غیرمالک.
+        var isPubliclyVisible = entity.Status == SellerProductStatus.Active
+            && entity.Seller is { Status: SellerStatus.Approved, IsActive: true }
+            && entity.Variant is { IsActive: true, Product.IsActive: true };
+
+        if (!isPubliclyVisible)
+        {
+            var canView = false;
+            if (_currentUserService is not null)
+            {
+                if (await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
+                {
+                    canView = true;
+                }
+                else
+                {
+                    var currentUserId = _currentUserService.TryGetCurrentUserId();
+                    canView = currentUserId.HasValue && entity.Seller?.UserId == currentUserId.Value;
+                }
+            }
+
+            if (!canView)
+                throw new NotFoundException("پیشنهاد فروش یافت نشد.", "LISTING_NOT_FOUND");
+        }
 
         return _mapper.Map<SellerProductDto>(entity);
     }
@@ -527,9 +588,13 @@ public sealed class SellerService : ISellerService
     {
         (pageNumber, pageSize) = NormalizePage(pageNumber, pageSize);
 
-        // Batch 59: این endpoint ناشناس است؛ فقط پیشنهادهای فعال دیده می‌شوند.
+        // Batch 59 / Phase 17 (Batch 116): این endpoint ناشناس است؛ فقط پیشنهادهای فعال از فروشنده، واریانت و محصول فعال دیده می‌شوند.
         var spec = new Spec<SellerProduct>()
-            .Where(l => l.Status == SellerProductStatus.Active)
+            .Where(l => l.Status == SellerProductStatus.Active
+                        && l.Seller.Status == SellerStatus.Approved
+                        && l.Seller.IsActive
+                        && l.Variant.IsActive
+                        && l.Variant.Product.IsActive)
             .OrderBy(l => l.ListingId);
         if (sellerId.HasValue)
             spec = spec.Where(l => l.SellerId == sellerId.Value);
@@ -552,25 +617,41 @@ public sealed class SellerService : ISellerService
 
     public async Task<IReadOnlyList<VariantListingDto>> GetListingsByVariantIdAsync(int variantId, CancellationToken cancellationToken = default)
     {
-        // Batch 6 (F-15): پیشنهاد فروشِ واریانت یا محصول غیرفعال (حذف‌شده) نمایش داده نمی‌شود.
+        // Batch 6 (F-15) / Phase 17 (Batch 116): فقط پیشنهادهای فعال فروشندهٔ تأییدشده و فعال روی واریانت/محصول فعال.
         var spec = new Spec<SellerProduct>()
             .Where(l => l.VariantId == variantId
                         && l.Status == SellerProductStatus.Active
+                        && l.Seller.Status == SellerStatus.Approved
+                        && l.Seller.IsActive
                         && l.Variant.IsActive
                         && l.Variant.Product.IsActive)
             .Include(l => l.Seller)
             .Include(l => l.Inventories);
 
         var rows = await _unitOfWork.Repository<SellerProduct>().ListAsync(spec, cancellationToken);
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
 
         return rows
-            .Select(l => new VariantListingDto
+            .Select(l =>
             {
-                ListingId = l.ListingId,
-                SellerId = l.SellerId,
-                SellerStoreName = l.Seller?.StoreName ?? string.Empty,
-                Price = l.Price,
-                AvailableQuantity = l.Inventories.Where(inv => inv.IsActive).Sum(inv => inv.Quantity)
+                var hasActiveSale = l.CompareAtPrice.HasValue
+                    && l.CompareAtPrice.Value > l.Price
+                    && (!l.SaleStartsAtUtc.HasValue || l.SaleStartsAtUtc.Value <= now)
+                    && (!l.SaleEndsAtUtc.HasValue || l.SaleEndsAtUtc.Value >= now);
+                return new VariantListingDto
+                {
+                    ListingId = l.ListingId,
+                    SellerId = l.SellerId,
+                    SellerStoreName = l.Seller?.StoreName ?? string.Empty,
+                    Price = l.Price,
+                    CompareAtPrice = l.CompareAtPrice,
+                    DiscountPercent = hasActiveSale
+                        ? Math.Clamp((int)Math.Round((double)((l.CompareAtPrice!.Value - l.Price) / l.CompareAtPrice.Value * 100m)), 1, 99)
+                        : null,
+                    SaleStartsAtUtc = l.SaleStartsAtUtc,
+                    SaleEndsAtUtc = l.SaleEndsAtUtc,
+                    AvailableQuantity = l.Inventories.Where(inv => inv.IsActive).Sum(inv => inv.Quantity)
+                };
             })
             .Where(l => l.AvailableQuantity > 0)
             .OrderBy(l => l.Price)
@@ -615,6 +696,7 @@ public sealed class SellerService : ISellerService
 
         _unitOfWork.Repository<SellerProduct>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await InvalidateListingProductCacheAsync(entity.VariantId, cancellationToken);
 
         _logger.LogInformation("Listing {ListingId} updated", listingId);
 
@@ -684,6 +766,7 @@ public sealed class SellerService : ISellerService
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
+            await InvalidateListingProductCacheAsync(listing.VariantId, cancellationToken);
 
             return true;
         }
@@ -721,6 +804,7 @@ public sealed class SellerService : ISellerService
             _unitOfWork.Repository<SellerProduct>().Update(listing);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
+            await InvalidateListingProductCacheAsync(listing.VariantId, cancellationToken);
 
             _logger.LogInformation("Listing {ListingId} price updated to {Price}", listingId, newPrice);
 
@@ -742,6 +826,22 @@ public sealed class SellerService : ISellerService
             _logger.LogError(ex, "Failed to update price for listing {ListingId} for seller {SellerId}", listingId, sellerId);
             throw;
         }
+    }
+
+    private async Task InvalidateListingProductCacheAsync(int variantId, CancellationToken cancellationToken)
+    {
+        if (_cacheService is null)
+            return;
+
+        int? productId = null;
+        var variantRepo = _unitOfWork.Repository<ProductVariant>();
+        if (variantRepo is not null)
+        {
+            var variant = await variantRepo.GetByIdAsync(variantId, cancellationToken);
+            productId = variant?.ProductId;
+        }
+
+        await ProductCacheInvalidator.InvalidateProductAsync(_cacheService, productId, cancellationToken);
     }
 
     #endregion

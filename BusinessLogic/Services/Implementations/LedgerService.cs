@@ -157,15 +157,10 @@ public sealed class LedgerService : ILedgerService
         var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
         var lines = new List<LedgerEntryLine>();
 
-        // اگر بسته تسویهٔ ساخته‌شده دارد، تحویل رخ داده و سهمش در «آمادهٔ تسویه» است؛ وگرنه در «قابل پرداخت».
-        var groupIds = groups.Select(g => g.OrderSellerGroupId).ToList();
-        var deliveredGroupIds = groupIds.Count == 0
-            ? new HashSet<int>()
-            : (await _unitOfWork.Repository<SellerPayout>().Query().AsNoTracking()
-                    .Where(p => p.OrderSellerGroupId != null && groupIds.Contains(p.OrderSellerGroupId.Value))
-                    .Select(p => p.OrderSellerGroupId!.Value)
-                    .ToListAsync(cancellationToken))
-                .ToHashSet();
+        // اگر بسته تسویهٔ ساخته‌شده یا سند تحویل دفتر مالی دارد، تحویل رخ داده و سهمش در «آمادهٔ تسویه» است؛ وگرنه در «قابل پرداخت».
+        var deliveredGroupIds = await GetDeliveredGroupIdsAsync(
+            groups.Select(g => g.OrderSellerGroupId).ToList(),
+            cancellationToken);
 
         foreach (var group in groups.Where(g => g.SellerPayable > 0))
         {
@@ -271,14 +266,9 @@ public sealed class LedgerService : ILedgerService
         var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
         var lines = new List<LedgerEntryLine>();
 
-        var groupIds = groups.Select(g => g.OrderSellerGroupId).ToList();
-        var deliveredGroupIds = groupIds.Count == 0
-            ? new HashSet<int>()
-            : (await _unitOfWork.Repository<SellerPayout>().Query().AsNoTracking()
-                    .Where(p => p.OrderSellerGroupId != null && groupIds.Contains(p.OrderSellerGroupId.Value))
-                    .Select(p => p.OrderSellerGroupId!.Value)
-                    .ToListAsync(cancellationToken))
-                .ToHashSet();
+        var deliveredGroupIds = await GetDeliveredGroupIdsAsync(
+            groups.Select(g => g.OrderSellerGroupId).ToList(),
+            cancellationToken);
 
         foreach (var group in groups.Where(g => g.SellerPayable > 0))
         {
@@ -439,14 +429,9 @@ public sealed class LedgerService : ILedgerService
         var groups = order.SellerGroups.OrderBy(g => g.OrderSellerGroupId).ToList();
         var lines = new List<LedgerEntryLine>();
 
-        var groupIds = groups.Select(g => g.OrderSellerGroupId).ToList();
-        var deliveredGroupIds = groupIds.Count == 0
-            ? new HashSet<int>()
-            : (await _unitOfWork.Repository<SellerPayout>().Query().AsNoTracking()
-                    .Where(p => p.OrderSellerGroupId != null && groupIds.Contains(p.OrderSellerGroupId.Value))
-                    .Select(p => p.OrderSellerGroupId!.Value)
-                    .ToListAsync(cancellationToken))
-                .ToHashSet();
+        var deliveredGroupIds = await GetDeliveredGroupIdsAsync(
+            groups.Select(g => g.OrderSellerGroupId).ToList(),
+            cancellationToken);
 
         foreach (var group in groups.Where(g => g.SellerPayable > 0))
         {
@@ -805,6 +790,30 @@ public sealed class LedgerService : ILedgerService
             })
             .ToList()
     };
+
+    private async Task<HashSet<int>> GetDeliveredGroupIdsAsync(
+        IReadOnlyCollection<int> groupIds,
+        CancellationToken cancellationToken)
+    {
+        if (groupIds.Count == 0)
+            return new HashSet<int>();
+
+        // Phase 17 (Batch 116): در حالت SingleVendor برای فروشندهٔ رسمی SellerPayout صوری ساخته نمی‌شود؛
+        // پس منبع حقیقتِ تحویل، اجتماع سند SellerGroupDelivered دفتر مالی و SellerPayoutهای قدیمی است.
+        var payoutGroupIds = await _unitOfWork.Repository<SellerPayout>().Query().AsNoTracking()
+            .Where(p => p.OrderSellerGroupId != null && groupIds.Contains(p.OrderSellerGroupId.Value))
+            .Select(p => p.OrderSellerGroupId!.Value)
+            .ToListAsync(cancellationToken);
+
+        var ledgerGroupIds = await _unitOfWork.Repository<LedgerTransaction>().Query().AsNoTracking()
+            .Where(t => t.Kind == LedgerKinds.SellerGroupDelivered
+                        && t.OrderSellerGroupId != null
+                        && groupIds.Contains(t.OrderSellerGroupId.Value))
+            .Select(t => t.OrderSellerGroupId!.Value)
+            .ToListAsync(cancellationToken);
+
+        return payoutGroupIds.Concat(ledgerGroupIds).ToHashSet();
+    }
 
     private static (int PageNumber, int PageSize) NormalizePaging(int pageNumber, int pageSize)
         => (Math.Max(1, pageNumber), Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, MaxPageSize));

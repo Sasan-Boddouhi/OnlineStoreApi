@@ -54,6 +54,7 @@ public class ShippingMethodsController : ControllerBase
     public async Task<ActionResult<ShippingMethodDto>> Create([FromBody] CreateShippingMethodDto dto, CancellationToken cancellationToken)
     {
         var created = await _shippingMethodService.CreateAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ShippingMethodId }, created);
     }
 
@@ -68,7 +69,11 @@ public class ShippingMethodsController : ControllerBase
     public async Task<ActionResult<ShippingMethodDto>> Update(int id, [FromBody] UpdateShippingMethodDto dto, CancellationToken cancellationToken)
     {
         var updated = await _shippingMethodService.UpdateAsync(id, dto, cancellationToken);
-        return updated == null ? NotFound() : Ok(updated);
+        if (updated == null)
+            return NotFound();
+
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        return Ok(updated);
     }
 
     /// <summary>حذف روش ارسال توسط ادمین.</summary>
@@ -81,7 +86,11 @@ public class ShippingMethodsController : ControllerBase
     public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _shippingMethodService.DeleteAsync(id, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        if (!deleted)
+            return NotFound();
+
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        return NoContent();
     }
 
     /// <summary>Phase 17 (Batch 103): دریافت فهرست تعرفه‌های استانی یک روش ارسال.</summary>
@@ -105,7 +114,11 @@ public class ShippingMethodsController : ControllerBase
         int provinceId,
         [FromBody] UpsertShippingMethodZoneDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _shippingMethodService.UpsertZoneAsync(id, provinceId, dto, cancellationToken));
+    {
+        var result = await _shippingMethodService.UpsertZoneAsync(id, provinceId, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>Phase 17 (Batch 103): حذف تعرفهٔ استانی یک روش ارسال توسط ادمین.</summary>
     [HttpDelete("{id:int}/zones/{provinceId:int}")]
@@ -117,6 +130,10 @@ public class ShippingMethodsController : ControllerBase
     public async Task<ActionResult> DeleteZone(int id, int provinceId, CancellationToken cancellationToken)
     {
         var deleted = await _shippingMethodService.DeleteZoneAsync(id, provinceId, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        if (!deleted)
+            return NotFound();
+
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        return NoContent();
     }
 }

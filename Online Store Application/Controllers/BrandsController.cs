@@ -66,6 +66,7 @@ public class BrandsController : ControllerBase
     public async Task<ActionResult<BrandDto>> Create([FromBody] CreateBrandDto dto, CancellationToken cancellationToken)
     {
         var created = await _brandService.CreateAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.BrandId }, created);
     }
 
@@ -80,7 +81,12 @@ public class BrandsController : ControllerBase
     public async Task<ActionResult<BrandDto>> Update(int id, [FromBody] UpdateBrandDto dto, CancellationToken cancellationToken)
     {
         var updated = await _brandService.UpdateAsync(id, dto, cancellationToken);
-        return updated == null ? NotFound() : Ok(updated);
+        if (updated == null)
+            return NotFound();
+
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(updated);
     }
 
     /// <summary>حذف (غیرفعال‌سازی) برند توسط ادمین.</summary>
@@ -93,6 +99,11 @@ public class BrandsController : ControllerBase
     public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _brandService.DeleteAsync(id, cancellationToken);
-        return deleted ? NoContent() : NotFound();
+        if (!deleted)
+            return NotFound();
+
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return NoContent();
     }
 }

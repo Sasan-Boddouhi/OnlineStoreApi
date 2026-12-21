@@ -26,17 +26,20 @@ public sealed class AdminOperationsService : IAdminOperationsService
     private readonly IInventoryService _inventoryService;
     private readonly ICurrentUserService _currentUser;
     private readonly TimeProvider _timeProvider;
+    private readonly ICacheService? _cacheService;
 
     public AdminOperationsService(
         IUnitOfWork unitOfWork,
         IInventoryService inventoryService,
         ICurrentUserService currentUser,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        ICacheService? cacheService = null)
     {
         _unitOfWork = unitOfWork;
         _inventoryService = inventoryService;
         _currentUser = currentUser;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _cacheService = cacheService;
     }
 
     public async Task<BulkPriceUpdateResult> BulkUpdatePricesAsync(
@@ -168,7 +171,10 @@ public sealed class AdminOperationsService : IAdminOperationsService
         }
 
         if (!request.DryRun && updatedCount > 0)
+        {
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
+        }
 
         return new BulkPriceUpdateResult
         {
@@ -238,6 +244,7 @@ public sealed class AdminOperationsService : IAdminOperationsService
             }
 
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
+            await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
         }
         catch
         {

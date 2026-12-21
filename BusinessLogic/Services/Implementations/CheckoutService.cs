@@ -90,11 +90,13 @@ public sealed class CheckoutService : ICheckoutService
                 .FirstOrDefaultAsync(new Spec<Customer>().Where(c => c.UserId == userId.Value), cancellationToken))?.CustomerId
             : null;
 
-        var totalWeightGrams = CalculateTotalWeightGrams(cart, listings);
-        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(
+        var cartItemsTotal = cart.Items.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].ResolveUnitPrice(i.Quantity)));
+        var weightsBySeller = CalculateWeightsBySellerGrams(cart, listings);
+        var shippingBySeller = await ResolveShippingFeesBySellerAsync(
             dto.ShippingMethodId,
             dto.ProvinceId,
-            totalWeightGrams,
+            weightsBySeller,
+            cartItemsTotal,
             cancellationToken);
         var coupon = await ResolveCouponAsync(dto.CouponCode, customerId, cart, listings, cancellationToken);
 
@@ -107,18 +109,14 @@ public sealed class CheckoutService : ICheckoutService
                 decimal? eligibleSubTotal = coupon?.EligibleBySeller is not null
                     ? coupon.EligibleBySeller.GetValueOrDefault(g.Key, 0m)
                     : null;
-                return new PricingGroupInput(g.Key, subTotal, rate, eligibleSubTotal);
+                var shippingOverride = shippingBySeller.GetValueOrDefault(g.Key, 0m);
+                return new PricingGroupInput(g.Key, subTotal, rate, eligibleSubTotal, shippingOverride);
             })
             .ToList();
 
-        var effectiveShippingFeePerParcel = await ApplyFreeShippingThresholdAsync(
-            shippingFeePerParcel,
-            groups.Sum(g => g.SubTotal),
-            cancellationToken);
-
         var pricing = _pricingService.Calculate(new PricingRequest(
             groups,
-            effectiveShippingFeePerParcel,
+            0m,
             coupon?.Pricing,
             _gatewaySettings.MinimumAmountRial));
 
@@ -224,15 +222,12 @@ public sealed class CheckoutService : ICheckoutService
             throw new BusinessException("سبد خرید خالی است.", "CART_EMPTY");
 
         var listings = await LoadAndValidateItemsAsync(cart, cancellationToken);
-        var totalWeightGrams = CalculateTotalWeightGrams(cart, listings);
-        var shippingFeePerParcel = await ResolveShippingFeePerParcelAsync(
+        var cartItemsTotal = cart.Items.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].ResolveUnitPrice(i.Quantity)));
+        var weightsBySeller = CalculateWeightsBySellerGrams(cart, listings);
+        var shippingBySeller = await ResolveShippingFeesBySellerAsync(
             dto.ShippingMethodId,
             resolvedProvinceId,
-            totalWeightGrams,
-            cancellationToken);
-        var cartItemsTotal = cart.Items.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].ResolveUnitPrice(i.Quantity)));
-        var effectiveShippingFeePerParcel = await ApplyFreeShippingThresholdAsync(
-            shippingFeePerParcel,
+            weightsBySeller,
             cartItemsTotal,
             cancellationToken);
         var coupon = await ResolveCouponAsync(dto.CouponCode, customer.CustomerId, cart, listings, cancellationToken);
@@ -279,7 +274,7 @@ public sealed class CheckoutService : ICheckoutService
 
             if (orderEntity is not null)
             {
-                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId, coupon?.EligibleBySeller);
+                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, 0m, pricingCoupon, couponId, coupon?.EligibleBySeller, shippingBySeller);
                 orderEntity.PaymentMethod = requestedMethod;
 
                 if (requestedMethod == OrderPaymentMethod.Wallet && orderEntity.TotalAmount > 0m)
@@ -472,7 +467,8 @@ public sealed class CheckoutService : ICheckoutService
         decimal shippingFeePerParcel,
         PricingCoupon? pricingCoupon,
         int? couponId,
-        IReadOnlyDictionary<int, decimal>? eligibleBySeller = null)
+        IReadOnlyDictionary<int, decimal>? eligibleBySeller = null,
+        IReadOnlyDictionary<int, decimal>? shippingBySeller = null)
     {
         var groupsBySeller = orderEntity.SellerGroups.ToDictionary(g => g.SellerId);
         var pricing = _pricingService.Calculate(new PricingRequest(
@@ -481,7 +477,10 @@ public sealed class CheckoutService : ICheckoutService
                 decimal? eligibleSubTotal = eligibleBySeller is not null
                     ? eligibleBySeller.GetValueOrDefault(g.SellerId, 0m)
                     : null;
-                return new PricingGroupInput(g.SellerId, g.SubTotal, g.CommissionRate, eligibleSubTotal);
+                decimal? shippingOverride = shippingBySeller is not null
+                    ? shippingBySeller.GetValueOrDefault(g.SellerId, shippingFeePerParcel)
+                    : null;
+                return new PricingGroupInput(g.SellerId, g.SubTotal, g.CommissionRate, eligibleSubTotal, shippingOverride);
             }).ToList(),
             shippingFeePerParcel,
             pricingCoupon,
@@ -557,37 +556,30 @@ public sealed class CheckoutService : ICheckoutService
         return listings;
     }
 
-    private async Task<decimal> ApplyFreeShippingThresholdAsync(
-        decimal shippingFeePerParcel,
-        decimal itemsTotal,
-        CancellationToken cancellationToken)
+    private static Dictionary<int, int> CalculateWeightsBySellerGrams(Cart cart, IReadOnlyDictionary<int, SellerProduct> listings)
     {
-        if (shippingFeePerParcel <= 0m || _storeSettingsService is null)
-            return shippingFeePerParcel;
-
-        var settings = await _storeSettingsService.GetSettingsAsync(cancellationToken);
-        if (settings.FreeShippingThresholdRial is > 0m && itemsTotal >= settings.FreeShippingThresholdRial.Value)
-            return 0m;
-
-        return shippingFeePerParcel;
-    }
-
-    private static int CalculateTotalWeightGrams(Cart cart, IReadOnlyDictionary<int, SellerProduct> listings)
-    {
-        decimal total = 0m;
+        var rawBySeller = new Dictionary<int, decimal>();
         foreach (var item in cart.Items)
         {
-            if (listings.TryGetValue(item.ListingId, out var listing) && listing.Variant?.WeightGrams is > 0)
-                total += item.Quantity * listing.Variant.WeightGrams.Value;
+            if (!listings.TryGetValue(item.ListingId, out var listing))
+                continue;
+
+            var sellerId = listing.SellerId;
+            rawBySeller.TryAdd(sellerId, 0m);
+            if (listing.Variant?.WeightGrams is > 0)
+                rawBySeller[sellerId] += item.Quantity * listing.Variant.WeightGrams.Value;
         }
 
-        return total <= 0m ? 0 : (int)Math.Ceiling(total);
+        return rawBySeller.ToDictionary(
+            kv => kv.Key,
+            kv => kv.Value <= 0m ? 0 : (int)Math.Ceiling(kv.Value));
     }
 
-    private async Task<decimal> ResolveShippingFeePerParcelAsync(
+    private async Task<Dictionary<int, decimal>> ResolveShippingFeesBySellerAsync(
         int? shippingMethodId,
         int? provinceId,
-        int totalWeightGrams,
+        IReadOnlyDictionary<int, int> weightsBySellerGrams,
+        decimal cartItemsTotal,
         CancellationToken cancellationToken)
     {
         if (shippingMethodId.HasValue)
@@ -620,20 +612,41 @@ public sealed class CheckoutService : ICheckoutService
                 }
             }
 
-            var weightSurcharge = 0m;
-            if (costPerKg > 0m && totalWeightGrams > 0)
+            var freeShipping = false;
+            if (_storeSettingsService is not null)
             {
-                var billableKg = Math.Ceiling(totalWeightGrams / 1000m);
-                weightSurcharge = RialMoney.Round(billableKg * costPerKg);
+                var settings = await _storeSettingsService.GetSettingsAsync(cancellationToken);
+                freeShipping = settings.FreeShippingThresholdRial is > 0m
+                               && cartItemsTotal >= settings.FreeShippingThresholdRial.Value;
             }
 
-            return RialMoney.Round(baseCost) + weightSurcharge;
+            var roundedBase = RialMoney.Round(baseCost);
+            var fees = new Dictionary<int, decimal>(weightsBySellerGrams.Count);
+            foreach (var (sellerId, weightGrams) in weightsBySellerGrams)
+            {
+                if (freeShipping)
+                {
+                    fees[sellerId] = 0m;
+                    continue;
+                }
+
+                var weightSurcharge = 0m;
+                if (costPerKg > 0m && weightGrams > 0)
+                {
+                    var billableKg = Math.Ceiling(weightGrams / 1000m);
+                    weightSurcharge = RialMoney.Round(billableKg * costPerKg);
+                }
+
+                fees[sellerId] = roundedBase + weightSurcharge;
+            }
+
+            return fees;
         }
 
         if (await _unitOfWork.Repository<ShippingMethod>().AnyAsync(m => m.IsActive, cancellationToken))
             throw new UnprocessableEntityException("انتخاب روش ارسال برای ثبت سفارش الزامی است.", "SHIPPING_METHOD_REQUIRED");
 
-        return 0;
+        return weightsBySellerGrams.Keys.ToDictionary(id => id, _ => 0m);
     }
 
     private sealed record ResolvedCoupon(Coupon Entity, PricingCoupon Pricing, IReadOnlyDictionary<int, decimal>? EligibleBySeller = null);

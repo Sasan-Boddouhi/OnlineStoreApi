@@ -191,6 +191,7 @@ public class ProductsController : ControllerBase
     {
         // Batch 68: خطاهای دامنه در ExceptionHandlingMiddleware به ProblemDetails با code نگاشت می‌شوند.
         var created = await _productService.CreateAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
 
         return CreatedAtAction(
             nameof(GetProduct),
@@ -228,6 +229,7 @@ public class ProductsController : ControllerBase
         if (updated is null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return Ok(updated);
     }
 
@@ -246,6 +248,7 @@ public class ProductsController : ControllerBase
         if (!success)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -276,6 +279,7 @@ public class ProductsController : ControllerBase
     {
         dto.ProductId = id;
         var created = await _productService.CreateVariantAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return CreatedAtAction(nameof(GetVariants), new { id }, created);
     }
 
@@ -302,6 +306,7 @@ public class ProductsController : ControllerBase
     {
         dto.ProductId = id;
         var created = await _productService.CreateAttributeAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return CreatedAtAction(nameof(GetAttributes), new { id }, created);
     }
 
@@ -322,6 +327,7 @@ public class ProductsController : ControllerBase
         if (updated is null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -342,6 +348,7 @@ public class ProductsController : ControllerBase
         if (!success)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -362,5 +369,9 @@ public class ProductsController : ControllerBase
         int variantId,
         [FromBody] UpsertStoreOfferDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _storeSettingsService.UpsertStoreOfferAsync(productId, variantId, dto, cancellationToken));
+    {
+        var result = await _storeSettingsService.UpsertStoreOfferAsync(productId, variantId, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 }

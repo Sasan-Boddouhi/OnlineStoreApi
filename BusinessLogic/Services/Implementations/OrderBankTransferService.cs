@@ -79,6 +79,7 @@ public sealed class OrderBankTransferService : IOrderBankTransferService
         }
 
         var order = await GetSubmittableOwnedOrderAsync(orderId, cancellationToken);
+        var previousUrl = order.BankTransferReceiptUrl;
 
         order.BankTransferReceiptReference = reference;
         order.BankTransferReceiptUrl = receiptUrl;
@@ -86,6 +87,14 @@ public sealed class OrderBankTransferService : IOrderBankTransferService
 
         _unitOfWork.Repository<Order>().Update(order);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        // Phase 17 (Batch 116): حذف فایل خصوصی قبلی هنگام جایگزینی با نشانی خارجی یا null.
+        if (!string.IsNullOrWhiteSpace(previousUrl)
+            && previousUrl.StartsWith("private:", StringComparison.Ordinal)
+            && !string.Equals(previousUrl, receiptUrl, StringComparison.Ordinal))
+        {
+            await _storage.DeletePrivateAsync(previousUrl["private:".Length..], CancellationToken.None);
+        }
 
         return _mapper.Map<OrderDto>(order);
     }

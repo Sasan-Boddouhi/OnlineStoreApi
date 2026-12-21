@@ -99,6 +99,29 @@ internal static class OrderFulfilmentGuard
         if (group.Status != SellerGroupStatus.Delivered)
             throw new BusinessRuleViolationException("A payout can only be created for a delivered group.", "GROUP_INVALID_STATE");
 
+        // Phase 17 (Batch 116): در حالت SingleVendor، فروشندهٔ رسمی فروشگاه به خودش بدهکار نیست؛
+        // از ایجاد SellerPayout صوری (که حساب بانکی ندارد و هرگز پرداخت نمی‌شود) جلوگیری می‌کنیم.
+        var settingsRepo = unitOfWork.Repository<StoreSettings>();
+        if (settingsRepo is not null)
+        {
+            var storeMode = await settingsRepo.Query().AsNoTracking()
+                .Where(s => s.Id == StoreSettings.SingletonId)
+                .Select(s => (StoreMode?)s.StoreMode)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (storeMode == StoreMode.SingleVendor)
+            {
+                var sellerRepo = unitOfWork.Repository<Seller>();
+                var isStoreDefault = sellerRepo is not null && await sellerRepo.Query().AsNoTracking()
+                    .Where(s => s.SellerId == group.SellerId)
+                    .Select(s => s.IsStoreDefault)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (isStoreDefault)
+                    return false;
+            }
+        }
+
         var exists = await unitOfWork.Repository<SellerPayout>()
             .AnyAsync(p => p.OrderSellerGroupId == group.OrderSellerGroupId, cancellationToken);
 

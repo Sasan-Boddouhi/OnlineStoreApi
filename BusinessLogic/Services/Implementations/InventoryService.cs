@@ -25,6 +25,7 @@ public sealed class InventoryService : IInventoryService
     private readonly ICurrentUserService _currentUser;
     private readonly IMapper _mapper;
     private readonly INotificationOutboxService? _outbox;
+    private readonly ICacheService? _cacheService;
 
     public InventoryService(
         IUnitOfWork unitOfWork,
@@ -32,7 +33,8 @@ public sealed class InventoryService : IInventoryService
         ICurrentUserService currentUser,
         IMapper mapper,
         ILogger<InventoryService> logger,
-        INotificationOutboxService? outbox = null)
+        INotificationOutboxService? outbox = null,
+        ICacheService? cacheService = null)
     {
         _unitOfWork = unitOfWork;
         _settings = settings.Value;
@@ -40,6 +42,7 @@ public sealed class InventoryService : IInventoryService
         _mapper = mapper;
         _logger = logger;
         _outbox = outbox;
+        _cacheService = cacheService;
     }
 
     public InventoryService(
@@ -207,6 +210,7 @@ public sealed class InventoryService : IInventoryService
             await _outbox.EnqueueStockAvailableForVariantAsync(listing.VariantId, cancellationToken);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await InvalidateVariantProductCacheAsync(listing.VariantId, cancellationToken);
 
         if (_mapper != null)
         {
@@ -267,6 +271,7 @@ public sealed class InventoryService : IInventoryService
         var newRow = new Inventory(listingId, warehouseId, initialQuantity);
         await _unitOfWork.Repository<Inventory>().AddAsync(newRow, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await InvalidateVariantProductCacheAsync(listing.VariantId, cancellationToken);
 
         _logger.LogInformation(
             "Inventory created for listing {ListingId} in warehouse {WarehouseId} with initial quantity {Quantity}.",
@@ -367,6 +372,22 @@ public sealed class InventoryService : IInventoryService
         throw new ConflictException(
             "انبار پیش‌فرض پلتفرم تعریف نشده است. انبار مقصد را مشخص کنید یا از مدیر بخواهید انبار پلتفرم را ثبت کند.",
             "PLATFORM_WAREHOUSE_NOT_CONFIGURED");
+    }
+
+    private async Task InvalidateVariantProductCacheAsync(int variantId, CancellationToken cancellationToken)
+    {
+        if (_cacheService is null)
+            return;
+
+        int? productId = null;
+        var variantRepo = _unitOfWork.Repository<ProductVariant>();
+        if (variantRepo is not null)
+        {
+            var variant = await variantRepo.GetByIdAsync(variantId, cancellationToken);
+            productId = variant?.ProductId;
+        }
+
+        await ProductCacheInvalidator.InvalidateProductAsync(_cacheService, productId, cancellationToken);
     }
 
     private async Task<IReadOnlyList<Inventory>> GetActiveRowsAsync(int listingId, CancellationToken cancellationToken)

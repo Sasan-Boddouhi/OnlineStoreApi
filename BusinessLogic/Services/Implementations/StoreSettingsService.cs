@@ -241,6 +241,8 @@ public sealed class StoreSettingsService : IStoreSettingsService
                 cancellationToken);
         }
 
+        await ProductCacheInvalidator.InvalidateProductAsync(_cache, productId, cancellationToken);
+
         var available = await _inventoryService.GetAvailableAsync(listing.ListingId, cancellationToken);
         var now = UtcNow;
         var hasActiveSale = listing.CompareAtPrice.HasValue

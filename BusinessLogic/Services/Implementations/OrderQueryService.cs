@@ -191,7 +191,7 @@ public sealed class OrderQueryService : IOrderQueryService
             GatewayPayableAmount = order.GatewayPayableAmount,
             PaymentMethod = order.PaymentMethod,
             BankTransferReceiptReference = order.BankTransferReceiptReference,
-            BankTransferReceiptUrl = order.BankTransferReceiptUrl,
+            BankTransferReceiptUrl = Profiles.OrderProfile.FormatReceiptUrl(order),
             BankTransferSubmittedAtUtc = order.BankTransferSubmittedAtUtc,
             Items = order.OrderItems.Select(MapOrderItem).ToList(),
             Groups = groups,

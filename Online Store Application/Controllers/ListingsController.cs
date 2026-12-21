@@ -8,6 +8,7 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Online_Store_Application.Extensions;
 using System.Security.Claims;
 
 namespace Online_Store_Application.Controllers;
@@ -104,6 +105,7 @@ public class ListingsController : ControllerBase
         }
 
         var created = await _sellerService.CreateListingAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ListingId }, created);
     }
 
@@ -122,6 +124,7 @@ public class ListingsController : ControllerBase
     {
         var sellerId = await GetCurrentSellerIdAsync(cancellationToken);
         await _sellerService.UpdateListingAsync(sellerId, id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -141,6 +144,7 @@ public class ListingsController : ControllerBase
         if (!success)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -162,6 +166,7 @@ public class ListingsController : ControllerBase
         if (updated is null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -185,8 +190,11 @@ public class ListingsController : ControllerBase
         int id,
         [FromBody] AddStockDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _inventoryService.AddStockAsync(
-            id, dto.WarehouseId, dto.Quantity, cancellationToken));
+    {
+        var result = await _inventoryService.AddStockAsync(id, dto.WarehouseId, dto.Quantity, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>Phase 17 (Batch 103): دریافت پلکان‌های قیمت عمده‌فروشی یک پیشنهاد فروش.</summary>
     [HttpGet("{id:int}/price-tiers")]
@@ -210,5 +218,9 @@ public class ListingsController : ControllerBase
         int id,
         [FromBody] ReplacePriceTiersRequest request,
         CancellationToken cancellationToken)
-        => Ok(await _priceTierService.ReplaceForListingAsync(id, request, cancellationToken));
+    {
+        var result = await _priceTierService.ReplaceForListingAsync(id, request, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 }

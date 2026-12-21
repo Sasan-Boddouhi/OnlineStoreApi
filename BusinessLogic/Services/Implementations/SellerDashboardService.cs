@@ -499,15 +499,16 @@ public sealed class SellerDashboardService : ISellerDashboardService
                         await _outbox.EnqueueOrderPaidAsync(order, order.TotalAmount, cancellationToken);
 
                     // اکنون که وجه وصول شده است، سند تحویل و تسویهٔ همهٔ بسته‌های تحویل‌شده (شامل بسته‌های تحویل‌شدهٔ قبلی) ثبت می‌شود.
+                    // Phase 17 (Batch 116): ثبت سند تحویل دفتر مالی مستقل از ساخت SellerPayout (در SingleVendor برای فروشندهٔ پیش‌فرض payout ساخته نمی‌شود).
                     foreach (var deliveredGroup in order.SellerGroups.OrderBy(g => g.OrderSellerGroupId))
                     {
-                        var added = await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
-                            _unitOfWork, deliveredGroup, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken);
-                        if (added)
+                        if (_ledgerService is not null)
+                            await _ledgerService.PostSellerGroupDeliveredAsync(deliveredGroup, cancellationToken);
+
+                        if (await OrderFulfilmentGuard.AddPayoutIfMissingAsync(
+                                _unitOfWork, deliveredGroup, order.OrderDate, now, _payoutSettings.HoldDays, cancellationToken))
                         {
                             payoutGroupIds.Add(deliveredGroup.OrderSellerGroupId);
-                            if (_ledgerService is not null)
-                                await _ledgerService.PostSellerGroupDeliveredAsync(deliveredGroup, cancellationToken);
                         }
                     }
                 }

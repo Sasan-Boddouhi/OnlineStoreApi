@@ -17,11 +17,13 @@ public sealed class BrandService : IBrandService
 {
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ICacheService? _cacheService;
 
-    public BrandService(IUnitOfWork unitOfWork, IMapper mapper)
+    public BrandService(IUnitOfWork unitOfWork, IMapper mapper, ICacheService? cacheService = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _cacheService = cacheService;
     }
 
     public async Task<IReadOnlyList<BrandDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -59,6 +61,7 @@ public sealed class BrandService : IBrandService
         var entity = _mapper.Map<Brand>(dto);
         await _unitOfWork.Repository<Brand>().AddAsync(entity, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
 
         return _mapper.Map<BrandDto>(entity);
     }
@@ -78,6 +81,7 @@ public sealed class BrandService : IBrandService
         _mapper.Map(dto, entity);
         _unitOfWork.Repository<Brand>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
 
         return _mapper.Map<BrandDto>(entity);
     }
@@ -91,6 +95,7 @@ public sealed class BrandService : IBrandService
         entity.IsActive = false;
         _unitOfWork.Repository<Brand>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await ProductCacheInvalidator.InvalidateAllAsync(_cacheService, cancellationToken);
         return true;
     }
 }

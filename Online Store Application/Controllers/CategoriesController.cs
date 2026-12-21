@@ -84,6 +84,7 @@ public class CategoriesController : ControllerBase
     {
 
         var created = await _categoryService.CreateAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ProductCategoryId }, created);
     }
 
@@ -115,6 +116,8 @@ public class CategoriesController : ControllerBase
         if (updated == null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -132,6 +135,8 @@ public class CategoriesController : ControllerBase
         if (!deleted)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 }

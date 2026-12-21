@@ -95,6 +95,7 @@ public sealed class EndpointAuthorizationInventoryTests : IClassFixture<Integrat
         ["GET api/v{version:apiVersion}/seller-payouts"] = AuthenticatedAdminOnly,
         ["GET api/v{version:apiVersion}/seller-payouts/my"] = Authenticated,
         ["GET api/v{version:apiVersion}/Sellers"] = AdminOnly,
+        ["GET api/v{version:apiVersion}/Sellers/by-slug/{slug}"] = Anonymous,
         ["GET api/v{version:apiVersion}/Sellers/me"] = Authenticated,
         ["GET api/v{version:apiVersion}/Sellers/{id:int}"] = Anonymous,
         ["GET api/v{version:apiVersion}/Subcategories"] = Anonymous,

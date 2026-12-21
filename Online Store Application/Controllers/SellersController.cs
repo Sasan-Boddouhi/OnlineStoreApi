@@ -7,6 +7,7 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Online_Store_Application.Extensions;
 using Online_Store_Application.Filters;
 
 namespace Online_Store_Application.Controllers;
@@ -95,6 +96,14 @@ public class SellersController : ControllerBase
     public async Task<ActionResult<SellerPublicDto>> GetById(int id, CancellationToken cancellationToken)
         => Ok(await _sellerService.GetPublicByIdAsync(id, cancellationToken));
 
+    /// <summary>Phase 17 (Batch 116): پروفایل عمومی فروشگاه بر اساس شناسهٔ سئو (Slug)؛ فقط فروشندهٔ تأییدشده و فعال.</summary>
+    [HttpGet("by-slug/{slug}")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(SellerPublicDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<SellerPublicDto>> GetBySlug(string slug, CancellationToken cancellationToken)
+        => Ok(await _sellerService.GetPublicBySlugAsync(slug, cancellationToken));
+
     /// <summary>Batch 50 (CEO-03): ارسال مدارک KYC و حساب بانکی توسط فروشندهٔ جاری.</summary>
     [HttpPut("me/kyc")]
     [Authorize]
@@ -125,7 +134,11 @@ public class SellersController : ControllerBase
         int id,
         [FromBody] SellerKycDecisionDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _sellerService.ApproveKycAsync(id, dto, cancellationToken));
+    {
+        var result = await _sellerService.ApproveKycAsync(id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>Batch 50: رد KYC با دلیل الزامی توسط ادمین.</summary>
     [HttpPost("{id:int}/reject")]
@@ -141,7 +154,11 @@ public class SellersController : ControllerBase
         int id,
         [FromBody] SellerKycDecisionDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _sellerService.RejectKycAsync(id, dto, cancellationToken));
+    {
+        var result = await _sellerService.RejectKycAsync(id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>Batch 50: تعلیق KYC با دلیل الزامی توسط ادمین؛ پیشنهادهای فعال غیرفعال می‌شوند.</summary>
     [HttpPost("{id:int}/suspend")]
@@ -157,7 +174,11 @@ public class SellersController : ControllerBase
         int id,
         [FromBody] SellerKycDecisionDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _sellerService.SuspendKycAsync(id, dto, cancellationToken));
+    {
+        var result = await _sellerService.SuspendKycAsync(id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>ویرایش مشخصات عمومی فروشگاه توسط فروشنده مالک.</summary>
     [HttpPut("{id:int}")]
@@ -182,7 +203,9 @@ public class SellersController : ControllerBase
                 return Forbid();
         }
 
-        return Ok(await _sellerService.UpdateProfileAsync(id, dto, cancellationToken));
+        var updated = await _sellerService.UpdateProfileAsync(id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(updated);
     }
 
     /// <summary>ویرایش کامل مشخصات و وضعیت فروشگاه توسط ادمین.</summary>
@@ -199,7 +222,9 @@ public class SellersController : ControllerBase
         [FromBody] UpdateSellerDto dto,
         CancellationToken cancellationToken)
     {
-        return Ok(await _sellerService.UpdateAsync(id, dto, cancellationToken));
+        var updated = await _sellerService.UpdateAsync(id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(updated);
     }
 
     /// <summary>حذف فروشگاه توسط ادمین.</summary>
@@ -212,6 +237,7 @@ public class SellersController : ControllerBase
     public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         await _sellerService.DeleteAsync(id, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 }

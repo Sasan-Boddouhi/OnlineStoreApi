@@ -127,12 +127,12 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
   - Extended `GET /api/v1/products?q=` and `GET /api/v1/search/suggest?q=` to match active variant `SKU`/`Barcode` (case-insensitive) and `Brand.Name`.
   - Fixed `minPrice`/`maxPrice` single-listing predicate using `Bind<decimal, decimal>` (preventing cache poisoning), enforced sale date window in `sort=discount`, restricted `ProductAnswerDto.IsOfficial` to staff or owning sellers, added indirect menu cycle detection (`MENU_CYCLE_DETECTED`), split targeted coupons strictly across eligible seller groups (`PricingGroupInput.EligibleSubTotal`), and added `GET /api/v1/brands/by-slug/{slug}`.
 
-### Verified Baseline (End of Phase 17 Batch 115)
+### Verified Baseline (End of Phase 17 Batch 116)
 - **Build:** `0 Error(s), 0 Warning(s)` (`TreatWarningsAsErrors=true`)
-- **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --verbosity minimal` passes
+- **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --exclude DataLayer/Migrations --verbosity minimal` passes
 - **OpenAPI & Error Codes:** `scripts/generate-openapi.ps1 -Check` and `ErrorCodeCatalogFileTests` pass
-- **Unit Tests:** `795/795` passing
-- **Integration Tests (SQLite host):** `1,021/1,021` passing (`1,816` automated tests total)
+- **Unit Tests:** `798/798` passing
+- **Integration Tests (SQLite host):** `1,026/1,026` passing (`1,824` automated tests total)
 - **SQL Server Migration & Concurrency Tests (`OnlineStore.Tests.Migrations` & `OnlineStore.Tests.Integration.SqlServer`):** Written and compiled for every batch (require Docker/Testcontainers to execute locally or in CI).
 
 ---
@@ -141,47 +141,47 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
 
 Recommended stack: **Next.js (App Router) + TypeScript + Tailwind CSS (RTL Persian + Vazirmatn font) + TanStack Query + `openapi-typescript` / `openapi-fetch`** generated directly from the frozen `openapi/v1.json`.
 
-### Planned Batches (Batches 107–113)
+### Planned Batches (Batches 117–123)
 
-- [ ] **Batch 107 — Frontend Workspace, Generated API Client & Dynamic Theme Shell**
+- [ ] **Batch 117 — Frontend Workspace, Generated API Client & Dynamic Theme Shell**
   - Initialize `frontend/` (Next.js App Router, strict TypeScript, RTL `dir="rtl"`, Vazirmatn font, Tailwind CSS variables bound to `StoreSettings.primaryColor` / `secondaryColor`).
   - Add script `npm run gen:api` generating typed schemas from `../openapi/v1.json`.
   - Implement BFF/API client wrapper handling JWT access/refresh tokens (`HttpOnly` cookies), `X-Cart-Session` for guest carts, `Idempotency-Key` headers, and standardized `ProblemDetails` Persian error display.
   - Server-side layout loader reading `GET /api/v1/store/settings`, `GET /api/v1/storefront/menus`, and `GET /api/v1/categories/tree` (setting dynamic `<title>`, favicon, logo, footer contact, Enamad, social links, and `storeMode`).
 
-- [ ] **Batch 108 — Storefront Home, Campaigns, Live Search & Static CMS Pages**
+- [ ] **Batch 118 — Storefront Home, Campaigns, Live Search & Static CMS Pages**
   - Home page (`/`): Hero Slider (`HeroSlider`), Category Strip (`CategoryStrip`), Curated Collections (`/api/v1/collections`), On-Sale Products rail (`hasDiscount=true&sort=discount`), Newest Products rail (`sort=newest`), Mid Promo banners (`MidPromo`), Top Rated rail (`sort=rating`).
   - Header mega-menu + instant autocomplete search bar powered by `GET /api/v1/search/suggest`.
   - Dynamic `sitemap.xml` route powered by `GET /api/v1/storefront/sitemap` + Static CMS pages (`/pages/[slug]`).
 
-- [ ] **Batch 109 — Universal Category & Search Listing with Dynamic Faceted Sidebar**
+- [ ] **Batch 119 — Universal Category & Search Listing with Dynamic Faceted Sidebar**
   - Routes: `/categories/[slug]`, `/collections/[slug]`, and `/products` (search, tags & browse).
   - Breadcrumbs from `GET /api/v1/categories/by-slug/{slug}` and dynamic sidebar from `GET /api/v1/products/facets`.
   - URL-synchronized query state (`?q=&tag=&minPrice=&maxPrice=&hasDiscount=&attrs=&sort=&pageNumber=`) + Persian sort bar.
 
-- [ ] **Batch 110 — Product Detail Page (PDP)**
+- [ ] **Batch 120 — Product Detail Page (PDP)**
   - Route: `/products/[slug]` (SSR metadata + JSON-LD structured data).
   - Variant-linked image gallery (`ProductImage.variantId`), variant selector, wholesale price tiers table (`/api/v1/listings/{id}/price-tiers`), multi-vendor offer comparison box (auto-hidden in `SingleVendor` mode).
   - Specs table, Size Guide / Spec Sheet modal, verified-buyer reviews, Product Q&A tab (`/api/v1/products/{id}/questions`), Related/Cross-sell/Accessories rail (`/api/v1/products/{id}/related`), Wishlist toggle, and Back-in-Stock alert modal.
 
-- [ ] **Batch 111 — Auth, Cart, Checkout (Wallet + Zones), Payment & Customer Account**
+- [ ] **Batch 121 — Auth, Cart, Checkout (Wallet + Zones), Payment & Customer Account**
   - OTP registration, login, forgot/reset password, and active sessions (`/account/sessions`).
   - Slide-over cart + `/cart` page with live **Free Shipping progress bar**, wholesale tier badges, and guest-to-user merge.
   - Checkout page (`/checkout`): saved address / province zone shipping calculator, coupon preview, **Use Wallet Balance** toggle (`POST /api/v1/carts/quote` + `POST /api/v1/carts/checkout`), Zarinpal payment & callback verification.
   - Customer Account (`/account`): Orders + **Order Status Timeline** (`GET /api/v1/orders/{id}/timeline`), Printable Receipt (`GET /api/v1/orders/{id}/receipt`), **My Wallet** (`GET /api/v1/wallet/me`), Returns, Addresses, Wishlist, and Stock Alerts.
 
-- [ ] **Batch 112 — Dynamic Admin Panel (`/admin/*`)**
+- [ ] **Batch 122 — Dynamic Admin Panel (`/admin/*`)**
   - Analytics Dashboard (`overview`, `sales-series`, `top-products`, `low-stock`), Store Settings & Branding (`SingleVendor` ↔ `Marketplace` toggle), 5 one-click Niche Presets (`clothing`, `tools`, `electronics`, `cosmetics`, `home`).
   - Catalog Studio (Nested Categories, Attribute Templates, Product Studio, Collections, Tags, Related Products, Bulk Price/Stock editor with DryRun, Wholesale Price Tiers).
   - Operations: Orders, Returns, Targeted Coupons, Province Shipping Zones, Customer Wallets, Reviews & Q&A Moderation, Storefront CMS, Outbox Monitor/Retry, CSV Exports (Orders & Products), Audit Logs, and Payments.
 
-- [ ] **Batch 113 — Marketplace Seller Panel & Full-Stack Docker Compose**
+- [ ] **Batch 123 — Marketplace Seller Panel & Full-Stack Docker Compose**
   - Conditional `/seller/*` portal (hidden when `storeMode === 'SingleVendor'`): Seller onboarding & KYC, Listings, Price Tiers & Inventory, Parcel shipping/delivery, Seller self-service (`sellers/me/*`), and Payouts.
   - Multi-stage `frontend/Dockerfile` + adding `frontend` service and reverse-proxy routing into `docker-compose.store.yml`.
 
 ---
 
-## 4. Portable Development Guide (Working From Any Machine)
+## 5. Portable Development Guide (Working From Any Machine)
 
 ### Clone or Sync Latest Branch
 ```bash

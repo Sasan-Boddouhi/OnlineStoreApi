@@ -12,6 +12,9 @@ namespace BusinessLogic.Services.Interfaces
         /// <summary>Batch 50: نمای عمومی فروشندهٔ تأییدشده و فعال (بدون دادهٔ خصوصی)؛ بقیه 404.</summary>
         Task<SellerPublicDto> GetPublicByIdAsync(int sellerId, CancellationToken cancellationToken = default);
 
+        /// <summary>Phase 17 (Batch 116): نمای عمومی فروشندهٔ تأییدشده و فعال بر اساس Slug (بدون دادهٔ خصوصی)؛ بقیه 404.</summary>
+        Task<SellerPublicDto> GetPublicBySlugAsync(string slug, CancellationToken cancellationToken = default);
+
         /// <summary>
         /// Phase 8 (R36): پروفایل فروشگاهِ کاربر جاری.
         /// اگر کاربر فروشگاه نداشته باشد null برمی‌گردد (کنترلر 404 می‌دهد).

@@ -100,6 +100,7 @@ public class CitiesController : ControllerBase
     {
 
         var created = await _cityService.CreateAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.CityId }, created);
     }
 
@@ -131,6 +132,7 @@ public class CitiesController : ControllerBase
         if (updated == null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return NoContent();
     }
 
@@ -148,6 +150,7 @@ public class CitiesController : ControllerBase
         if (!deleted)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return NoContent();
     }
 }

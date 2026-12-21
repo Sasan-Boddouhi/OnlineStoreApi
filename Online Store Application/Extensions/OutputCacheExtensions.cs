@@ -1,4 +1,6 @@
 using Application.Options;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Online_Store_Application.Extensions;
 
@@ -18,6 +20,13 @@ public static class OutputCachePolicies
     public static readonly TimeSpan ReferenceDataDuration = TimeSpan.FromSeconds(60);
 
     public static readonly TimeSpan ProductDetailDuration = TimeSpan.FromSeconds(30);
+}
+
+/// <summary>Phase 17 (Batch 116): برچسب‌های ابطال کش خروجی.</summary>
+public static class OutputCacheTags
+{
+    public const string ReferenceData = "reference-data";
+    public const string Products = "products";
 }
 
 public static class OutputCacheExtensions
@@ -51,11 +60,13 @@ public static class OutputCacheExtensions
             // تا درخواست‌های بی‌نام با query تصادفی نتوانند store را پر کنند.
             options.AddPolicy(OutputCachePolicies.ReferenceData, policy => policy
                 .Expire(OutputCachePolicies.ReferenceDataDuration)
-                .SetVaryByQuery(Array.Empty<string>()));
+                .SetVaryByQuery(Array.Empty<string>())
+                .Tag(OutputCacheTags.ReferenceData));
 
             options.AddPolicy(OutputCachePolicies.ProductDetail, policy => policy
                 .Expire(OutputCachePolicies.ProductDetailDuration)
-                .SetVaryByQuery(Array.Empty<string>()));
+                .SetVaryByQuery(Array.Empty<string>())
+                .Tag(OutputCacheTags.Products));
         });
 
         if (!environment.IsEnvironment("Testing"))
@@ -68,5 +79,19 @@ public static class OutputCacheExtensions
         }
 
         return services;
+    }
+
+    /// <summary>
+    /// ابطال ایمن برچسب کش خروجی؛ اگر کش خروجی خاموش باشد (مانند محیط Testing)، بدون خطا عبور می‌کند.
+    /// </summary>
+    public static ValueTask EvictOutputCacheTagAsync(
+        this ControllerBase controller,
+        string tag,
+        CancellationToken cancellationToken)
+    {
+        var store = controller.HttpContext?.RequestServices.GetService<IOutputCacheStore>();
+        return store is null
+            ? ValueTask.CompletedTask
+            : store.EvictByTagAsync(tag, cancellationToken);
     }
 }

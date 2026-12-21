@@ -58,7 +58,7 @@ public class OrderProfile : Profile
             .ForMember(d => d.StatusHistory, opt => opt.Ignore());
     }
 
-    private static string? FormatReceiptUrl(Order src)
+    internal static string? FormatReceiptUrl(Order src)
         => src.BankTransferReceiptUrl is { } url && url.StartsWith("private:", System.StringComparison.Ordinal)
             ? $"/api/v1/orders/{src.OrderId}/bank-transfer/receipt/file"
             : src.BankTransferReceiptUrl;

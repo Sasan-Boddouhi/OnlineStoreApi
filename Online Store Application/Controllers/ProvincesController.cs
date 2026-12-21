@@ -89,6 +89,7 @@ public class ProvincesController : ControllerBase
     {
 
         var created = await _provinceService.CreateAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ProvinceId }, created);
     }
 
@@ -122,6 +123,7 @@ public class ProvincesController : ControllerBase
         if (updated == null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return NoContent();
     }
 
@@ -139,6 +141,7 @@ public class ProvincesController : ControllerBase
         if (!deleted)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.ReferenceData, cancellationToken);
         return NoContent();
     }
 }

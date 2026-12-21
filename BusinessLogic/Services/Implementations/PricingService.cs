@@ -39,6 +39,12 @@ public sealed class PricingService : IPricingService
             if (group.CommissionRate < 0 || group.CommissionRate > 100)
                 throw new ArgumentOutOfRangeException(nameof(request), "Commission rate must be between 0 and 100.");
             EnsureWhole(group.SubTotal);
+            if (group.ShippingFeeOverride.HasValue)
+            {
+                if (group.ShippingFeeOverride.Value < 0)
+                    throw new ArgumentOutOfRangeException(nameof(request), "A group shipping fee cannot be negative.");
+                EnsureWhole(group.ShippingFeeOverride.Value);
+            }
         }
 
         if (request.ShippingFeePerParcel < 0)
@@ -46,7 +52,7 @@ public sealed class PricingService : IPricingService
         EnsureWhole(request.ShippingFeePerParcel);
 
         var itemsTotal = groups.Sum(g => g.SubTotal);
-        var shippingTotal = request.ShippingFeePerParcel * groups.Count;
+        var shippingTotal = groups.Sum(g => g.ShippingFeeOverride ?? request.ShippingFeePerParcel);
 
         var (discount, cappedByMinimum) = CalculateDiscount(request, itemsTotal, shippingTotal);
         var shares = SplitDiscount(discount, groups);
@@ -56,10 +62,11 @@ public sealed class PricingService : IPricingService
         for (var i = 0; i < groups.Count; i++)
         {
             var group = groups[i];
+            var groupShipping = group.ShippingFeeOverride ?? request.ShippingFeePerParcel;
             var platformShare = platformFunded ? shares[i] : 0m;
             var sellerFunded = shares[i] - platformShare;
             var commission = RialMoney.Commission(group.SubTotal - sellerFunded, group.CommissionRate);
-            var payable = RialMoney.SellerPayable(group.SubTotal, sellerFunded, commission, request.ShippingFeePerParcel);
+            var payable = RialMoney.SellerPayable(group.SubTotal, sellerFunded, commission, groupShipping);
 
             priced.Add(new SellerGroupPricing(
                 group.SellerId,
@@ -68,7 +75,7 @@ public sealed class PricingService : IPricingService
                 shares[i],
                 platformShare,
                 sellerFunded,
-                request.ShippingFeePerParcel,
+                groupShipping,
                 commission,
                 payable));
         }

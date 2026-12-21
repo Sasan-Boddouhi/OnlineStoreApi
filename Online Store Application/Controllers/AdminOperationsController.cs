@@ -5,6 +5,7 @@ using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Online_Store_Application.Extensions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -36,7 +37,12 @@ public class AdminOperationsController : ControllerBase
     public async Task<ActionResult<BulkPriceUpdateResult>> BulkUpdatePrices(
         [FromBody] BulkPriceUpdateRequest request,
         CancellationToken cancellationToken)
-        => Ok(await _ops.BulkUpdatePricesAsync(request, cancellationToken));
+    {
+        var result = await _ops.BulkUpdatePricesAsync(request, cancellationToken);
+        if (!result.DryRun && result.UpdatedCount > 0)
+            await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>افزایش یا کسر گروهی موجودی پیشنهادهای فروش.</summary>
     [HttpPost("catalog/bulk-stock")]
@@ -49,7 +55,11 @@ public class AdminOperationsController : ControllerBase
     public async Task<ActionResult<BulkStockUpdateResult>> BulkUpdateStock(
         [FromBody] BulkStockUpdateRequest request,
         CancellationToken cancellationToken)
-        => Ok(await _ops.BulkUpdateStockAsync(request, cancellationToken));
+    {
+        var result = await _ops.BulkUpdateStockAsync(request, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 
     /// <summary>خروجی CSV سفارش‌ها با کدگذاری UTF-8 BOM (سازگار با اکسل فارسی).</summary>
     [HttpGet("exports/orders")]
