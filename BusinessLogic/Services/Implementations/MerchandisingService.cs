@@ -402,7 +402,7 @@ public sealed class MerchandisingService : IMerchandisingService
             .Query()
             .AsNoTracking()
             .Where(p => p.ProductId == productId && p.IsActive)
-            .Select(p => new { p.ProductId, p.CategoryId, p.SubcategoryId, SubcategoryCategoryId = p.Subcategory.CategoryId })
+            .Select(p => new { p.ProductId, p.CategoryId, p.SubcategoryId, SubcategoryCategoryId = p.Subcategory != null ? (int?)p.Subcategory.CategoryId : null })
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException("محصول یافت نشد.", "PRODUCT_NOT_FOUND");
 
@@ -455,7 +455,7 @@ public sealed class MerchandisingService : IMerchandisingService
                 .AsNoTracking()
                 .Where(p => p.IsActive
                             && !usedProductIds.Contains(p.ProductId)
-                            && (p.CategoryId == targetCategoryId || p.Subcategory.CategoryId == targetCategoryId))
+                            && (p.CategoryId == targetCategoryId || (p.Subcategory != null && p.Subcategory.CategoryId == targetCategoryId)))
                 .OrderByDescending(p => p.AverageRating)
                 .ThenByDescending(p => p.CreatedOn)
                 .Take(remaining)

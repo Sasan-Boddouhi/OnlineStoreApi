@@ -15,7 +15,12 @@ public class UpdateProductDtoValidator : AbstractValidator<UpdateProductDto>
             .MaximumLength(100).WithMessage("نام محصول حداکثر 100 کاراکتر می‌تواند باشد");
 
         RuleFor(x => x.SubcategoryId)
-            .GreaterThan(0).WithMessage("شناسه زیردسته‌بندی نامعتبر است");
+            .GreaterThan(0).WithMessage("شناسه زیردسته‌بندی نامعتبر است")
+            .When(x => x.SubcategoryId.HasValue);
+
+        RuleFor(x => x.CategoryId)
+            .GreaterThan(0).WithMessage("شناسه دسته‌بندی نامعتبر است")
+            .When(x => x.CategoryId.HasValue);
 
         // Batch 49b: «پاک کردن برند» و «تعیین برند» در یک درخواست با هم تناقض دارند.
         RuleFor(x => x.ClearBrand)

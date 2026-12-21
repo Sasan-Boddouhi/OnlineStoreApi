@@ -11952,6 +11952,180 @@
         }
       }
     },
+    "/api/v1/brands/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "Brands"
+        ],
+        "summary": "Phase 17 (Batch 115): دریافت مشخصات یک برند فعال بر اساس شناسهٔ سئو (Slug).",
+        "operationId": "Brands_GetBySlug",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Client-Platform",
+            "in": "header",
+            "description": "Optional client platform name, for example web, android or ios.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-App-Version",
+            "in": "header",
+            "description": "Optional client application version.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request or invalid query parameters.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INVALID_QUERY",
+              "CURRENT_PASSWORD_INVALID"
+            ]
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict with the current state.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "CONCURRENCY_CONFLICT",
+              "DUPLICATE_RECORD",
+              "RESOURCE_IN_USE",
+              "PAYOUT_ON_HOLD",
+              "PAYOUT_NET_CHANGED",
+              "USER_IS_SYSTEM",
+              "PLATFORM_WAREHOUSE_EXISTS",
+              "SELLER_BANK_ACCOUNT_REQUIRED",
+              "MARKETPLACE_DISABLED",
+              "OUTBOX_NOT_FAILED",
+              "INSUFFICIENT_WALLET_BALANCE",
+              "COD_DISABLED",
+              "BANK_TRANSFER_DISABLED",
+              "ORDER_NOT_BANK_TRANSFER"
+            ]
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "VALIDATION_ERROR",
+              "OTP_INVALID",
+              "OTP_EXPIRED",
+              "PHONE_NOT_VERIFIED",
+              "QUANTITY_INVALID_FOR_UNIT",
+              "COUPON_NOT_STARTED",
+              "COUPON_EXPIRED",
+              "COUPON_LIMIT_REACHED",
+              "COUPON_MIN_AMOUNT_NOT_MET",
+              "COUPON_FIRST_ORDER_ONLY",
+              "COUPON_NOT_APPLICABLE",
+              "INVALID_COUPON",
+              "SHIPPING_METHOD_NOT_AVAILABLE_IN_PROVINCE",
+              "DUPLICATE_PRICE_TIER",
+              "BULK_FILTER_REQUIRED",
+              "BULK_PRICE_BELOW_MINIMUM",
+              "INVALID_WALLET_AMOUNT"
+            ]
+          },
+          "429": {
+            "description": "Rate limit exceeded; see the Retry-After header.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "RATE_LIMIT_EXCEEDED",
+              "OTP_TOO_MANY_ATTEMPTS",
+              "TOO_MANY_ATTEMPTS"
+            ]
+          },
+          "500": {
+            "description": "Unexpected server error.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "x-error-codes": [
+              "INTERNAL_ERROR"
+            ]
+          }
+        }
+      }
+    },
     "/api/v1/brands/{id}": {
       "get": {
         "tags": [
@@ -57408,7 +57582,6 @@
       "CreateProductDto": {
         "required": [
           "name",
-          "subcategoryId",
           "unit"
         ],
         "type": "object",
@@ -57423,11 +57596,13 @@
           },
           "subcategoryId": {
             "type": "integer",
-            "format": "int32"
+            "description": "Phase 17 (Batch 115): زیردسته‌بندی اختیاری است؛ اگر ارسال نشود باید BusinessLogic.DTOs.Product.CreateProductDto.CategoryId مشخص شود.",
+            "format": "int32",
+            "nullable": true
           },
           "categoryId": {
             "type": "integer",
-            "description": "Phase 16 (Batch 95): شناسهٔ اختیاری گرهٔ درخت دسته‌بندی (در صورت خالی بودن از زیردسته‌بندی گرفته می‌شود).",
+            "description": "Phase 16/17 (Batch 95/115): شناسهٔ گرهٔ درخت دسته‌بندی (در صورت خالی بودن از زیردسته‌بندی گرفته می‌شود).",
             "format": "int32",
             "nullable": true
           },
@@ -60210,7 +60385,6 @@
           "sellerCount",
           "slug",
           "specs",
-          "subcategoryId",
           "subcategoryName",
           "tags",
           "unit",
@@ -60255,7 +60429,8 @@
           },
           "subcategoryId": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "nullable": true
           },
           "isActive": {
             "type": "boolean"
@@ -64055,7 +64230,6 @@
           "description",
           "name",
           "productId",
-          "subcategoryId",
           "unit"
         ],
         "type": "object",
@@ -64069,7 +64243,9 @@
           },
           "subcategoryId": {
             "type": "integer",
-            "format": "int32"
+            "description": "Phase 17 (Batch 115): شناسهٔ زیردسته‌بندی؛ null یعنی بدون تغییر.",
+            "format": "int32",
+            "nullable": true
           },
           "categoryId": {
             "type": "integer",

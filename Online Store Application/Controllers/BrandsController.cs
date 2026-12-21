@@ -44,6 +44,18 @@ public class BrandsController : ControllerBase
         return result == null ? NotFound() : Ok(result);
     }
 
+    /// <summary>Phase 17 (Batch 115): دریافت مشخصات یک برند فعال بر اساس شناسهٔ سئو (Slug).</summary>
+    [HttpGet("by-slug/{slug}")]
+    [AllowAnonymous]
+    [OutputCache(PolicyName = OutputCachePolicies.ReferenceData)]
+    [ProducesResponseType(typeof(BrandDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BrandDto>> GetBySlug(string slug, CancellationToken cancellationToken)
+    {
+        var result = await _brandService.GetBySlugAsync(slug, cancellationToken);
+        return result == null ? NotFound() : Ok(result);
+    }
+
     /// <summary>ایجاد برند جدید توسط ادمین.</summary>
     [HttpPost]
     [Authorize(Policy = "AdminOnly")]

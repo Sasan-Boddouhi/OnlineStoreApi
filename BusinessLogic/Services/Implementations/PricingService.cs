@@ -156,41 +156,71 @@ public sealed class PricingService : IPricingService
         if (discount <= 0)
             return shares;
 
-        var itemsTotal = groups.Sum(g => g.SubTotal);
+        var hasTargetedWeights = groups.Any(g => g.EligibleSubTotal.HasValue);
+        var weights = hasTargetedWeights
+            ? groups.Select(g => Math.Min(g.SubTotal, Math.Max(0m, g.EligibleSubTotal ?? 0m))).ToArray()
+            : groups.Select(g => g.SubTotal).ToArray();
+        var weightsTotal = weights.Sum();
+        if (weightsTotal <= 0m)
+        {
+            weights = groups.Select(g => g.SubTotal).ToArray();
+            weightsTotal = weights.Sum();
+        }
 
         // گروه‌ها به ترتیب شناسهٔ فروشنده‌اند؛ «>=» در تساوی آخرین (بزرگ‌ترین شناسه) را برمی‌دارد.
         var largest = 0;
         for (var i = 1; i < groups.Count; i++)
         {
-            if (groups[i].SubTotal >= groups[largest].SubTotal)
+            if (weights[i] >= weights[largest])
                 largest = i;
         }
 
         var allocated = 0m;
         for (var i = 0; i < groups.Count; i++)
         {
-            if (i == largest)
+            if (i == largest || weights[i] <= 0m)
                 continue;
 
-            var share = RialMoney.Round(discount * groups[i].SubTotal / itemsTotal);
-            share = Math.Min(share, Math.Min(groups[i].SubTotal, discount - allocated));
+            var share = RialMoney.Round(discount * weights[i] / weightsTotal);
+            share = Math.Min(share, Math.Min(weights[i], discount - allocated));
             shares[i] = share;
             allocated += share;
         }
 
         var remainder = discount - allocated;
-        var overflow = remainder - groups[largest].SubTotal;
+        var cap = weights[largest];
+        var overflow = remainder - cap;
         if (overflow > 0)
         {
-            remainder = groups[largest].SubTotal;
+            remainder = cap;
             for (var j = groups.Count - 1; j >= 0 && overflow > 0; j--)
             {
                 if (j == largest)
                     continue;
 
-                var take = Math.Min(groups[j].SubTotal - shares[j], overflow);
-                shares[j] += take;
-                overflow -= take;
+                var take = Math.Min(weights[j] - shares[j], overflow);
+                if (take > 0)
+                {
+                    shares[j] += take;
+                    overflow -= take;
+                }
+            }
+
+            // اگر حداقل درگاه باعث شد تخفیف از مجموع وزن‌های هدفمند بیشتر شود، سرریز روی گروه‌های دارای ظرفیت می‌نشیند.
+            if (overflow > 0)
+            {
+                for (var j = groups.Count - 1; j >= 0 && overflow > 0; j--)
+                {
+                    var take = Math.Min(groups[j].SubTotal - (j == largest ? remainder : shares[j]), overflow);
+                    if (take > 0)
+                    {
+                        if (j == largest)
+                            remainder += take;
+                        else
+                            shares[j] += take;
+                        overflow -= take;
+                    }
+                }
             }
         }
 

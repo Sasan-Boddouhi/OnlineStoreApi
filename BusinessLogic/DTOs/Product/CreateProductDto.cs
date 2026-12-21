@@ -14,10 +14,10 @@ namespace BusinessLogic.DTOs.Product
         [Required(ErrorMessage = "واحد اندازه‌گیری الزامی است.")]
         public UnitOfMeasurement Unit { get; set; }
 
-        [Required(ErrorMessage = "زیردسته‌بندی باید انتخاب شود.")]
-        public int SubcategoryId { get; set; }
+        /// <summary>Phase 17 (Batch 115): زیردسته‌بندی اختیاری است؛ اگر ارسال نشود باید <see cref="CategoryId"/> مشخص شود.</summary>
+        public int? SubcategoryId { get; set; }
 
-        /// <summary>Phase 16 (Batch 95): شناسهٔ اختیاری گرهٔ درخت دسته‌بندی (در صورت خالی بودن از زیردسته‌بندی گرفته می‌شود).</summary>
+        /// <summary>Phase 16/17 (Batch 95/115): شناسهٔ گرهٔ درخت دسته‌بندی (در صورت خالی بودن از زیردسته‌بندی گرفته می‌شود).</summary>
         public int? CategoryId { get; set; }
 
         /// <summary>Batch 61: بارکد به واریانت پیش‌فرض منتقل می‌شود.</summary>

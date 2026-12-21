@@ -104,7 +104,10 @@ public sealed class CheckoutService : ICheckoutService
             {
                 var subTotal = g.Sum(i => RialMoney.LineTotal(i.Quantity, listings[i.ListingId].ResolveUnitPrice(i.Quantity)));
                 var rate = listings[g.First().ListingId].Seller?.CommissionRate ?? _commissionSettings.DefaultRate;
-                return new PricingGroupInput(g.Key, subTotal, rate);
+                decimal? eligibleSubTotal = coupon?.EligibleBySeller is not null
+                    ? coupon.EligibleBySeller.GetValueOrDefault(g.Key, 0m)
+                    : null;
+                return new PricingGroupInput(g.Key, subTotal, rate, eligibleSubTotal);
             })
             .ToList();
 
@@ -276,7 +279,7 @@ public sealed class CheckoutService : ICheckoutService
 
             if (orderEntity is not null)
             {
-                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId);
+                ApplyOrderPricing(orderEntity, dto.ShippingMethodId, effectiveShippingFeePerParcel, pricingCoupon, couponId, coupon?.EligibleBySeller);
                 orderEntity.PaymentMethod = requestedMethod;
 
                 if (requestedMethod == OrderPaymentMethod.Wallet && orderEntity.TotalAmount > 0m)
@@ -468,11 +471,18 @@ public sealed class CheckoutService : ICheckoutService
         int? shippingMethodId,
         decimal shippingFeePerParcel,
         PricingCoupon? pricingCoupon,
-        int? couponId)
+        int? couponId,
+        IReadOnlyDictionary<int, decimal>? eligibleBySeller = null)
     {
         var groupsBySeller = orderEntity.SellerGroups.ToDictionary(g => g.SellerId);
         var pricing = _pricingService.Calculate(new PricingRequest(
-            groupsBySeller.Values.Select(g => new PricingGroupInput(g.SellerId, g.SubTotal, g.CommissionRate)).ToList(),
+            groupsBySeller.Values.Select(g =>
+            {
+                decimal? eligibleSubTotal = eligibleBySeller is not null
+                    ? eligibleBySeller.GetValueOrDefault(g.SellerId, 0m)
+                    : null;
+                return new PricingGroupInput(g.SellerId, g.SubTotal, g.CommissionRate, eligibleSubTotal);
+            }).ToList(),
             shippingFeePerParcel,
             pricingCoupon,
             _gatewaySettings.MinimumAmountRial));
@@ -626,7 +636,7 @@ public sealed class CheckoutService : ICheckoutService
         return 0;
     }
 
-    private sealed record ResolvedCoupon(Coupon Entity, PricingCoupon Pricing);
+    private sealed record ResolvedCoupon(Coupon Entity, PricingCoupon Pricing, IReadOnlyDictionary<int, decimal>? EligibleBySeller = null);
 
     private async Task<ResolvedCoupon?> ResolveCouponAsync(
         string? couponCode,
@@ -692,9 +702,10 @@ public sealed class CheckoutService : ICheckoutService
         });
 
         decimal? eligibleItemsTotal = null;
+        IReadOnlyDictionary<int, decimal>? eligibleBySeller = null;
         if (couponEntity.CategoryId.HasValue || couponEntity.BrandId.HasValue || couponEntity.ProductId.HasValue)
         {
-            eligibleItemsTotal = await CalculateTargetedEligibleTotalAsync(couponEntity, cart, listings, cancellationToken);
+            (eligibleItemsTotal, eligibleBySeller) = await CalculateTargetedEligibleBySellerAsync(couponEntity, cart, listings, cancellationToken);
             if (eligibleItemsTotal.Value <= 0m)
                 throw new UnprocessableEntityException(
                     "این کد تخفیف شامل کالاهای موجود در سبد خرید شما نمی‌شود.",
@@ -715,10 +726,11 @@ public sealed class CheckoutService : ICheckoutService
                 couponEntity.FundedBy,
                 couponEntity.DiscountType,
                 couponEntity.FixedAmount,
-                eligibleItemsTotal));
+                eligibleItemsTotal),
+            eligibleBySeller);
     }
 
-    private async Task<decimal> CalculateTargetedEligibleTotalAsync(
+    private async Task<(decimal Total, Dictionary<int, decimal> BySeller)> CalculateTargetedEligibleBySellerAsync(
         Coupon coupon,
         Cart cart,
         IReadOnlyDictionary<int, SellerProduct> listings,
@@ -730,8 +742,9 @@ public sealed class CheckoutService : ICheckoutService
             .Distinct()
             .ToList();
 
+        var bySeller = new Dictionary<int, decimal>();
         if (productIds.Count == 0)
-            return 0m;
+            return (0m, bySeller);
 
         var products = (await _unitOfWork.Repository<Product>()
             .ListAsync(
@@ -768,10 +781,12 @@ public sealed class CheckoutService : ICheckoutService
                     continue;
             }
 
-            eligibleTotal += RialMoney.LineTotal(item.Quantity, listing.ResolveUnitPrice(item.Quantity));
+            var lineTotal = RialMoney.LineTotal(item.Quantity, listing.ResolveUnitPrice(item.Quantity));
+            eligibleTotal += lineTotal;
+            bySeller[listing.SellerId] = bySeller.GetValueOrDefault(listing.SellerId, 0m) + lineTotal;
         }
 
-        return eligibleTotal;
+        return (eligibleTotal, bySeller);
     }
 
     private async Task<HashSet<int>> ResolveCategoryWithDescendantsAsync(int rootCategoryId, CancellationToken cancellationToken)

@@ -323,6 +323,28 @@ public sealed class StorefrontCmsService : IStorefrontCmsService
         if (dto.ParentId == id)
             throw new BusinessException("آیتم منو نمی‌تواند والد خودش باشد.", "MENU_CYCLE_DETECTED");
 
+        // Phase 17 (Batch 115): بررسی وجود والد و جلوگیری از چرخهٔ غیرمستقیم (A -> B -> A).
+        if (dto.ParentId.HasValue)
+        {
+            var visited = new HashSet<int> { id };
+            var cursorId = dto.ParentId;
+            while (cursorId.HasValue)
+            {
+                if (!visited.Add(cursorId.Value))
+                    throw new BusinessException("انتخاب این والد باعث ایجاد حلقه در درخت منو می‌شود.", "MENU_CYCLE_DETECTED");
+
+                var cursor = await repo.GetByIdAsync(cursorId.Value, cancellationToken);
+                if (cursor is null)
+                {
+                    if (cursorId == dto.ParentId)
+                        throw new NotFoundException("آیتم والد منو یافت نشد.", "MENU_PARENT_NOT_FOUND");
+                    break;
+                }
+
+                cursorId = cursor.ParentId;
+            }
+        }
+
         string? categorySlug = null;
         if (dto.CategoryId.HasValue)
         {

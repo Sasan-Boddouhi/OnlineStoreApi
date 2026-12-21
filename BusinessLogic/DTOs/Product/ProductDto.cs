@@ -24,7 +24,7 @@ namespace BusinessLogic.DTOs.Product
         public string? MetaTitle { get; set; }
         public string? MetaDescription { get; set; }
         public string? SizeGuideOrSpecJson { get; set; }
-        public required int SubcategoryId { get; set; }
+        public int? SubcategoryId { get; set; }
         public bool IsActive { get; set; } = true;
         public required string SubcategoryName { get; set; }
         public required int CategoryId { get; set; }

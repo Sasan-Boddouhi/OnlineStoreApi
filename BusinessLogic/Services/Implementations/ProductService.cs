@@ -231,22 +231,16 @@ public sealed class ProductService : IProductService
         if (!string.IsNullOrEmpty(q))
         {
             var normQ = PersianTextNormalizer.Normalize(q);
-            if (!string.IsNullOrEmpty(normQ) && !string.Equals(normQ, q, StringComparison.Ordinal))
-            {
-                AddCondition(Bind<string>((p, s) =>
-                    p.Name.Contains(s)
-                    || (p.Description != null && p.Description.Contains(s))
-                    || (p.ShortDescription != null && p.ShortDescription.Contains(s))
-                    || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(s)), normQ));
-            }
-            else
-            {
-                AddCondition(Bind<string>((p, s) =>
-                    p.Name.Contains(s)
-                    || (p.Description != null && p.Description.Contains(s))
-                    || (p.ShortDescription != null && p.ShortDescription.Contains(s))
-                    || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(s)), q));
-            }
+            var searchTerm = string.IsNullOrEmpty(normQ) ? q : normQ;
+            AddCondition(Bind<string, string>((p, raw, s) =>
+                p.Name.Contains(raw)
+                || p.Name.Contains(s)
+                || (p.Description != null && (p.Description.Contains(raw) || p.Description.Contains(s)))
+                || (p.ShortDescription != null && (p.ShortDescription.Contains(raw) || p.ShortDescription.Contains(s)))
+                || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(s))
+                || (p.Brand != null && (p.Brand.Name.Contains(raw) || p.Brand.Name.Contains(s)))
+                || p.Variants.Any(v => v.IsActive && ((v.Sku != null && (v.Sku.Contains(raw) || v.Sku.ToLower().Contains(s))) || (v.Barcode != null && (v.Barcode.Contains(raw) || v.Barcode.ToLower().Contains(s))))),
+                q, searchTerm));
         }
 
         if (criteria.CategoryId is int categoryId)
@@ -255,13 +249,14 @@ public sealed class ProductService : IProductService
             {
                 var ids = expandedCategoryIds.OrderBy(i => i).ToArray();
                 AddCondition(Bind<int[]>(
-                    (p, set) => (p.CategoryId.HasValue && set.Contains(p.CategoryId.Value)) || set.Contains(p.Subcategory.CategoryId),
+                    (p, set) => (p.CategoryId.HasValue && set.Contains(p.CategoryId.Value))
+                                || (p.Subcategory != null && set.Contains(p.Subcategory.CategoryId)),
                     ids));
             }
             else
             {
                 AddCondition(Bind<int>(
-                    (p, id) => p.CategoryId == id || p.Subcategory.CategoryId == id,
+                    (p, id) => p.CategoryId == id || (p.Subcategory != null && p.Subcategory.CategoryId == id),
                     categoryId));
             }
         }
@@ -279,24 +274,35 @@ public sealed class ProductService : IProductService
         if (criteria.InStock is bool inStock)
             AddCondition(inStock ? InStock : Negate(InStock));
 
-        if (criteria.MinPrice is decimal minPrice)
+        // Phase 17 (Batch 115): وقتی هر دو minPrice و maxPrice داده شوند، باید یک لیستینگ واحد هر دو شرط را برآورده کند.
+        // استفاده از Bind برای قرار گرفتن مقدار ثابت در کلید کش (جلوگیری از cache poisoning).
+        if (criteria.MinPrice is decimal minPrice && criteria.MaxPrice is decimal maxPrice)
+        {
+            AddCondition(Bind<decimal, decimal>((p, min, max) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
+                l.Status == SellerProductStatus.Active
+                && l.Seller != null
+                && l.Seller.Status == SellerStatus.Approved
+                && l.Seller.IsActive
+                && l.Price >= min
+                && l.Price <= max)), minPrice, maxPrice));
+        }
+        else if (criteria.MinPrice is decimal onlyMinPrice)
         {
             AddCondition(Bind<decimal>((p, min) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
                 l.Status == SellerProductStatus.Active
                 && l.Seller != null
                 && l.Seller.Status == SellerStatus.Approved
                 && l.Seller.IsActive
-                && l.Price >= min)), minPrice));
+                && l.Price >= min)), onlyMinPrice));
         }
-
-        if (criteria.MaxPrice is decimal maxPrice)
+        else if (criteria.MaxPrice is decimal onlyMaxPrice)
         {
             AddCondition(Bind<decimal>((p, max) => p.Variants.Any(v => v.IsActive && v.Listings.Any(l =>
                 l.Status == SellerProductStatus.Active
                 && l.Seller != null
                 && l.Seller.Status == SellerStatus.Approved
                 && l.Seller.IsActive
-                && l.Price <= max)), maxPrice));
+                && l.Price <= max)), onlyMaxPrice));
         }
 
         if (criteria.HasDiscount is bool hasDiscount)
@@ -375,7 +381,9 @@ public sealed class ProductService : IProductService
             }
         }
 
-        var sorts = criteria.Sort is ProductListSort preset ? PresetSorts(preset) : query.Sorts;
+        var rawDiscountNow = nowUtc ?? TimeProvider.System.GetUtcNow().UtcDateTime;
+        var discountNow = new DateTime(rawDiscountNow.Year, rawDiscountNow.Month, rawDiscountNow.Day, rawDiscountNow.Hour, rawDiscountNow.Minute, 0, DateTimeKind.Utc);
+        var sorts = criteria.Sort is ProductListSort preset ? PresetSorts(preset, discountNow) : query.Sorts;
 
         return new QueryContract<Product>
         {
@@ -436,7 +444,7 @@ public sealed class ProductService : IProductService
     private static Expression<Func<Product, bool>> Negate(Expression<Func<Product, bool>> expression)
         => Expression.Lambda<Func<Product, bool>>(Expression.Not(expression.Body), expression.Parameters[0]);
 
-    private static IReadOnlyList<ISortDefinition<Product>> PresetSorts(ProductListSort preset) => preset switch
+    private static IReadOnlyList<ISortDefinition<Product>> PresetSorts(ProductListSort preset, DateTime discountNowUtc) => preset switch
     {
         ProductListSort.Newest => new ISortDefinition<Product>[]
         {
@@ -488,7 +496,9 @@ public sealed class ProductService : IProductService
                                 && l.Seller.Status == SellerStatus.Approved
                                 && l.Seller.IsActive
                                 && l.CompareAtPrice != null
-                                && l.CompareAtPrice > l.Price)
+                                && l.CompareAtPrice > l.Price
+                                && (l.SaleStartsAtUtc == null || l.SaleStartsAtUtc <= discountNowUtc)
+                                && (l.SaleEndsAtUtc == null || l.SaleEndsAtUtc >= discountNowUtc))
                     .Select(l => (double?)(((double)l.CompareAtPrice!.Value - (double)l.Price) / (double)l.CompareAtPrice.Value * 100.0))
                     .Max() ?? 0.0), true),
             new PresetSort((Expression<Func<Product, int>>)(p => p.ProductId), false)
@@ -744,16 +754,24 @@ public sealed class ProductService : IProductService
         if (string.IsNullOrWhiteSpace(dto.Name))
             throw new BusinessException("نام محصول الزامی است.", "PRODUCT_NAME_REQUIRED");
 
-        if (dto.SubcategoryId <= 0)
-            throw new BusinessException("زیردسته‌بندی نامعتبر است.", "INVALID_SUBCATEGORY");
-
-        var subcategoryRepo = _unitOfWork.Repository<ProductSubcategory>();
-        var subcategory = await subcategoryRepo.GetByIdAsync(dto.SubcategoryId, cancellationToken);
-        if (subcategory is null)
+        ProductSubcategory? subcategory = null;
+        if (dto.SubcategoryId.HasValue)
         {
-            var subcategoryExists = await subcategoryRepo.AnyAsync(x => x.SubcategoryId == dto.SubcategoryId, cancellationToken);
-            if (!subcategoryExists)
-                throw new NotFoundException("زیردسته‌بندی انتخاب‌شده وجود ندارد.", "SUBCATEGORY_NOT_FOUND");
+            if (dto.SubcategoryId.Value <= 0)
+                throw new BusinessException("زیردسته‌بندی نامعتبر است.", "INVALID_SUBCATEGORY");
+
+            var subcategoryRepo = _unitOfWork.Repository<ProductSubcategory>();
+            subcategory = await subcategoryRepo.GetByIdAsync(dto.SubcategoryId.Value, cancellationToken);
+            if (subcategory is null)
+            {
+                var subcategoryExists = await subcategoryRepo.AnyAsync(x => x.SubcategoryId == dto.SubcategoryId.Value, cancellationToken);
+                if (!subcategoryExists)
+                    throw new NotFoundException("زیردسته‌بندی انتخاب‌شده وجود ندارد.", "SUBCATEGORY_NOT_FOUND");
+            }
+        }
+        else if (!dto.CategoryId.HasValue || dto.CategoryId.Value <= 0)
+        {
+            throw new UnprocessableEntityException("دست‌کم یکی از دسته‌بندی یا زیردسته‌بندی باید انتخاب شود.", "VALIDATION_ERROR");
         }
 
         var duplicateName = await _unitOfWork.Repository<Product>()

@@ -1462,4 +1462,27 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
                OR (object_id = OBJECT_ID('LedgerTransaction') AND name = 'ReturnRequestId')"))
             .Should().Be(0, "Rollback removes Batch 114 columns");
     }
+
+    // ==================== Phase 17 Batch 115 — Optional Product SubcategoryId ====================
+
+    [Fact]
+    public async Task Phase17_Batch115_OptionalProductSubcategory_AppliesGuardsNullAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261221083058_Phase17_Batch114_ReturnConcurrencyAndLedgerIdempotency");
+        await db.MigrateToAsync("20261221091816_Phase17_Batch115_OptionalProductSubcategory");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT is_nullable FROM sys.columns
+            WHERE object_id = OBJECT_ID('Product') AND name = 'SubcategoryId'"))
+            .Should().Be(1, "Batch 115 makes Product.SubcategoryId nullable");
+
+        await db.MigrateToAsync("20261221083058_Phase17_Batch114_ReturnConcurrencyAndLedgerIdempotency");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT is_nullable FROM sys.columns
+            WHERE object_id = OBJECT_ID('Product') AND name = 'SubcategoryId'"))
+            .Should().Be(0, "Rollback restores NOT NULL Product.SubcategoryId");
+    }
 }

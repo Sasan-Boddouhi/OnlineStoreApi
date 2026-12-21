@@ -11,7 +11,8 @@ namespace BusinessLogic.DTOs.Product
     {
         public int ProductId { get; set; }
         public string Name { get; set; } = string.Empty;
-        public int SubcategoryId { get; set; }
+        /// <summary>Phase 17 (Batch 115): شناسهٔ زیردسته‌بندی؛ null یعنی بدون تغییر.</summary>
+        public int? SubcategoryId { get; set; }
         /// <summary>Phase 16 (Batch 95): شناسهٔ گرهٔ درخت دسته‌بندی؛ null یعنی بدون تغییر.</summary>
         public int? CategoryId { get; set; }
         public string Description { get; set; } = string.Empty;

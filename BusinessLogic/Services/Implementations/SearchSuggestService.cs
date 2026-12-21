@@ -81,7 +81,9 @@ public sealed class SearchSuggestService : ISearchSuggestService
             .Where(p => p.IsActive
                         && (p.Name.Contains(raw)
                             || p.Name.Contains(normalized)
-                            || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(normalized))))
+                            || (p.NormalizedSearchText != null && p.NormalizedSearchText.Contains(normalized))
+                            || (p.Brand != null && (p.Brand.Name.Contains(raw) || p.Brand.Name.Contains(normalized)))
+                            || p.Variants.Any(v => v.IsActive && ((v.Sku != null && (v.Sku.Contains(raw) || v.Sku.ToLower().Contains(normalized))) || (v.Barcode != null && (v.Barcode.Contains(raw) || v.Barcode.ToLower().Contains(normalized)))))))
             .OrderByDescending(p => p.AverageRating)
             .ThenByDescending(p => p.ProductId)
             .Take(take)

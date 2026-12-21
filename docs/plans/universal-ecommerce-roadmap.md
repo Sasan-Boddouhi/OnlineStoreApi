@@ -115,19 +115,24 @@ All Phase 17 backend batches are committed on branch **`phase16-universal-store`
   - Hardened delete/deactivation/tx-leak guards across `UserService` (wallet/orders/payouts/debts, deactivate seller & listings, `EnsureNotSystemAccount` before `!IsActive`, blank email -> `null`), `SellerService` (default seller + 7 tables, soft-deactivate listing on `OrderItem`/`CartItem`/positive `Inventory`, active seller/variant/product checks), `StoreSettingsService`, `EngagementService`, `ProductService.DeleteVariantAsync(productId, variantId)` (product-ownership check, dependency guards before `PRODUCT_REQUIRES_VARIANT`, inactive product variant deactivation), `AddressService`, `AttributeTemplateService`, `ProvinceService`, `ProductCategoryService`, `WarehouseService` (platform warehouse protection), and `MerchandisingService`.
   - Changed `Seller -> SellerProduct`, `Order -> OrderItem`, `Address -> User`, and `CartItem -> ProductVariant` to explicit `DeleteBehavior.Restrict` (migration `20261221070853_Phase17_Batch113_HardenDeleteBehaviors`; Testcontainers migration test written, not run — no Docker).
 
-- [x] **Batch 114 — Financial, Returns, BankTransfer & COD Hardening**
+- [x] **Batch 114 (`79c1a19`) — Financial, Returns, BankTransfer & COD Hardening**
   - Added `ReturnRequest.RowVersion` and `LedgerTransaction.ReturnRequestId` with filtered unique index `IX_LedgerTransaction_Kind_ReturnRequestId` (migration `20261221083058_Phase17_Batch114_ReturnConcurrencyAndLedgerIdempotency`; Testcontainers migration test written, not run — no Docker).
   - Protected submitted `BankTransfer` orders (`BankTransferSubmittedAtUtc != null`) from `AbandonedOrderSweeper` / `OrderReversalService`, blocked online gateway initiation on unpaid `BankTransfer` (`409 ORDER_NOT_PAYABLE`), and fixed `AbandonedPaymentSweeper` catch block crash (removed nested `BeginTransactionAsync`).
   - Wrapped `OrderBankTransferService.ConfirmAsync`, `OrderLifecycleService.MarkDeliveredAsync`, `SellerDashboardService.DeliverSellerGroupAsync`, and `ReturnRequestService.ConfirmRefundAsync` in explicit transactions (with `EnsureInvoiceAsync(..., saveChanges: false)` and `DbUpdateConcurrencyException` -> `409 CONCURRENCY_CONFLICT`).
   - Enforced admin-only (`seller.manage`) COD delivery/collection, blocked returns on unpaid multi-seller COD orders (`409 RETURN_NOT_ALLOWED`), validated `OrderQuantity` on `Piece` returns (`422 QUANTITY_INVALID_FOR_UNIT`), auto-settled full-wallet returns directly to `CustomerWallet` (with `WALLET:...` reference excluded from `returnRefunds` in `AdminAnalytics`), and subtracted prior non-wallet approved returns in `BankTransferRefunded`/`CodRefunded` reversals.
   - Fixed `SellerDashboardService.GetSalesSummaryAsync` (`PaidAtUtc != null`), `AdminAnalyticsService` series/top-products (exclude `Cancelled`/`Returned`), `SellerMeService.GetStatementAsync` (page all payouts & exclude returned groups), `OrderQueryService.IsPaid` (keep `true` on `Credited`), and added `OrderItemDto.ReturnedQuantity` + `LedgerTransactionDto.ReturnRequestId`.
 
-### Verified Baseline (End of Phase 17 Batch 114)
+- [x] **Batch 115 — Universal Store Catalog, Search, QA, CMS, Pricing & SEO**
+  - Made `Product.SubcategoryId` nullable (migration `20261221091816_Phase17_Batch115_OptionalProductSubcategory` with `Down()` null-data guard; Testcontainers migration test written, not run — no Docker) so all 5 niche presets accept products directly on `ProductCategory` nodes.
+  - Extended `GET /api/v1/products?q=` and `GET /api/v1/search/suggest?q=` to match active variant `SKU`/`Barcode` (case-insensitive) and `Brand.Name`.
+  - Fixed `minPrice`/`maxPrice` single-listing predicate using `Bind<decimal, decimal>` (preventing cache poisoning), enforced sale date window in `sort=discount`, restricted `ProductAnswerDto.IsOfficial` to staff or owning sellers, added indirect menu cycle detection (`MENU_CYCLE_DETECTED`), split targeted coupons strictly across eligible seller groups (`PricingGroupInput.EligibleSubTotal`), and added `GET /api/v1/brands/by-slug/{slug}`.
+
+### Verified Baseline (End of Phase 17 Batch 115)
 - **Build:** `0 Error(s), 0 Warning(s)` (`TreatWarningsAsErrors=true`)
 - **Formatting:** `dotnet format "Online Store Application.sln" --verify-no-changes --verbosity minimal` passes
 - **OpenAPI & Error Codes:** `scripts/generate-openapi.ps1 -Check` and `ErrorCodeCatalogFileTests` pass
-- **Unit Tests:** `794/794` passing
-- **Integration Tests (SQLite host):** `1,018/1,018` passing (`1,812` automated tests total)
+- **Unit Tests:** `795/795` passing
+- **Integration Tests (SQLite host):** `1,021/1,021` passing (`1,816` automated tests total)
 - **SQL Server Migration & Concurrency Tests (`OnlineStore.Tests.Migrations` & `OnlineStore.Tests.Integration.SqlServer`):** Written and compiled for every batch (require Docker/Testcontainers to execute locally or in CI).
 
 ---

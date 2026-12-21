@@ -37,6 +37,17 @@ public sealed class BrandService : IBrandService
         return brand == null ? null : _mapper.Map<BrandDto>(brand);
     }
 
+    public async Task<BrandDto?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(slug))
+            return null;
+
+        var normalized = slug.Trim();
+        var brand = await _unitOfWork.Repository<Brand>()
+            .FirstOrDefaultAsync(new Spec<Brand>().Where(b => b.Slug == normalized && b.IsActive), cancellationToken);
+        return brand == null ? null : _mapper.Map<BrandDto>(brand);
+    }
+
     public async Task<BrandDto> CreateAsync(CreateBrandDto dto, CancellationToken cancellationToken = default)
     {
         var exists = await _unitOfWork.Repository<Brand>()

@@ -153,10 +153,25 @@ public sealed class ProductQaService : IProductQaService
         var isStaff = await _currentUser.HasPermissionAsync(PermissionCodes.CatalogProductsWrite, cancellationToken)
             || await _currentUser.HasPermissionAsync(PermissionCodes.AdminFull, cancellationToken);
 
-        var isApprovedSeller = !isStaff && await _unitOfWork.Repository<Seller>()
-            .AnyAsync(s => s.UserId == userId && s.IsActive && s.Status == SellerStatus.Approved, cancellationToken);
+        // Phase 17 (Batch 115): فقط فروشندهٔ تأییدشده‌ای که روی همین محصول پیشنهاد فروش دارد پاسخ رسمی ثبت می‌کند.
+        var isOwningSeller = false;
+        if (!isStaff)
+        {
+            var seller = await _unitOfWork.Repository<Seller>()
+                .Query()
+                .AsNoTracking()
+                .Where(s => s.UserId == userId && s.IsActive && s.Status == SellerStatus.Approved)
+                .Select(s => (int?)s.SellerId)
+                .FirstOrDefaultAsync(cancellationToken);
 
-        var isOfficial = isStaff || isApprovedSeller;
+            if (seller.HasValue)
+            {
+                isOwningSeller = await _unitOfWork.Repository<SellerProduct>()
+                    .AnyAsync(l => l.SellerId == seller.Value && l.Variant.ProductId == question.ProductId, cancellationToken);
+            }
+        }
+
+        var isOfficial = isStaff || isOwningSeller;
 
         var entity = new ProductAnswer
         {

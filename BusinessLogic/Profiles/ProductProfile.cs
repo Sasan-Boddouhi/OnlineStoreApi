@@ -87,6 +87,11 @@ public class ProductProfile : Profile
             .ForMember(dest => dest.ProductId, opt => opt.Ignore())
             .ForMember(dest => dest.Slug, opt => opt.Ignore())
             .ForMember(dest => dest.NormalizedSearchText, opt => opt.Ignore())
+            .ForMember(dest => dest.SubcategoryId, opt =>
+            {
+                opt.PreCondition(src => src.SubcategoryId.HasValue);
+                opt.MapFrom(src => src.SubcategoryId);
+            })
             .ForMember(dest => dest.CategoryId, opt => opt.MapFrom(src => src.CategoryId))
             .ForMember(dest => dest.BrandId, opt => opt.MapFrom(src => src.BrandId))
             .ForMember(dest => dest.IsActive, opt => opt.MapFrom(src => true))
@@ -121,6 +126,11 @@ public class ProductProfile : Profile
             {
                 opt.PreCondition(src => src.SizeGuideOrSpecJson != null);
                 opt.MapFrom(src => src.SizeGuideOrSpecJson);
+            })
+            .ForMember(dest => dest.SubcategoryId, opt =>
+            {
+                opt.PreCondition(src => src.SubcategoryId.HasValue);
+                opt.MapFrom(src => src.SubcategoryId);
             })
             .ForMember(dest => dest.CategoryId, opt =>
             {

@@ -52,11 +52,11 @@ namespace Application.Entities
         [Required]
         public UnitOfMeasurement Unit { get; set; }
 
-        [Required]
-        public required int SubcategoryId { get; set; }
+        /// <summary>Phase 17 (Batch 115): زیردسته‌بندی کلاسیک اختیاری است تا محصولات بتوانند مستقیم روی درخت ProductCategory قرار بگیرند.</summary>
+        public int? SubcategoryId { get; set; }
 
         [ForeignKey("SubcategoryId")]
-        public virtual ProductSubcategory Subcategory { get; set; } = null!;
+        public virtual ProductSubcategory? Subcategory { get; set; }
 
         /// <summary>
         /// Phase 16 (Batch 95): پیوند مستقیم محصول به گرهٔ درخت دسته‌بندی چندسطحی.

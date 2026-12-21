@@ -6,7 +6,8 @@ namespace BusinessLogic.DTOs.Pricing;
 /// <param name="SellerId">شناسهٔ فروشنده؛ ترتیب گروه‌ها در تقسیم بر اساس همین شناسه است.</param>
 /// <param name="SubTotal">جمع اقلام گروه (ریال کامل).</param>
 /// <param name="CommissionRate">نرخ کمیسیون به درصد (۰ تا ۱۰۰).</param>
-public sealed record PricingGroupInput(int SellerId, decimal SubTotal, decimal CommissionRate);
+/// <param name="EligibleSubTotal">Phase 17 (Batch 115): جمع اقلام مشمول کوپن هدفمند این گروه؛ null یعنی کل گروه مشمول است.</param>
+public sealed record PricingGroupInput(int SellerId, decimal SubTotal, decimal CommissionRate, decimal? EligibleSubTotal = null);
 
 /// <summary>Batch 45: کوپن معتبرشده (انقضا، سقف استفاده و حداقل سفارش پیش‌تر سنجیده شده‌اند).</summary>
 /// <param name="DiscountPercentage">درصد تخفیف روی جمع اقلام (۰ تا ۱۰۰)؛ برای کوپن مبلغ ثابت استفاده نمی‌شود.</param>
