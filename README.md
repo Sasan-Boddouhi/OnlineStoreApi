@@ -681,7 +681,7 @@ Documentation-only changes are excluded from the push-triggered CI workflow by t
 - [x] Admin Analytics Dashboard, Bulk Price/Stock Ops, UTF-8 BOM CSV Exports & Outbox Admin Monitor/Retry
 - [x] Customer Wallet / Store Credit (Partial & Full Wallet Checkout, Balanced Double-Entry Ledger, Receipt, Outbox SMS & Auto Cancel Refund) & Order Status Timeline
 - [x] Admin Media Upload, Passwordless OTP Login, Contact Us Form Inbox & Optional COD / Bank-Transfer Payments
-- [ ] Phase 18: Universal SSR Storefront & Admin/Seller Frontend (Next.js + TypeScript)
+- [x] Phase 18–19: Opt-in Live Exchange Rates & Turkey Buy-for-Me Proxy Link-Orders Module + Next.js 15 RTL Clothing Storefront & Admin Panel (`frontend/`)
 - [ ] Kubernetes Deployment
 
 ---

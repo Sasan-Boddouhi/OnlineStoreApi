@@ -161,6 +161,18 @@ services:
       Redis__Configuration: "redis:6379"
       Redis__InstanceName: "${STORE_SLUG:-onlinestore}:"
       OpenTelemetry__Enabled: "${OTEL_ENABLED:-false}"
+
+      # Optional Live Exchange Rates for Buy-for-Me / Proxy Link-Orders (Phase 18)
+      ExchangeRates__AutoRefreshEnabled: "${EXCHANGE_RATES_AUTO_REFRESH:-true}"
+      ExchangeRates__RefreshIntervalMinutes: "${EXCHANGE_RATES_REFRESH_MINUTES:-5}"
+      ExchangeRates__Provider: "${EXCHANGE_RATES_PROVIDER:-Manual}"
+      ExchangeRates__NavasanApiKey: "${EXCHANGE_RATES_NAVASAN_API_KEY:-}"
+      ExchangeRates__CustomJsonUrl: "${EXCHANGE_RATES_CUSTOM_JSON_URL:-}"
+      ExchangeRates__CustomJsonUnit: "${EXCHANGE_RATES_CUSTOM_JSON_UNIT:-Toman}"
+      ExchangeRates__CustomAuthHeaderName: "${EXCHANGE_RATES_CUSTOM_AUTH_HEADER_NAME:-}"
+      ExchangeRates__CustomAuthHeaderValue: "${EXCHANGE_RATES_CUSTOM_AUTH_HEADER_VALUE:-}"
+      ExchangeRates__MaxChangePercentPerRefresh: "${EXCHANGE_RATES_MAX_CHANGE_PERCENT:-20}"
+      ExchangeRates__StaleAfterMinutes: "${EXCHANGE_RATES_STALE_AFTER_MINUTES:-30}"
     volumes:
       - uploads_data:/app/wwwroot/uploads
       - private_uploads_data:/app/App_Data/private-uploads
