@@ -1485,4 +1485,32 @@ VALUES (N'B95-Prod-1', N'b95-prod-1', 0, @s1, 1, 0, 0, @now, @now);");
             WHERE object_id = OBJECT_ID('Product') AND name = 'SubcategoryId'"))
             .Should().Be(0, "Rollback restores NOT NULL Product.SubcategoryId");
     }
+
+    // ==================== Phase 18 Batch 118 — Exchange Rates & Proxy Orders ====================
+
+    [Fact]
+    public async Task Phase18_Batch118_ExchangeRatesAndProxyOrders_AppliesAndRollsBack()
+    {
+        await using var db = await MigrationTestDatabase.CreateAsync(_server.MasterConnectionString);
+
+        await db.MigrateToAsync("20261221091816_Phase17_Batch115_OptionalProductSubcategory");
+        await db.MigrateToAsync("20261222064430_Phase18_Batch118_ExchangeRatesAndProxyOrders");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.tables
+            WHERE name IN ('ExchangeRate','ExchangeRateHistory','ProxyOrderSettings','ProxyOrder','ProxyOrderStatusHistory')"))
+            .Should().Be(5, "Batch 118 creates FX and proxy order tables");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.columns
+            WHERE object_id = OBJECT_ID('StoreSettings') AND name = 'EnableProxyOrders'"))
+            .Should().Be(1, "Batch 118 adds opt-in EnableProxyOrders flag to StoreSettings");
+
+        await db.MigrateToAsync("20261221091816_Phase17_Batch115_OptionalProductSubcategory");
+
+        (await db.ScalarAsync<int>(@"
+            SELECT COUNT(*) FROM sys.tables
+            WHERE name IN ('ExchangeRate','ExchangeRateHistory','ProxyOrderSettings','ProxyOrder','ProxyOrderStatusHistory')"))
+            .Should().Be(0, "Rollback removes Batch 118 tables cleanly");
+    }
 }

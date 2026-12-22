@@ -642,6 +642,140 @@ namespace DataLayer.Migrations
                     b.ToTable("Customer");
                 });
 
+            modelBuilder.Entity("Application.Entities.ExchangeRate", b =>
+                {
+                    b.Property<int>("ExchangeRateId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ExchangeRateId"));
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("DisplayNameFa")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("EffectiveRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("LastAttemptAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastSyncError")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime?>("LastSyncedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ManualOverrideExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal?>("ManualOverrideRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("MarketRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("MaxSafeRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("MinSafeRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("RoundingStepRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("SpreadPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<string>("Symbol")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("ExchangeRateId");
+
+                    b.HasIndex("CurrencyCode")
+                        .IsUnique();
+
+                    b.ToTable("ExchangeRate");
+                });
+
+            modelBuilder.Entity("Application.Entities.ExchangeRateHistory", b =>
+                {
+                    b.Property<long>("ExchangeRateHistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ExchangeRateHistoryId"));
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<decimal>("EffectiveRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("MarketRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime>("RecordedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("SpreadPercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("WasManualOverride")
+                        .HasColumnType("bit");
+
+                    b.HasKey("ExchangeRateHistoryId");
+
+                    b.HasIndex("CurrencyCode", "RecordedAtUtc");
+
+                    b.ToTable("ExchangeRateHistory");
+                });
+
             modelBuilder.Entity("Application.Entities.Inventory", b =>
                 {
                     b.Property<int>("InventoryId")
@@ -2450,6 +2584,320 @@ namespace DataLayer.Migrations
                     b.ToTable("Province");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProxyOrder", b =>
+                {
+                    b.Property<int>("ProxyOrderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ProxyOrderId"));
+
+                    b.Property<decimal?>("ActualForeignCost")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("AdjustmentReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("AdminNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("BankTransferReceiptReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("BankTransferReceiptUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("CustomerNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("DomesticCarrier")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("DomesticTrackingCode")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<decimal>("EstimatedShippingRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int>("EstimatedWeightGrams")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("FinalTotalPayableRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("InternationalTrackingCode")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<decimal>("ItemsRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("LockedRateRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("OrderNumber")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<decimal>("PaidAmountRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime?>("PaymentConfirmedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("PaymentConfirmedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ProductImageUrl")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("ProductTitle")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("ProductUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("QuoteExpiresAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RateLockedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RateSource")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime?>("ReceiptSubmittedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RefundReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<decimal>("RefundedAmountRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("SelectedColor")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<string>("SelectedSize")
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)");
+
+                    b.Property<decimal>("ServiceFeeRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<string>("ShippingAddress")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("ShippingCity")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("ShippingFullName")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<string>("ShippingPhoneNumber")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ShippingPostalCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ShippingProvince")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("SourceOrderReference")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("StoreDomain")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<decimal>("TotalPayableRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("UnitForeignPrice")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProxyOrderId");
+
+                    b.HasIndex("OrderNumber")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.HasIndex("UserId", "CreatedAtUtc");
+
+                    b.ToTable("ProxyOrder");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProxyOrderSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("AllowedCurrenciesCsv")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("AllowedDomainsCsv")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<decimal>("CardToCardRoundingStepRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int?>("CreatedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("DefaultServiceFeePercent")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.Property<bool>("EnableUrlPriceDetection")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("EstimatedDeliveryDaysMax")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EstimatedDeliveryDaysMin")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("EstimatedShippingBaseRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("InternationalShippingPerKgRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<decimal>("MinServiceFeeRial")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int?>("ModifiedById")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ModifiedOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("QuoteExpiryMinutes")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<string>("TermsAndDisclaimer")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("ProxyOrderSettings");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProxyOrderStatusHistory", b =>
+                {
+                    b.Property<long>("ProxyOrderStatusHistoryId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("ProxyOrderStatusHistoryId"));
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ChangedByUserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("FromStatus")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("ProxyOrderId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ToStatus")
+                        .HasColumnType("int");
+
+                    b.HasKey("ProxyOrderStatusHistoryId");
+
+                    b.HasIndex("ProxyOrderId", "ChangedAtUtc");
+
+                    b.ToTable("ProxyOrderStatusHistory");
+                });
+
             modelBuilder.Entity("Application.Entities.RefreshTokenEntity", b =>
                 {
                     b.Property<int>("Id")
@@ -3455,6 +3903,9 @@ namespace DataLayer.Migrations
                     b.Property<bool>("EnableCod")
                         .HasColumnType("bit");
 
+                    b.Property<bool>("EnableProxyOrders")
+                        .HasColumnType("bit");
+
                     b.Property<string>("EnamadHtml")
                         .HasMaxLength(2000)
                         .HasColumnType("nvarchar(2000)");
@@ -4421,6 +4872,28 @@ namespace DataLayer.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("Application.Entities.ProxyOrder", b =>
+                {
+                    b.HasOne("Application.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProxyOrderStatusHistory", b =>
+                {
+                    b.HasOne("Application.Entities.ProxyOrder", "ProxyOrder")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("ProxyOrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ProxyOrder");
+                });
+
             modelBuilder.Entity("Application.Entities.RefreshTokenEntity", b =>
                 {
                     b.HasOne("Application.Entities.RefreshTokenEntity", "ReplacedByToken")
@@ -4888,6 +5361,11 @@ namespace DataLayer.Migrations
             modelBuilder.Entity("Application.Entities.Province", b =>
                 {
                     b.Navigation("Cities");
+                });
+
+            modelBuilder.Entity("Application.Entities.ProxyOrder", b =>
+                {
+                    b.Navigation("StatusHistory");
                 });
 
             modelBuilder.Entity("Application.Entities.ReturnRequest", b =>

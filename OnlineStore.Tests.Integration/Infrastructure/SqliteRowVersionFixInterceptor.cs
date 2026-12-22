@@ -61,6 +61,18 @@ public sealed class SqliteRowVersionFixInterceptor : SaveChangesInterceptor
             if (entry.Entity is ReturnRequest returnRequest &&
                 (returnRequest.RowVersion is null || returnRequest.RowVersion.Length == 0))
                 returnRequest.RowVersion = new byte[8];
+
+            if (entry.Entity is ExchangeRate exchangeRate &&
+                (exchangeRate.RowVersion is null || exchangeRate.RowVersion.Length == 0))
+                exchangeRate.RowVersion = new byte[8];
+
+            if (entry.Entity is ProxyOrderSettings proxySettings &&
+                (proxySettings.RowVersion is null || proxySettings.RowVersion.Length == 0))
+                proxySettings.RowVersion = new byte[8];
+
+            if (entry.Entity is ProxyOrder proxyOrder &&
+                (proxyOrder.RowVersion is null || proxyOrder.RowVersion.Length == 0))
+                proxyOrder.RowVersion = new byte[8];
         }
     }
 }

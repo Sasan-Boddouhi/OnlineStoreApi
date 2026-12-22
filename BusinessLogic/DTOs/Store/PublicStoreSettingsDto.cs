@@ -24,5 +24,6 @@ public sealed class PublicStoreSettingsDto
     public bool EnableCod { get; set; }
     public bool EnableBankTransfer { get; set; }
     public string? BankTransferInstructions { get; set; }
+    public bool EnableProxyOrders { get; set; }
     public DateTime UpdatedAtUtc { get; set; }
 }

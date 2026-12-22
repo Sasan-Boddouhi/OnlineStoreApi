@@ -24,4 +24,5 @@ public sealed class UpdateStoreSettingsDto
     public bool EnableCod { get; set; }
     public bool EnableBankTransfer { get; set; }
     public string? BankTransferInstructions { get; set; }
+    public bool EnableProxyOrders { get; set; }
 }

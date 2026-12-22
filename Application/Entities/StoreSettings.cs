@@ -90,6 +90,9 @@ public class StoreSettings : AuditableEntity
     [MaxLength(1000)]
     public string? BankTransferInstructions { get; set; }
 
+    /// <summary>Phase 18 (Batch 118): فعال‌سازی ماژول خرید با لینک از خارج (ترکیه/بین‌المللی) و نمایش نرخ ارز.</summary>
+    public bool EnableProxyOrders { get; set; } = false;
+
     public DateTime UpdatedAtUtc { get; set; }
 
     [Timestamp]

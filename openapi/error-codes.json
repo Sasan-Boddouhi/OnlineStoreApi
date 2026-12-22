@@ -90,6 +90,18 @@
     "type": "urn:onlinestore:error:duplicate-record"
   },
   {
+    "code": "EXCHANGE_RATE_INVALID",
+    "status": 422,
+    "message": "مقدار نرخ ارز نامعتبر است.",
+    "type": "urn:onlinestore:error:exchange-rate-invalid"
+  },
+  {
+    "code": "EXCHANGE_RATE_UNAVAILABLE",
+    "status": 409,
+    "message": "نرخ ارز درخواستی هنوز تنظیم نشده یا در دسترس نیست.",
+    "type": "urn:onlinestore:error:exchange-rate-unavailable"
+  },
+  {
     "code": "FORBIDDEN",
     "status": 403,
     "message": "شما اجازهٔ انجام این عملیات را ندارید.",
@@ -202,6 +214,36 @@
     "status": 409,
     "message": "انبار پلتفرم از قبل وجود دارد.",
     "type": "urn:onlinestore:error:platform-warehouse-exists"
+  },
+  {
+    "code": "PROXY_DOMAIN_NOT_ALLOWED",
+    "status": 422,
+    "message": "این دامنه در فهرست فروشگاه‌های مجاز برای سفارش لینکی نیست.",
+    "type": "urn:onlinestore:error:proxy-domain-not-allowed"
+  },
+  {
+    "code": "PROXY_ORDERS_DISABLED",
+    "status": 409,
+    "message": "ماژول خرید با لینک از خارج در این فروشگاه فعال نیست.",
+    "type": "urn:onlinestore:error:proxy-orders-disabled"
+  },
+  {
+    "code": "PROXY_ORDER_INVALID_STATE",
+    "status": 409,
+    "message": "وضعیت فعلی سفارش خرید خارجی اجازهٔ این عملیات را نمی‌دهد.",
+    "type": "urn:onlinestore:error:proxy-order-invalid-state"
+  },
+  {
+    "code": "PROXY_QUOTE_EXPIRED",
+    "status": 409,
+    "message": "مهلت اعتبار پیش‌فاکتور و قفل نرخ ارز به پایان رسیده است؛ لطفاً پیش‌فاکتور تازه دریافت کنید.",
+    "type": "urn:onlinestore:error:proxy-quote-expired"
+  },
+  {
+    "code": "PROXY_URL_INVALID",
+    "status": 422,
+    "message": "نشانی محصول معتبر نیست؛ باید با http یا https شروع شود.",
+    "type": "urn:onlinestore:error:proxy-url-invalid"
   },
   {
     "code": "QUANTITY_INVALID_FOR_UNIT",

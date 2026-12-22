@@ -252,6 +252,48 @@ public sealed class WalletService : IWalletService
         return tx;
     }
 
+    public async Task<WalletTransaction?> CreditInTransactionAsync(
+        int userId,
+        decimal amountRial,
+        WalletTransactionType type,
+        string deduplicationKey,
+        string? reference = null,
+        string? note = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (amountRial <= 0m)
+            return null;
+
+        if (!RialMoney.IsWhole(amountRial))
+            throw new UnprocessableEntityException("مبلغ تراکنش کیف پول باید ریال کامل باشد.", "INVALID_WALLET_AMOUNT");
+
+        var dedupKey = deduplicationKey.Trim();
+        var exists = await _unitOfWork.Repository<WalletTransaction>()
+            .AnyAsync(t => t.DeduplicationKey == dedupKey, cancellationToken);
+        if (exists)
+            return null;
+
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var wallet = await GetOrCreateTrackedWalletAsync(userId, now, cancellationToken);
+        wallet.Credit(amountRial, now);
+
+        var tx = new WalletTransaction
+        {
+            Wallet = wallet,
+            Type = type,
+            AmountRial = amountRial,
+            BalanceAfterRial = wallet.BalanceRial,
+            ActorUserId = _currentUser.TryGetCurrentUserId(),
+            Reference = string.IsNullOrWhiteSpace(reference) ? null : reference.Trim(),
+            Note = string.IsNullOrWhiteSpace(note) ? null : note.Trim(),
+            DeduplicationKey = dedupKey,
+            CreatedAtUtc = now
+        };
+
+        await _unitOfWork.Repository<WalletTransaction>().AddAsync(tx, cancellationToken);
+        return tx;
+    }
+
     private async Task<Wallet> GetOrCreateTrackedWalletAsync(int userId, DateTime nowUtc, CancellationToken cancellationToken)
     {
         var wallet = await _unitOfWork.Repository<Wallet>()

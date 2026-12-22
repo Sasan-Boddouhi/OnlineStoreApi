@@ -253,6 +253,20 @@ builder.Services.AddHostedService<NotificationOutboxHostedService>();
 // Phase 16 (Batch 94): پیش‌فرض‌های استقرار فروشگاه (White-Label).
 builder.Services.Configure<StoreDefaultsOptions>(builder.Configuration.GetSection(StoreDefaultsOptions.SectionName));
 
+// Phase 18 (Batch 118): نرخ ارز زنده (لیر/دلار/یورو) و سرویس به‌روزرسانی دوره‌ای (پیش‌فرض هر ۵ دقیقه).
+builder.Services.Configure<ExchangeRateOptions>(builder.Configuration.GetSection(ExchangeRateOptions.SectionName));
+builder.Services.AddScoped<BusinessLogic.Services.Interfaces.IExchangeRateProvider>(sp =>
+{
+    var opts = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<ExchangeRateOptions>>().Value;
+    return opts.Provider?.Trim().ToLowerInvariant() switch
+    {
+        "navasan" => ActivatorUtilities.CreateInstance<BusinessLogic.Services.Implementations.NavasanExchangeRateProvider>(sp),
+        "customjson" => ActivatorUtilities.CreateInstance<BusinessLogic.Services.Implementations.CustomJsonExchangeRateProvider>(sp),
+        _ => new BusinessLogic.Services.Implementations.ManualExchangeRateProvider()
+    };
+});
+builder.Services.AddHostedService<ExchangeRateRefreshHostedService>();
+
 builder.Services.AddInfrastructure();
 
 // Batch 11 (F-13): JwtOptions و سیاست نشست (Session) با قید «بی‌کاری > عمر access token» هنگام راه‌اندازی سنجیده می‌شوند.

@@ -76,6 +76,15 @@ public static class ErrorCodes
     public static readonly ErrorCodeInfo BankTransferDisabled = new("BANK_TRANSFER_DISABLED", 409, "پرداخت کارت‌به‌کارت در این فروشگاه فعال نیست.");
     public static readonly ErrorCodeInfo OrderNotBankTransfer = new("ORDER_NOT_BANK_TRANSFER", 409, "روش پرداخت این سفارش کارت‌به‌کارت نیست.");
 
+    // Phase 18 (Batch 118) — نرخ ارز و خرید با لینک از خارج.
+    public static readonly ErrorCodeInfo ProxyOrdersDisabled = new("PROXY_ORDERS_DISABLED", 409, "ماژول خرید با لینک از خارج در این فروشگاه فعال نیست.");
+    public static readonly ErrorCodeInfo ExchangeRateUnavailable = new("EXCHANGE_RATE_UNAVAILABLE", 409, "نرخ ارز درخواستی هنوز تنظیم نشده یا در دسترس نیست.");
+    public static readonly ErrorCodeInfo ExchangeRateInvalid = new("EXCHANGE_RATE_INVALID", 422, "مقدار نرخ ارز نامعتبر است.");
+    public static readonly ErrorCodeInfo ProxyOrderInvalidState = new("PROXY_ORDER_INVALID_STATE", 409, "وضعیت فعلی سفارش خرید خارجی اجازهٔ این عملیات را نمی‌دهد.");
+    public static readonly ErrorCodeInfo ProxyQuoteExpired = new("PROXY_QUOTE_EXPIRED", 409, "مهلت اعتبار پیش‌فاکتور و قفل نرخ ارز به پایان رسیده است؛ لطفاً پیش‌فاکتور تازه دریافت کنید.");
+    public static readonly ErrorCodeInfo ProxyDomainNotAllowed = new("PROXY_DOMAIN_NOT_ALLOWED", 422, "این دامنه در فهرست فروشگاه‌های مجاز برای سفارش لینکی نیست.");
+    public static readonly ErrorCodeInfo ProxyUrlInvalid = new("PROXY_URL_INVALID", 422, "نشانی محصول معتبر نیست؛ باید با http یا https شروع شود.");
+
     /// <summary>همهٔ ورودی‌های ثبت‌شده؛ منبع تولید <c>openapi/error-codes.json</c>.</summary>
     public static IReadOnlyList<ErrorCodeInfo> All { get; } = new[]
     {
@@ -93,7 +102,9 @@ public static class ErrorCodes
         ShippingMethodNotAvailableInProvince, DuplicatePriceTier,
         BulkFilterRequired, BulkPriceBelowMinimum, OutboxNotFailed,
         InvalidWalletAmount, InsufficientWalletBalance,
-        CodDisabled, BankTransferDisabled, OrderNotBankTransfer
+        CodDisabled, BankTransferDisabled, OrderNotBankTransfer,
+        ProxyOrdersDisabled, ExchangeRateUnavailable, ExchangeRateInvalid,
+        ProxyOrderInvalidState, ProxyQuoteExpired, ProxyDomainNotAllowed, ProxyUrlInvalid
     };
 
     /// <summary>کد پیش‌فرض یک وضعیت HTTP برای پاسخ‌های بدون کد صریح (MVC)؛ فقط وضعیت‌هایی که دقیقاً یک ورودی عمومی دارند.</summary>

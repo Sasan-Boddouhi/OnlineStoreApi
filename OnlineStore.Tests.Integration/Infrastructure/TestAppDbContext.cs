@@ -76,5 +76,18 @@ public class TestAppDbContext : AppDbContext
         modelBuilder.Entity<ReturnRequest>()
             .Property(r => r.RowVersion)
             .ValueGeneratedNever();
+
+        // Phase 18 (Batch 118): ExchangeRate, ProxyOrderSettings, ProxyOrder RowVersion for SQLite
+        modelBuilder.Entity<ExchangeRate>()
+            .Property(e => e.RowVersion)
+            .ValueGeneratedNever();
+
+        modelBuilder.Entity<ProxyOrderSettings>()
+            .Property(s => s.RowVersion)
+            .ValueGeneratedNever();
+
+        modelBuilder.Entity<ProxyOrder>()
+            .Property(p => p.RowVersion)
+            .ValueGeneratedNever();
     }
 }

@@ -34,4 +34,14 @@ public interface IWalletService
         string? note,
         CancellationToken cancellationToken = default,
         string? deduplicationKey = null);
+
+    /// <summary>Phase 18 (Batch 118): شارژ/بازگشت وجه غیرمتصل به سفارش عادی (مثل بازگشت وجه یا اضافه‌پرداخت خرید خارجی) در همان تراکنش.</summary>
+    Task<WalletTransaction?> CreditInTransactionAsync(
+        int userId,
+        decimal amountRial,
+        WalletTransactionType type,
+        string deduplicationKey,
+        string? reference = null,
+        string? note = null,
+        CancellationToken cancellationToken = default);
 }

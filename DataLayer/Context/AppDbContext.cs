@@ -130,6 +130,13 @@ namespace DataLayer.Context
         // Phase 17 (Batch 108) — پیام‌های فرم تماس با ما
         public DbSet<ContactMessage> ContactMessage { get; set; }
 
+        // Phase 18 (Batch 118) — نرخ ارز و سفارش‌های خرید با لینک از خارج (ماژول اختیاری)
+        public DbSet<ExchangeRate> ExchangeRate { get; set; }
+        public DbSet<ExchangeRateHistory> ExchangeRateHistory { get; set; }
+        public DbSet<ProxyOrderSettings> ProxyOrderSettings { get; set; }
+        public DbSet<ProxyOrder> ProxyOrder { get; set; }
+        public DbSet<ProxyOrderStatusHistory> ProxyOrderStatusHistory { get; set; }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             foreach (var interceptor in _interceptors)
@@ -1272,6 +1279,44 @@ namespace DataLayer.Context
             modelBuilder.Entity<ContactMessage>(entity =>
             {
                 entity.HasIndex(m => new { m.Status, m.CreatedAtUtc });
+            });
+
+            // Phase 18 (Batch 118): نرخ ارز و ماژول خرید با لینک از خارج.
+            modelBuilder.Entity<ExchangeRate>(entity =>
+            {
+                entity.HasIndex(e => e.CurrencyCode).IsUnique();
+                entity.Property(e => e.RowVersion).IsRowVersion();
+            });
+
+            modelBuilder.Entity<ExchangeRateHistory>(entity =>
+            {
+                entity.HasIndex(h => new { h.CurrencyCode, h.RecordedAtUtc });
+            });
+
+            modelBuilder.Entity<ProxyOrderSettings>(entity =>
+            {
+                entity.Property(s => s.RowVersion).IsRowVersion();
+            });
+
+            modelBuilder.Entity<ProxyOrder>(entity =>
+            {
+                entity.HasIndex(p => p.OrderNumber).IsUnique();
+                entity.HasIndex(p => new { p.UserId, p.CreatedAtUtc });
+                entity.HasIndex(p => new { p.Status, p.CreatedAtUtc });
+                entity.HasOne(p => p.User)
+                    .WithMany()
+                    .HasForeignKey(p => p.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
+                entity.Property(p => p.RowVersion).IsRowVersion();
+            });
+
+            modelBuilder.Entity<ProxyOrderStatusHistory>(entity =>
+            {
+                entity.HasOne(h => h.ProxyOrder)
+                    .WithMany(p => p.StatusHistory)
+                    .HasForeignKey(h => h.ProxyOrderId)
+                    .OnDelete(DeleteBehavior.Cascade);
+                entity.HasIndex(h => new { h.ProxyOrderId, h.ChangedAtUtc });
             });
 
             // Batch 74 (N11): توالی شماره‌گذاری رسید غیررسمی سفارش روی SQL Server.

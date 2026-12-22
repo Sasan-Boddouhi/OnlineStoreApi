@@ -95,6 +95,7 @@ public sealed class StoreSettingsService : IStoreSettingsService
         entity.EnableCod = dto.EnableCod;
         entity.EnableBankTransfer = dto.EnableBankTransfer;
         entity.BankTransferInstructions = NormalizeOptional(dto.BankTransferInstructions);
+        entity.EnableProxyOrders = dto.EnableProxyOrders;
         entity.UpdatedAtUtc = UtcNow;
 
         _unitOfWork.Repository<StoreSettings>().Update(entity);
@@ -391,6 +392,7 @@ public sealed class StoreSettingsService : IStoreSettingsService
         EnableCod = entity.EnableCod,
         EnableBankTransfer = entity.EnableBankTransfer,
         BankTransferInstructions = entity.BankTransferInstructions,
+        EnableProxyOrders = entity.EnableProxyOrders,
         UpdatedAtUtc = entity.UpdatedAtUtc
     };
 }
