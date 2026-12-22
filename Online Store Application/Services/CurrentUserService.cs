@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Application.Interfaces.Security;
 using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 
 namespace Online_Store_Application.Services
@@ -10,17 +11,16 @@ namespace Online_Store_Application.Services
     public class CurrentUserService : ICurrentUserService
     {
         private readonly IHttpContextAccessor _httpContextAccessor;
-        private readonly AppDbContext? _dbContext;
-        private readonly IRolePermissionCacheService? _rolePermissionCache;
+        private readonly IServiceProvider? _serviceProvider;
 
+        // جلوگیری از چرخهٔ DI میان AppDbContext → AuditInterceptor → CurrentUserService → AppDbContext / RolePermissionCacheService؛
+        // وابستگی‌های دیتابیس/کش فقط در زمان فراخوانی HasPermissionAsync از همین scope حل می‌شوند.
         public CurrentUserService(
             IHttpContextAccessor httpContextAccessor,
-            AppDbContext? dbContext = null,
-            IRolePermissionCacheService? rolePermissionCache = null)
+            IServiceProvider? serviceProvider = null)
         {
             _httpContextAccessor = httpContextAccessor;
-            _dbContext = dbContext;
-            _rolePermissionCache = rolePermissionCache;
+            _serviceProvider = serviceProvider;
         }
 
         public string GetCurrentUserName()
@@ -85,13 +85,17 @@ namespace Online_Store_Application.Services
             if (roleCodes.Length == 0)
                 return false;
 
-            if (_rolePermissionCache is not null)
-                return await _rolePermissionCache.HasPermissionAsync(roleCodes, permission, cancellationToken);
+            var rolePermissionCache = _serviceProvider?.GetService<IRolePermissionCacheService>();
 
-            if (_dbContext is null)
+            if (rolePermissionCache is not null)
+                return await rolePermissionCache.HasPermissionAsync(roleCodes, permission, cancellationToken);
+
+            var dbContext = _serviceProvider?.GetService<AppDbContext>();
+
+            if (dbContext is null)
                 return false;
 
-            return await _dbContext.RolePermission
+            return await dbContext.RolePermission
                 .AsNoTracking()
                 .AnyAsync(rp => roleCodes.Contains(rp.Role.Code)
                                 && rp.Role.IsActive

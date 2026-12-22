@@ -39,7 +39,7 @@ export function SiteHeader({ rates }: { rates: ExchangeRatePublic[] }) {
       {(settings.enableProxyOrders || tryRate || usdRate) && (
         <div className="bg-brand-dark text-[11px] text-stone-200 sm:text-xs">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-1.5">
-            <div className="flex items-center gap-3 overflow-x-auto whitespace-nowrap">
+            <div className="flex flex-wrap items-center gap-3">
               <span className="inline-flex items-center gap-1 font-semibold text-white">
                 <Globe className="h-3.5 w-3.5 text-amber-300" />
                 نرخ لحظه‌ای خرید از ترکیه:
