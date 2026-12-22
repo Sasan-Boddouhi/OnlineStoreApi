@@ -4,11 +4,15 @@ import "./globals.css";
 import { AppProvider } from "@/components/AppProvider";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { getServerExchangeRates, getServerStoreSettings } from "@/lib/server-api";
+import {
+  getServerCategoriesTree,
+  getServerExchangeRates,
+  getServerStoreSettings
+} from "@/lib/server-api";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700", "800", "900"],
   variable: "--font-vazirmatn",
   display: "swap"
 });
@@ -16,11 +20,11 @@ const vazirmatn = Vazirmatn({
 export async function generateMetadata(): Promise<Metadata> {
   const settings = await getServerStoreSettings();
   return {
-    title: settings.seoTitle || `${settings.storeName} | پوشاک، کفش و خرید از ترکیه`,
+    title: settings.seoTitle || `${settings.storeName} | فروشگاه پوشاک، کفش و خرید از ترکیه`,
     description:
       settings.seoDescription ||
       settings.tagline ||
-      "خرید آنلاین پوشاک و کفش اصل به همراه سرویس سفارش مستقیم با لینک از ترکیه (ترندیول، زارا، منگو، برشکا)"
+      "فروشگاه آنلاین پوشاک و کفش اصل به همراه سرویس سفارش مستقیم با لینک از ترندیول، زارا، منگو و برندهای ترکیه"
   };
 }
 
@@ -36,24 +40,25 @@ function hexToRgbTriplet(hex: string | null | undefined, fallback: string): stri
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [settings, rates] = await Promise.all([
+  const [settings, rates, categories] = await Promise.all([
     getServerStoreSettings(),
-    getServerExchangeRates()
+    getServerExchangeRates(),
+    getServerCategoriesTree()
   ]);
 
-  const primary = settings.primaryColor || "#8F2D3A";
-  const secondary = settings.secondaryColor || "#18181B";
+  const primary = settings.primaryColor || "#9E1B32";
+  const secondary = settings.secondaryColor || "#111111";
   const themeVars = {
     "--brand-primary": primary,
-    "--brand-primary-rgb": hexToRgbTriplet(primary, "143 45 58"),
+    "--brand-primary-rgb": hexToRgbTriplet(primary, "158 27 50"),
     "--brand-secondary": secondary,
-    "--brand-secondary-rgb": hexToRgbTriplet(secondary, "24 24 27")
+    "--brand-secondary-rgb": hexToRgbTriplet(secondary, "17 17 17")
   } as React.CSSProperties;
 
   return (
     <html lang="fa" dir="rtl" className={vazirmatn.variable} style={themeVars}>
       <body className="min-h-screen font-sans antialiased">
-        <AppProvider initialSettings={settings}>
+        <AppProvider initialSettings={settings} initialCategories={categories}>
           <div className="flex min-h-screen flex-col">
             <SiteHeader rates={rates} />
             <main className="flex-1">{children}</main>

@@ -1,4 +1,4 @@
-import { BannerItem, CategoryTreeNode, ExchangeRatePublic, PagedResult, ProductSummary, ProxyOrderConfig, StoreSettings } from "./api-types";
+import { BannerItem, CategoryTreeNode, ExchangeRatePublic, PagedResult, ProductFacetsDto, ProductSummary, ProxyOrderConfig, StoreSettings } from "./api-types";
 
 export const BACKEND_BASE_URL = (process.env.BACKEND_API_URL || "http://localhost:5000").replace(/\/+$/, "");
 
@@ -62,6 +62,10 @@ export async function getServerProducts(query = "pageNumber=1&pageSize=8"): Prom
 
 export async function getServerProductBySlug(slug: string): Promise<ProductSummary | null> {
   return safeGet<ProductSummary | null>(`/api/v1/products/by-slug/${encodeURIComponent(slug)}`, null);
+}
+
+export async function getServerProductFacets(query = ""): Promise<ProductFacetsDto | null> {
+  return safeGet<ProductFacetsDto | null>(`/api/v1/products/facets${query ? `?${query}` : ""}`, null);
 }
 
 export interface StaticPageDto {

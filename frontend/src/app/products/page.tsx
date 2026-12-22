@@ -1,5 +1,9 @@
 import { Suspense } from "react";
-import { getServerCategoriesTree, getServerProducts } from "@/lib/server-api";
+import {
+  getServerCategoriesTree,
+  getServerProductFacets,
+  getServerProducts
+} from "@/lib/server-api";
 import { ProductCatalogClient } from "@/components/ProductCatalogClient";
 
 export default async function ProductsPage({
@@ -12,16 +16,23 @@ export default async function ProductsPage({
   Object.entries(sp).forEach(([k, v]) => {
     if (typeof v === "string" && v) query.set(k, v);
   });
+  if (!query.has("pageNumber")) query.set("pageNumber", "1");
   if (!query.has("pageSize")) query.set("pageSize", "12");
+  if (!query.has("sort")) query.set("sort", "newest");
 
-  const [products, categories] = await Promise.all([
+  const [products, categories, facets] = await Promise.all([
     getServerProducts(query.toString()),
-    getServerCategoriesTree()
+    getServerCategoriesTree(),
+    getServerProductFacets(query.toString())
   ]);
 
   return (
     <Suspense>
-      <ProductCatalogClient initialProducts={products} categories={categories} />
+      <ProductCatalogClient
+        initialProducts={products}
+        categories={categories}
+        facets={facets}
+      />
     </Suspense>
   );
 }

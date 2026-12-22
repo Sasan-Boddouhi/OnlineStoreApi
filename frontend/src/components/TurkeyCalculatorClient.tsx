@@ -19,6 +19,16 @@ import { apiRequest, ApiError } from "@/lib/client-api";
 import { formatForeign, formatNumberFa, formatToman, extractRelativeMinutes } from "@/lib/money";
 import { useApp } from "./AppProvider";
 
+const QUICK_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "38", "39", "40", "41", "42", "43", "44"];
+const QUICK_COLORS = [
+  { name: "مشکی", hex: "#171717" },
+  { name: "سفید", hex: "#FAFAFA" },
+  { name: "کرم / بژ", hex: "#D6C5B3" },
+  { name: "سرمه‌ای", hex: "#1E293B" },
+  { name: "زرشکی", hex: "#8F2D3A" },
+  { name: "زیتونی", hex: "#556B2F" }
+];
+
 export function TurkeyCalculatorClient({
   initialConfig,
   initialRates
@@ -42,7 +52,7 @@ export function TurkeyCalculatorClient({
   const [currencyCode, setCurrencyCode] = useState(
     initialConfig?.allowedCurrencies?.[0] || "TRY"
   );
-  const [unitForeignPrice, setUnitForeignPrice] = useState("200");
+  const [unitForeignPrice, setUnitForeignPrice] = useState(searchParams.get("price") || "200");
   const [quantity, setQuantity] = useState(1);
   const [estimatedWeightGrams, setEstimatedWeightGrams] = useState(1000);
   const [selectedSize, setSelectedSize] = useState("");
@@ -110,7 +120,7 @@ export function TurkeyCalculatorClient({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Debounced server-side quote calculation (single source of truth)
+  // Debounced server-side quote calculation
   useEffect(() => {
     if (!config?.enabled) return;
     const priceNum = Number(unitForeignPrice);
@@ -140,7 +150,7 @@ export function TurkeyCalculatorClient({
       } finally {
         setQuoteLoading(false);
       }
-    }, 350);
+    }, 320);
 
     return () => clearTimeout(timer);
   }, [config?.enabled, currencyCode, unitForeignPrice, quantity, estimatedWeightGrams]);
@@ -211,47 +221,48 @@ export function TurkeyCalculatorClient({
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
-      {/* Header */}
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="badge bg-brand-soft text-brand">
-            <Sparkles className="h-3.5 w-3.5" />
-            سفارش مستقیم از سایت‌های ترکیه و خارج
-          </span>
-          <h1 className="mt-3 text-2xl font-black text-ink sm:text-3xl">
-            محاسبه‌گر و ثبت سفارش با لینک محصول
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm text-ink-muted">
-            لینک محصول را وارد کنید؛ اگر سایت مقصد اجازه دهد قیمت را خودکار می‌خوانیم، وگرنه مبلغ را به لیر یا دلار وارد کنید
-            تا دقیقاً ببینید چقدر باید کارت‌به‌کارت کنید.
-          </p>
-        </div>
+    <div className="bg-surface-warm/60 pb-16">
+      {/* Editorial Top Header Band */}
+      <div className="border-b border-line bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-6 px-4 py-8 sm:py-10">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-1 text-[11px] font-extrabold text-brand">
+              <Sparkles className="h-3.5 w-3.5" />
+              سرویس اختصاصی خرید مستقیم از ترکیه
+            </span>
+            <h1 className="mt-3 text-2xl font-black text-ink sm:text-4xl">
+              محاسبه‌گر و ثبت سفارش با لینک محصول
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-7 text-ink-muted">
+              لینک محصول از ترندیول، زارا، منگو یا هر فروشگاه دیگر را وارد کنید تا دقیقاً ببینید چقدر باید
+              کارت‌به‌کارت کنید؛ بلافاصله پس از ثبت، شماره کارت نمایش داده می‌شود.
+            </p>
+          </div>
 
-        {/* Live rates strip */}
-        <div className="flex flex-wrap gap-2">
-          {rates
-            .filter((r) => config.allowedCurrencies.includes(r.currencyCode))
-            .map((r) => (
-              <div key={r.currencyCode} className="card px-3.5 py-2 text-xs">
-                <div className="text-ink-muted">{r.displayNameFa} ({r.currencyCode})</div>
-                <div className="mt-0.5 font-extrabold text-ink tabular-nums">
-                  {r.effectiveRateRial > 0 ? formatToman(r.effectiveRateRial) : "تنظیم نشده"}
+          <div className="flex flex-wrap gap-2.5">
+            {rates
+              .filter((r) => config.allowedCurrencies.includes(r.currencyCode))
+              .map((r) => (
+                <div key={r.currencyCode} className="rounded-2xl border border-line bg-surface-warm px-4 py-2.5 text-xs">
+                  <div className="text-[11px] text-ink-muted">{r.displayNameFa} ({r.currencyCode})</div>
+                  <div className="mt-0.5 text-sm font-black text-ink tabular-nums">
+                    {r.effectiveRateRial > 0 ? formatToman(r.effectiveRateRial) : "تنظیم نشده"}
+                  </div>
+                  <div className="text-[10px] text-ink-faint">{extractRelativeMinutes(r.updatedAtUtc)}</div>
                 </div>
-                <div className="text-[10px] text-ink-faint">{extractRelativeMinutes(r.updatedAtUtc)}</div>
-              </div>
-            ))}
+              ))}
+          </div>
         </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
-        {/* Main Form */}
+      <form onSubmit={handleSubmit} className="mx-auto mt-8 grid max-w-7xl gap-6 px-4 lg:grid-cols-12">
+        {/* Main 3-Step Studio */}
         <div className="space-y-6 lg:col-span-8">
           {/* Step 1: URL */}
-          <div className="card p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs text-white">۱</span>
-              لینک محصول خارجی
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-editorial">
+            <h2 className="mb-4 flex items-center gap-2.5 text-base font-black text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-black text-white">۱</span>
+              لینک محصول در سایت ترکیه / خارج
             </h2>
             <div className="flex flex-col gap-2.5 sm:flex-row">
               <div className="relative flex-1">
@@ -263,14 +274,14 @@ export function TurkeyCalculatorClient({
                   value={productUrl}
                   onChange={(e) => setProductUrl(e.target.value)}
                   placeholder="https://www.trendyol.com/..."
-                  className="input-field pl-4 pr-10 text-left placeholder:text-right"
+                  className="input-field py-3 pl-4 pr-10 text-left placeholder:text-right"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => handleInspect()}
                 disabled={inspecting || !productUrl.trim()}
-                className="btn-dark whitespace-nowrap"
+                className="btn-dark whitespace-nowrap py-3"
               >
                 {inspecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Globe className="h-4 w-4" />}
                 بررسی خودکار لینک
@@ -304,24 +315,24 @@ export function TurkeyCalculatorClient({
               </div>
             )}
 
-            <div className="mt-4 flex flex-wrap gap-1.5">
+            <div className="mt-4 flex flex-wrap gap-1.5" dir="ltr">
               {config.popularStores.slice(0, 8).map((s) => (
-                <span key={s} className="rounded-full bg-surface-subtle px-2.5 py-1 text-[11px] font-medium text-ink-muted" dir="ltr">
+                <span key={s} className="rounded-full border border-line bg-surface-warm px-3 py-1 text-[11px] font-semibold text-ink-muted">
                   {s}
                 </span>
               ))}
             </div>
           </div>
 
-          {/* Step 2: Price, Currency, Weight, Variant */}
-          <div className="card p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs text-white">۲</span>
-              قیمت ارزی، واحد پول و مشخصات لباس/کفش
+          {/* Step 2: Price, Currency, Weight, Quick Size/Color */}
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-editorial">
+            <h2 className="mb-4 flex items-center gap-2.5 text-base font-black text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-black text-white">۲</span>
+              قیمت ارزی و مشخصات لباس / کفش
             </h2>
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">قیمت هر عدد (در سایت مبدأ)</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">قیمت هر عدد (در سایت مبدأ)</label>
                 <input
                   type="number"
                   step="0.01"
@@ -330,16 +341,16 @@ export function TurkeyCalculatorClient({
                   dir="ltr"
                   value={unitForeignPrice}
                   onChange={(e) => setUnitForeignPrice(e.target.value)}
-                  className="input-field text-left tabular-nums"
+                  className="input-field py-3 text-left text-base font-bold tabular-nums"
                   placeholder="مثلاً 200"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">واحد ارز</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">واحد ارز</label>
                 <select
                   value={currencyCode}
                   onChange={(e) => setCurrencyCode(e.target.value)}
-                  className="input-field"
+                  className="input-field py-3 font-semibold"
                 >
                   {config.allowedCurrencies.map((c) => (
                     <option key={c} value={c}>
@@ -349,23 +360,23 @@ export function TurkeyCalculatorClient({
                 </select>
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">تعداد</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">تعداد</label>
                 <input
                   type="number"
                   min={1}
                   max={50}
                   value={quantity}
                   onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))}
-                  className="input-field tabular-nums"
+                  className="input-field py-3 font-bold tabular-nums"
                 />
               </div>
             </div>
 
             {/* Weight presets */}
             <div className="mt-5">
-              <label className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-ink">
+              <label className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink">
                 <Scale className="h-3.5 w-3.5 text-brand" />
-                وزن تقریبی هر عدد (برای برآورد حمل بین‌المللی)
+                وزن تقریبی هر عدد (برای برآورد باربری بین‌المللی)
               </label>
               <div className="flex flex-wrap gap-2">
                 {config.weightPresets.map((preset) => (
@@ -373,10 +384,10 @@ export function TurkeyCalculatorClient({
                     key={preset.grams}
                     type="button"
                     onClick={() => setEstimatedWeightGrams(preset.grams)}
-                    className={`rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                    className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                       estimatedWeightGrams === preset.grams
-                        ? "border-brand bg-brand-soft text-brand font-bold"
-                        : "border-line bg-white text-ink-muted hover:border-ink/30"
+                        ? "border-ink bg-ink text-white"
+                        : "border-line bg-white text-ink-muted hover:border-ink hover:text-ink"
                     }`}
                   >
                     {preset.label}
@@ -385,139 +396,183 @@ export function TurkeyCalculatorClient({
               </div>
             </div>
 
-            <div className="mt-5 grid gap-4 sm:grid-cols-3">
-              <div className="sm:col-span-3">
-                <label className="mb-1.5 block text-xs font-semibold text-ink">نام محصول (اختیاری)</label>
-                <input
-                  value={productTitle}
-                  onChange={(e) => setProductTitle(e.target.value)}
-                  className="input-field"
-                  placeholder="مثلاً کتونی نایک Air Force سفید"
-                />
-              </div>
+            {/* Quick Clothing & Shoe Sizes */}
+            <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">سایز انتخابی</label>
+                <label className="mb-2 block text-xs font-bold text-ink">انتخاب سریع سایز (یا تایپ دلخواه)</label>
+                <div className="mb-2 flex flex-wrap gap-1.5" dir="ltr">
+                  {QUICK_SIZES.map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setSelectedSize(s)}
+                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        selectedSize === s
+                          ? "border-brand bg-brand text-white"
+                          : "border-line bg-surface-warm text-ink-muted hover:border-ink hover:text-ink"
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
                 <input
                   value={selectedSize}
                   onChange={(e) => setSelectedSize(e.target.value)}
-                  className="input-field"
-                  placeholder="مثلاً L یا 42"
+                  className="input-field text-xs"
+                  placeholder="سایز انتخابی (مثلاً L یا 42)"
                 />
               </div>
+
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">رنگ</label>
+                <label className="mb-2 block text-xs font-bold text-ink">رنگ موردنظر</label>
+                <div className="mb-2 flex flex-wrap gap-1.5">
+                  {QUICK_COLORS.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => setSelectedColor(c.name)}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                        selectedColor === c.name
+                          ? "border-brand bg-brand-soft text-brand"
+                          : "border-line bg-white text-ink-muted hover:border-ink"
+                      }`}
+                    >
+                      <span className="h-3 w-3 rounded-full border border-black/15" style={{ backgroundColor: c.hex }} />
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
                 <input
                   value={selectedColor}
                   onChange={(e) => setSelectedColor(e.target.value)}
-                  className="input-field"
-                  placeholder="مثلاً مشکی / کرم"
+                  className="input-field text-xs"
+                  placeholder="رنگ دلخواه..."
+                />
+              </div>
+            </div>
+
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-bold text-ink">نام محصول (اختیاری)</label>
+                <input
+                  value={productTitle}
+                  onChange={(e) => setProductTitle(e.target.value)}
+                  className="input-field text-xs"
+                  placeholder="مثلاً کتانی نایک Air Force سفید"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">یادداشت خریدار</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">یادداشت برای خریدار در ترکیه</label>
                 <input
                   value={customerNotes}
                   onChange={(e) => setCustomerNotes(e.target.value)}
-                  className="input-field"
-                  placeholder="توضیح اضافی..."
+                  className="input-field text-xs"
+                  placeholder="مثلاً اگر سایز ۴۲ نبود لغو شود"
                 />
               </div>
             </div>
           </div>
 
           {/* Step 3: Shipping Address in Iran */}
-          <div className="card p-6">
-            <h2 className="mb-4 flex items-center gap-2 text-base font-extrabold text-ink">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-xs text-white">۳</span>
-              اطلاعات گیرنده در ایران
+          <div className="rounded-2xl border border-line bg-white p-6 shadow-editorial">
+            <h2 className="mb-4 flex items-center gap-2.5 text-base font-black text-ink">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-ink text-xs font-black text-white">۳</span>
+              نشانی تحویل در ایران
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">نام و نام خانوادگی</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">نام و نام خانوادگی</label>
                 <input required value={shippingFullName} onChange={(e) => setShippingFullName(e.target.value)} className="input-field" />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">شماره موبایل</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">شماره موبایل</label>
                 <input required dir="ltr" value={shippingPhoneNumber} onChange={(e) => setShippingPhoneNumber(e.target.value)} placeholder="0912..." className="input-field text-left tabular-nums" />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">استان</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">استان</label>
                 <input value={shippingProvince} onChange={(e) => setShippingProvince(e.target.value)} className="input-field" />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">شهر</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">شهر</label>
                 <input value={shippingCity} onChange={(e) => setShippingCity(e.target.value)} className="input-field" />
               </div>
               <div className="sm:col-span-2">
-                <label className="mb-1.5 block text-xs font-semibold text-ink">نشانی کامل پستی</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">نشانی کامل پستی</label>
                 <textarea required rows={2} value={shippingAddress} onChange={(e) => setShippingAddress(e.target.value)} className="input-field" placeholder="خیابان، کوچه، پلاک، واحد" />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink">کد پستی (اختیاری)</label>
+                <label className="mb-1.5 block text-xs font-bold text-ink">کد پستی (اختیاری)</label>
                 <input dir="ltr" value={shippingPostalCode} onChange={(e) => setShippingPostalCode(e.target.value)} className="input-field text-left tabular-nums" />
               </div>
             </div>
           </div>
         </div>
 
-        {/* Sticky Breakdown Card */}
+        {/* Sticky Dark Luxury Receipt Card */}
         <aside className="lg:col-span-4">
-          <div className="card sticky top-28 p-6">
-            <h3 className="text-base font-extrabold text-ink">خلاصهٔ مبلغ قابل کارت‌به‌کارت</h3>
-            <p className="mt-1 text-xs text-ink-muted">
+          <div className="sticky top-32 overflow-hidden rounded-3xl bg-brand-dark p-6 text-white shadow-editorial-lg">
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-black">خلاصهٔ مبلغ قابل کارت‌به‌کارت</h3>
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-300">
+                تومان
+              </span>
+            </div>
+            <p className="mt-1 text-xs text-stone-400">
               زمان تخمینی تحویل: {formatNumberFa(config.estimatedDeliveryDaysMin)} تا {formatNumberFa(config.estimatedDeliveryDaysMax)} روز کاری
             </p>
 
-            <div className="mt-5 space-y-3 border-t border-line pt-4 text-sm">
+            <div className="mt-5 space-y-3 border-t border-white/10 pt-4 text-sm">
               {quoteLoading && (
-                <div className="flex items-center gap-2 text-xs text-ink-muted">
-                  <Loader2 className="h-4 w-4 animate-spin text-brand" />
+                <div className="flex items-center gap-2 text-xs text-stone-300">
+                  <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
                   در حال محاسبهٔ دقیق روی سرور...
                 </div>
               )}
 
               {quoteError && (
-                <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-6 text-red-700">
+                <div className="rounded-xl border border-red-400/30 bg-red-500/15 p-3 text-xs leading-6 text-red-200">
                   {quoteError}
                 </div>
               )}
 
               {quote && (
                 <>
-                  <Row
+                  <ReceiptRow
                     label={`مبلغ کالا (${formatForeign(quote.foreignTotal, quote.currencyCode)})`}
                     value={formatToman(quote.itemsRial)}
                   />
-                  <Row
+                  <ReceiptRow
                     label={`نرخ اعمال‌شده هر ${quote.currencyCode}`}
                     value={formatToman(quote.effectiveRateRial)}
                     muted
                   />
-                  <Row
+                  <ReceiptRow
                     label={`کارمزد خرید و سفارش (${formatNumberFa(quote.serviceFeePercent)}٪)`}
                     value={formatToman(quote.serviceFeeRial)}
                   />
-                  <Row
+                  <ReceiptRow
                     label={`برآورد حمل بین‌المللی (${formatNumberFa(quote.estimatedWeightGrams)} گرم)`}
                     value={formatToman(quote.estimatedShippingRial)}
                   />
-                  <div className="border-t border-dashed border-line pt-3">
+
+                  <div className="border-t border-dashed border-white/20 pt-4">
                     <div className="flex items-baseline justify-between">
-                      <span className="text-sm font-bold text-ink">مبلغ نهایی واریز:</span>
-                      <span className="text-xl font-black text-brand tabular-nums">
+                      <span className="text-sm font-bold text-stone-200">مبلغ نهایی واریز:</span>
+                      <span className="text-2xl font-black text-amber-300 tabular-nums">
                         {formatToman(quote.totalPayableRial)}
                       </span>
                     </div>
                   </div>
 
                   {quote.rateIsStale && (
-                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-5 text-amber-800">
-                      نرخ ارز ممکن است قدیمی باشد؛ پس از ثبت، ادمین قبل از خرید مبلغ نهایی را مجدد بررسی می‌کند.
+                    <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 p-2.5 text-[11px] leading-5 text-amber-200">
+                      نرخ ارز ممکن است قدیمی باشد؛ ادمین پیش از خرید مبلغ نهایی را بازبینی می‌کند.
                     </div>
                   )}
 
-                  <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-                    <Clock className="h-3.5 w-3.5" />
+                  <div className="flex items-center gap-1.5 text-[11px] text-stone-400">
+                    <Clock className="h-3.5 w-3.5 text-amber-300" />
                     نرخ ارز به مدت {formatNumberFa(config.quoteExpiryMinutes)} دقیقه پس از ثبت قفل می‌شود.
                   </div>
                 </>
@@ -525,7 +580,7 @@ export function TurkeyCalculatorClient({
             </div>
 
             {submitError && (
-              <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-6 text-red-700">
+              <div className="mt-4 rounded-xl border border-red-400/30 bg-red-500/15 p-3 text-xs leading-6 text-red-200">
                 {submitError}
               </div>
             )}
@@ -533,16 +588,16 @@ export function TurkeyCalculatorClient({
             <button
               type="submit"
               disabled={submitting || !quote}
-              className="btn-primary mt-5 w-full py-3.5"
+              className="btn-primary mt-6 w-full py-4 text-sm font-extrabold"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               {user ? "ثبت سفارش و دریافت شماره کارت" : "ورود و دریافت شماره کارت"}
             </button>
 
-            <div className="mt-4 flex items-start gap-2 rounded-xl bg-surface-subtle p-3 text-[11px] leading-5 text-ink-muted">
-              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700" />
+            <div className="mt-4 flex items-start gap-2 rounded-xl bg-white/5 p-3 text-[11px] leading-5 text-stone-300">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
               <span>
-                بلافاصله پس از ثبت، شماره کارت فروشگاه نمایش داده می‌شود؛ پس از واریز، تصویر فیش را آپلود می‌کنید تا ادمین تأیید و خرید را انجام دهد.
+                بلافاصله پس از ثبت، شماره کارت فروشگاه نمایش داده می‌شود؛ تصویر فیش را آپلود کنید تا ادمین تأیید و خرید را انجام دهد.
               </span>
             </div>
           </div>
@@ -552,11 +607,11 @@ export function TurkeyCalculatorClient({
   );
 }
 
-function Row({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
+function ReceiptRow({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
   return (
-    <div className={`flex items-center justify-between gap-2 ${muted ? "text-xs text-ink-muted" : "text-ink"}`}>
+    <div className={`flex items-center justify-between gap-2 ${muted ? "text-xs text-stone-400" : "text-stone-100"}`}>
       <span>{label}</span>
-      <span className="font-semibold tabular-nums">{value}</span>
+      <span className="font-bold tabular-nums">{value}</span>
     </div>
   );
 }

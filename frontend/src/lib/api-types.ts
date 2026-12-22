@@ -177,7 +177,7 @@ export interface ProductSummary {
   fullDescription?: string | null;
   description?: string | null;
   variants?: ProductVariant[];
-  images?: { imageId: number; imageUrl: string; isPrimary: boolean; variantId?: number | null }[];
+  images?: { productImageId: number; url: string; alt?: string | null; isPrimary: boolean; variantId?: number | null }[];
   tags?: { tagId: number; name: string; slug: string }[];
 }
 
@@ -202,7 +202,7 @@ export interface ProductVariant {
 
 export interface CategoryTreeNode {
   categoryId: number;
-  categoryName: string;
+  name: string;
   slug: string;
   imageUrl?: string | null;
   children: CategoryTreeNode[];
@@ -221,17 +221,18 @@ export interface CartDto {
   cartId: number;
   isAnonymous: boolean;
   totalItems: number;
-  subTotal: number;
+  totalAmount: number;
   items: {
     cartItemId: number;
     listingId: number;
-    productId: number;
+    sellerId?: number;
+    sellerStoreName?: string | null;
     productName: string;
     variantName?: string | null;
     unitPrice: number;
     quantity: number;
     lineTotal: number;
-    imageUrl?: string | null;
+    productImageUrl?: string | null;
   }[];
 }
 
@@ -256,4 +257,21 @@ export interface BannerItem {
   imageUrl: string;
   targetUrl?: string | null;
   placement: string;
+}
+
+export interface ProductFacetsDto {
+  totalMatchingProducts: number;
+  minPrice?: number | null;
+  maxPrice?: number | null;
+  inStockCount: number;
+  onSaleCount: number;
+  brands: { brandId: number; name: string; slug: string; count: number }[];
+  attributes: {
+    attributeDefinitionId: number;
+    code: string;
+    displayName: string;
+    dataType: string;
+    unit?: string | null;
+    options: { value: string; label?: string | null; count: number }[];
+  }[];
 }

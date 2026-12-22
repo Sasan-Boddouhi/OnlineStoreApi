@@ -22,7 +22,7 @@ export default function CartPage() {
   };
 
   const threshold = settings.freeShippingThresholdRial || 0;
-  const subTotal = cart?.subTotal || 0;
+  const subTotal = cart?.totalAmount || 0;
   const remaining = Math.max(0, threshold - subTotal);
   const pct = threshold > 0 ? Math.min(100, Math.round((subTotal / threshold) * 100)) : 0;
 
@@ -64,8 +64,8 @@ export default function CartPage() {
           {cart.items.map((item) => (
             <div key={item.cartItemId} className="card flex items-center gap-4 p-4">
               <div className="h-20 w-16 shrink-0 overflow-hidden rounded-xl bg-surface-subtle">
-                {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.productName} className="h-full w-full object-cover" />
+                {item.productImageUrl ? (
+                  <img src={item.productImageUrl} alt={item.productName} className="h-full w-full object-cover" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-ink-faint">
                     <ShoppingBag className="h-5 w-5" />

@@ -2,6 +2,7 @@ using Application.Diagnostics;
 using Application.Interfaces;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
+using StackExchange.Redis;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -18,15 +19,25 @@ public sealed class RedisCacheService : ICacheService
 
     private readonly IDistributedCache _cache;
     private readonly ILogger<RedisCacheService> _logger;
+    private readonly IConnectionMultiplexer? _multiplexer;
 
-    public RedisCacheService(IDistributedCache cache, ILogger<RedisCacheService> logger)
+    public RedisCacheService(
+        IDistributedCache cache,
+        ILogger<RedisCacheService> logger,
+        IConnectionMultiplexer? multiplexer = null)
     {
         _cache = cache;
         _logger = logger;
+        _multiplexer = multiplexer;
     }
+
+    private bool IsRedisUnavailable => _multiplexer is { IsConnected: false };
 
     public async Task<T?> GetAsync<T>(string key, CancellationToken ct = default) where T : class
     {
+        if (IsRedisUnavailable)
+            return null;
+
         using var activity = ActivitySource.StartActivity("Cache.Get", ActivityKind.Internal);
         activity?.SetTag("cache.key", key);
         activity?.SetTag("cache.type", typeof(T).Name);
@@ -72,6 +83,9 @@ public sealed class RedisCacheService : ICacheService
 
     public async Task SetAsync<T>(string key, T value, TimeSpan? expiry = null, CancellationToken ct = default) where T : class
     {
+        if (IsRedisUnavailable)
+            return;
+
         using var activity = ActivitySource.StartActivity("Cache.Set", ActivityKind.Internal);
         activity?.SetTag("cache.key", key);
         activity?.SetTag("cache.type", typeof(T).Name);
@@ -107,6 +121,9 @@ public sealed class RedisCacheService : ICacheService
 
     public async Task RemoveAsync(string key, CancellationToken ct = default)
     {
+        if (IsRedisUnavailable)
+            return;
+
         using var activity = ActivitySource.StartActivity("Cache.Remove", ActivityKind.Internal);
         activity?.SetTag("cache.key", key);
 

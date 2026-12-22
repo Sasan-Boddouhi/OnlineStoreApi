@@ -14,8 +14,8 @@ interface FlatCategory {
 function flattenCategories(nodes: CategoryTreeNode[], prefix = ""): FlatCategory[] {
   const out: FlatCategory[] = [];
   for (const n of nodes) {
-    out.push({ id: n.categoryId, name: prefix ? `${prefix} / ${n.categoryName}` : n.categoryName });
-    if (n.children?.length) out.push(...flattenCategories(n.children, prefix ? `${prefix} / ${n.categoryName}` : n.categoryName));
+    out.push({ id: n.categoryId, name: prefix ? `${prefix} / ${n.name}` : n.name });
+    if (n.children?.length) out.push(...flattenCategories(n.children, prefix ? `${prefix} / ${n.name}` : n.name));
   }
   return out;
 }
