@@ -9,11 +9,11 @@ import { formatToman } from "@/lib/money";
 export default function CartPage() {
   const { cart, settings, refreshCart } = useApp();
 
-  const updateQty = async (cartItemId: number, quantity: number) => {
+  const updateQty = async (listingId: number, quantity: number) => {
     if (quantity <= 0) {
-      await apiRequest(`/api/v1/carts/items/${cartItemId}`, { method: "DELETE" });
+      await apiRequest(`/api/v1/carts/items/${listingId}`, { method: "DELETE" });
     } else {
-      await apiRequest(`/api/v1/carts/items/${cartItemId}`, {
+      await apiRequest(`/api/v1/carts/items/${listingId}`, {
         method: "PUT",
         body: JSON.stringify({ quantity })
       });
@@ -80,14 +80,14 @@ export default function CartPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <button type="button" onClick={() => updateQty(item.cartItemId, item.quantity - 1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-sm">−</button>
+                <button type="button" onClick={() => updateQty(item.listingId, item.quantity - 1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-sm">−</button>
                 <span className="w-6 text-center text-sm font-bold tabular-nums">{item.quantity}</span>
-                <button type="button" onClick={() => updateQty(item.cartItemId, item.quantity + 1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-sm">+</button>
+                <button type="button" onClick={() => updateQty(item.listingId, item.quantity + 1)} className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white text-sm">+</button>
               </div>
               <div className="hidden min-w-28 text-left text-sm font-extrabold text-ink tabular-nums sm:block">
                 {formatToman(item.lineTotal)}
               </div>
-              <button type="button" onClick={() => updateQty(item.cartItemId, 0)} className="rounded-lg p-2 text-ink-faint hover:bg-red-50 hover:text-red-600" aria-label="حذف">
+              <button type="button" onClick={() => updateQty(item.listingId, 0)} className="rounded-lg p-2 text-ink-faint hover:bg-red-50 hover:text-red-600" aria-label="حذف">
                 <Trash2 className="h-4 w-4" />
               </button>
             </div>

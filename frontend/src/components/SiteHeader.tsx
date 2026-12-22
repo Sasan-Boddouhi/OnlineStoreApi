@@ -273,7 +273,7 @@ export function SiteHeader({ rates }: { rates: ExchangeRatePublic[] }) {
                   className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-semibold text-ink transition hover:border-ink/40"
                 >
                   <User className="h-4 w-4" />
-                  <span className="hidden max-w-24 truncate sm:inline">{user.firstName || "حساب من"}</span>
+                  <span className="hidden max-w-28 truncate sm:inline">{user.fullName || user.firstName || "حساب من"}</span>
                   <ChevronDown className="hidden h-3.5 w-3.5 text-ink-muted sm:inline" />
                 </button>
                 {accountOpen && (

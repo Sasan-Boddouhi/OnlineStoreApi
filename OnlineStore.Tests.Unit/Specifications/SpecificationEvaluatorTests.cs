@@ -56,4 +56,22 @@ public class SpecificationEvaluatorTests
         var act = () => SpecificationEvaluator<Product>.GetQuery(GetQueryable(), spec).ToList();
         act.Should().NotThrow();
     }
+
+    [Fact]
+    public void GetQuery_WithPagingAndNoExplicitOrder_AppliesDeterministicPrimaryKeyOrdering()
+    {
+        var unsorted = new List<Product>
+        {
+            new() { ProductId = 30, Name = "C", SubcategoryId = 1 },
+            new() { ProductId = 10, Name = "A", SubcategoryId = 1 },
+            new() { ProductId = 20, Name = "B", SubcategoryId = 1 }
+        }.AsQueryable();
+
+        var spec = new Spec<Product>().ApplyPaging(skip: 0, take: 2);
+        var query = SpecificationEvaluator<Product>.GetQuery(unsorted, spec);
+
+        query.Expression.ToString().Should().Contain("OrderBy");
+        var result = query.ToList();
+        result.Select(p => p.ProductId).Should().ContainInOrder(10, 20);
+    }
 }

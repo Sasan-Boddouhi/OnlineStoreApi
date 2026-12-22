@@ -10,11 +10,29 @@ namespace DataLayer.Repositories.Implementations
     {
         private readonly AppDbContext _context;
         private readonly DbSet<TEntity> _dbSet;
+        private readonly LambdaExpression? _primaryKeySelector;
 
         public GenericRepository(AppDbContext context)
         {
             _context = context;
             _dbSet = context.Set<TEntity>();
+            _primaryKeySelector = ResolvePrimaryKeySelector(context);
+        }
+
+        private static LambdaExpression? ResolvePrimaryKeySelector(AppDbContext context)
+        {
+            var pkProp = context.Model
+                .FindEntityType(typeof(TEntity))?
+                .FindPrimaryKey()?
+                .Properties
+                .FirstOrDefault()?
+                .PropertyInfo;
+
+            if (pkProp is null)
+                return null;
+
+            var param = Expression.Parameter(typeof(TEntity), "e");
+            return Expression.Lambda(Expression.Property(param, pkProp), param);
         }
 
         #region CRUD
@@ -46,13 +64,13 @@ namespace DataLayer.Repositories.Implementations
         #region Specification (Entity)
         public async Task<TEntity?> FirstOrDefaultAsync(Spec<TEntity> spec, CancellationToken ct = default)
         {
-            var query = SpecificationEvaluator<TEntity>.GetQuery(_dbSet.AsQueryable(), spec);
+            var query = SpecificationEvaluator<TEntity>.GetQuery(_dbSet.AsQueryable(), spec, _primaryKeySelector);
             return await query.FirstOrDefaultAsync(ct);
         }
 
         public async Task<IReadOnlyList<TEntity>> ListAsync(Spec<TEntity> spec, CancellationToken ct = default)
         {
-            var query = SpecificationEvaluator<TEntity>.GetQuery(_dbSet.AsQueryable(), spec);
+            var query = SpecificationEvaluator<TEntity>.GetQuery(_dbSet.AsQueryable(), spec, _primaryKeySelector);
             return await query.ToListAsync(ct);
         }
 
@@ -82,7 +100,7 @@ namespace DataLayer.Repositories.Implementations
             CancellationToken ct = default) where TResult : class
         {
             var query = SpecificationEvaluator<TEntity>
-                .GetQuery(_dbSet.AsQueryable(), spec)
+                .GetQuery(_dbSet.AsQueryable(), spec, _primaryKeySelector)
                 .Select(selector);
             return await query.FirstOrDefaultAsync(ct);
         }
@@ -93,7 +111,7 @@ namespace DataLayer.Repositories.Implementations
             CancellationToken ct = default) where TResult : class
         {
             var query = SpecificationEvaluator<TEntity>
-                .GetQuery(_dbSet.AsQueryable(), spec)
+                .GetQuery(_dbSet.AsQueryable(), spec, _primaryKeySelector)
                 .Select(selector);
             return await query.ToListAsync(ct);
         }

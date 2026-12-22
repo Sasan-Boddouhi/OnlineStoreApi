@@ -38,7 +38,7 @@ public sealed class SuperAdminBootstrapper : BackgroundService
     {
         try
         {
-            using var scope = _scopeFactory.CreateScope();
+            await using var scope = _scopeFactory.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
             var superAdminRole = await db.Role

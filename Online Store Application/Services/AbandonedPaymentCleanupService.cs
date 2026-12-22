@@ -67,7 +67,7 @@ public sealed class AbandonedPaymentCleanupService : BackgroundService
     {
         try
         {
-            using var scope = _scopeFactory.CreateScope();
+            await using var scope = _scopeFactory.CreateAsyncScope();
             var sweeper = scope.ServiceProvider.GetRequiredService<IAbandonedPaymentSweeper>();
 
             var count = await sweeper.SweepAsync(stoppingToken);

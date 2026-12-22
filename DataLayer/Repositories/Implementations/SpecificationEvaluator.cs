@@ -1,6 +1,7 @@
 using Application.Common.Specifications;
 using Microsoft.EntityFrameworkCore;
 using System.Collections.Concurrent;
+using System.ComponentModel.DataAnnotations;
 using System.Linq.Expressions;
 using System.Reflection;
 
@@ -10,6 +11,30 @@ public static class SpecificationEvaluator<TEntity>
     where TEntity : class
 {
     private static readonly ConcurrentDictionary<string, MethodInfo> OrderMethodCache = new();
+    private static readonly Lazy<LambdaExpression?> ConventionPrimaryKeySelector = new(BuildConventionPrimaryKeySelector);
+
+    private static LambdaExpression? BuildConventionPrimaryKeySelector()
+    {
+        var type = typeof(TEntity);
+        var props = type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+            .Where(p => p.CanRead && p.GetIndexParameters().Length == 0)
+            .ToArray();
+
+        var keyProp =
+            props.FirstOrDefault(p => p.GetCustomAttribute<KeyAttribute>() is not null)
+            ?? props.FirstOrDefault(p => string.Equals(p.Name, $"{type.Name}Id", StringComparison.OrdinalIgnoreCase))
+            ?? props.FirstOrDefault(p => string.Equals(p.Name, "Id", StringComparison.OrdinalIgnoreCase))
+            ?? props.FirstOrDefault(p =>
+                p.Name.EndsWith("Id", StringComparison.Ordinal)
+                && (p.PropertyType == typeof(int) || p.PropertyType == typeof(long) || p.PropertyType == typeof(Guid)));
+
+        if (keyProp is null)
+            return null;
+
+        var param = Expression.Parameter(type, "e");
+        var body = Expression.Property(param, keyProp);
+        return Expression.Lambda(body, param);
+    }
 
     private static IQueryable<TEntity> IncludeByExpression(
         IQueryable<TEntity> source,
@@ -33,10 +58,11 @@ public static class SpecificationEvaluator<TEntity>
             new object[] { source, expression })!;
     }
 
-    // ───── GetQuery بدون تغییر در منطق ─────
+    // ───── GetQuery با تضمین مرتب‌سازی قطعی هنگام صفحه‌بندی (الزام SplitQuery در SQL Server) ─────
     public static IQueryable<TEntity> GetQuery(
         IQueryable<TEntity> inputQuery,
-        ISpecification<TEntity> spec)
+        ISpecification<TEntity> spec,
+        LambdaExpression? defaultOrderKeySelector = null)
     {
         var query = inputQuery;
 
@@ -64,6 +90,12 @@ public static class SpecificationEvaluator<TEntity>
                     orderedQuery != null);
             }
             query = orderedQuery ?? query;
+        }
+        else if (spec.IsPagingEnabled)
+        {
+            var fallbackKey = defaultOrderKeySelector ?? ConventionPrimaryKeySelector.Value;
+            if (fallbackKey is not null)
+                query = ApplyOrdering(query, fallbackKey, descending: false, isThenBy: false);
         }
 
         if (spec.IsPagingEnabled)

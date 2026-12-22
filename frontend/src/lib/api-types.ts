@@ -211,10 +211,22 @@ export interface CategoryTreeNode {
 export interface CurrentUser {
   userId: number;
   phoneNumber: string;
-  firstName: string;
-  lastName: string;
+  fullName: string;
+  firstName?: string;
+  lastName?: string;
   roles: string[];
   permissions: string[];
+}
+
+export interface ShippingMethod {
+  shippingMethodId: number;
+  name: string;
+  slug: string;
+  carrierName: string;
+  baseCost: number;
+  costPerKg: number;
+  estimatedDays: number;
+  isActive: boolean;
 }
 
 export interface CartDto {

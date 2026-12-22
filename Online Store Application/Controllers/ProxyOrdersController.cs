@@ -132,7 +132,7 @@ public sealed class ProxyOrdersController : ControllerBase
     [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetReceiptFile(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> GetReceiptFile(int id, CancellationToken cancellationToken)
     {
         var (stream, contentType, fileName) = await _proxyOrders.GetReceiptFileAsync(id, cancellationToken);
         return File(stream, contentType, fileName);

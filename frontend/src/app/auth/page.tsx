@@ -79,7 +79,11 @@ function AuthForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data?.detail || data?.message || "ورود یا ثبت‌نام ناموفق بود.");
+        const firstFieldErr =
+          data?.errors && typeof data.errors === "object"
+            ? (Object.values(data.errors).flat()[0] as string | undefined)
+            : undefined;
+        setError(firstFieldErr || data?.detail || data?.message || "ورود یا ثبت‌نام ناموفق بود.");
         return;
       }
 

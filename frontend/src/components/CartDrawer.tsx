@@ -19,13 +19,13 @@ export function CartDrawer() {
   const remaining = threshold > 0 ? Math.max(0, threshold - subTotal) : 0;
   const progress = threshold > 0 ? Math.min(100, Math.round((subTotal / threshold) * 100)) : 0;
 
-  const updateQty = async (cartItemId: number, quantity: number) => {
-    setBusyId(cartItemId);
+  const updateQty = async (listingId: number, quantity: number) => {
+    setBusyId(listingId);
     try {
       if (quantity <= 0) {
-        await apiRequest(`/api/v1/carts/items/${cartItemId}`, { method: "DELETE" });
+        await apiRequest(`/api/v1/carts/items/${listingId}`, { method: "DELETE" });
       } else {
-        await apiRequest(`/api/v1/carts/items/${cartItemId}`, {
+        await apiRequest(`/api/v1/carts/items/${listingId}`, {
           method: "PUT",
           body: JSON.stringify({ quantity })
         });
@@ -123,8 +123,8 @@ export function CartDrawer() {
                       <div className="inline-flex items-center rounded-lg border border-line bg-surface-warm">
                         <button
                           type="button"
-                          disabled={busyId === item.cartItemId}
-                          onClick={() => updateQty(item.cartItemId, item.quantity + 1)}
+                          disabled={busyId === item.listingId}
+                          onClick={() => updateQty(item.listingId, item.quantity + 1)}
                           className="p-1.5 text-ink transition hover:text-brand disabled:opacity-40"
                           aria-label="افزایش"
                         >
@@ -135,8 +135,8 @@ export function CartDrawer() {
                         </span>
                         <button
                           type="button"
-                          disabled={busyId === item.cartItemId}
-                          onClick={() => updateQty(item.cartItemId, item.quantity - 1)}
+                          disabled={busyId === item.listingId}
+                          onClick={() => updateQty(item.listingId, item.quantity - 1)}
                           className="p-1.5 text-ink transition hover:text-brand disabled:opacity-40"
                           aria-label="کاهش"
                         >

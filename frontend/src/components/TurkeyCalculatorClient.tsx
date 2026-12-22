@@ -75,7 +75,8 @@ export function TurkeyCalculatorClient({
 
   useEffect(() => {
     if (user) {
-      if (!shippingFullName) setShippingFullName(`${user.firstName || ""} ${user.lastName || ""}`.trim());
+      const displayName = (user.fullName || `${user.firstName || ""} ${user.lastName || ""}`).trim();
+      if (!shippingFullName && displayName) setShippingFullName(displayName);
       if (!shippingPhoneNumber) setShippingPhoneNumber(user.phoneNumber || "");
     }
   }, [user, shippingFullName, shippingPhoneNumber]);

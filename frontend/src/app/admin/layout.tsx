@@ -70,7 +70,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <div className="mb-3 border-b border-line px-3 pb-3 pt-1">
               <div className="text-xs font-semibold text-ink-faint">پنل مدیریت</div>
               <div className="mt-0.5 truncate text-sm font-extrabold text-ink">
-                {user.firstName} {user.lastName}
+                {user.fullName || `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.phoneNumber}
               </div>
             </div>
             <nav className="flex flex-row gap-1 overflow-x-auto lg:flex-col">
