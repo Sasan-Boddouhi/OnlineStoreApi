@@ -25,6 +25,7 @@ coverage/
 
 # Uploads
 **/wwwroot/uploads/
+**/App_Data/
 
 # OS files
 .DS_Store

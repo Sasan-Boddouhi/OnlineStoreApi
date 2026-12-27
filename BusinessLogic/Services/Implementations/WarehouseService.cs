@@ -10,6 +10,7 @@ using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 
 namespace BusinessLogic.Services.Implementations;
+
 public sealed class WarehouseService : IWarehouseService
 {
     private readonly IUnitOfWork _unitOfWork;
