@@ -530,6 +530,15 @@ public sealed class SqlServerConcurrencyTests : IClassFixture<SqlServerContainer
         db.Province.Add(province);
         await db.SaveChangesAsync();
 
+        db.SellerBankAccount.Add(new SellerBankAccount
+        {
+            SellerId = seller.SellerId,
+            Sheba = "IR062960000000100324200001",
+            HolderName = "Conc Seller",
+            IsVerified = true,
+            VerifiedAtUtc = factory.Clock.GetUtcNow().UtcDateTime
+        });
+
         var city = new City { CityName = $"C-{Guid.NewGuid():N}"[..20], ProvinceId = province.ProvinceId };
         db.City.Add(city);
         await db.SaveChangesAsync();

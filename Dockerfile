@@ -35,19 +35,19 @@ RUN dotnet publish "Online Store Application(API).csproj" \
 # ساخت: docker build --target migrator -t <image>:<tag>-migrator .
 # نسخهٔ dotnet-ef باید با Microsoft.EntityFrameworkCore پروژه یکی باشد.
 FROM build AS bundle
-ARG DOTNET_EF_VERSION=8.0.34
 ARG BUNDLE_RUNTIME=linux-x64
-RUN dotnet tool install --global dotnet-ef --version ${DOTNET_EF_VERSION}
-ENV PATH="${PATH}:/root/.dotnet/tools"
 WORKDIR /src
-RUN dotnet ef migrations bundle \
-    --project DataLayer/DataLayer.csproj \
-    --startup-project "Online Store Application/Online Store Application(API).csproj" \
-    --context AppDbContext \
-    --configuration Release \
-    --target-runtime ${BUNDLE_RUNTIME} \
-    --self-contained \
-    --output /app/bundle/efbundle
+RUN dotnet tool restore \
+    && printf '{"ConnectionStrings":{"DefaultConnection":"Server=(localdb)\\\\mssqllocaldb;Database=OnlineStoreBundleBuild;Trusted_Connection=True;"}}\n' > DataLayer/appsettings.json \
+    && dotnet ef migrations bundle \
+        --project DataLayer/DataLayer.csproj \
+        --startup-project DataLayer/DataLayer.csproj \
+        --context AppDbContext \
+        --configuration Release \
+        --target-runtime ${BUNDLE_RUNTIME} \
+        --self-contained \
+        --output /app/bundle/efbundle \
+    && rm -f DataLayer/appsettings.json
 
 # ============================================
 # Stage 1c: Migrator image (one-shot)

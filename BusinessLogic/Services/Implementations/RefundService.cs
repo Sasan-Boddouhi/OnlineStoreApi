@@ -119,6 +119,11 @@ public sealed class RefundService : IRefundService
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
         }
+        catch (DbUpdateException ex) when (IsConcurrencyOrUniqueConflict(ex))
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
+        }
         catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
@@ -246,6 +251,10 @@ public sealed class RefundService : IRefundService
             payment.ConfirmRefund(now, reference, note is null ? "refund confirmed" : $"refund confirmed: {note}", refundedAt);
             _unitOfWork.Repository<Payment>().Update(payment);
 
+            // Flush the RowVersion-guarded Payment update first inside the open transaction so any concurrent
+            // ConfirmRefundAsync fails with DbUpdateConcurrencyException before inserting a duplicate LedgerTransaction.
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
             // Batch 51 (FIN-07): تأیید برگشت وجه یعنی پول واقعاً از حساب پلتفرم خارج شده است.
             await _ledgerService.PostRefundConfirmedAsync(payment, cancellationToken);
 
@@ -297,11 +306,36 @@ public sealed class RefundService : IRefundService
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
         }
+        catch (DbUpdateException ex) when (IsConcurrencyOrUniqueConflict(ex))
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
+        }
         catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
         }
+    }
+
+    private static bool IsConcurrencyOrUniqueConflict(Exception ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            var name = current.GetType().Name;
+            if (name == "SqlException" && ReadIntProperty(current, "Number") is 2601 or 2627 or 1205)
+                return true;
+            if (name == "SqliteException" && ReadIntProperty(current, "SqliteExtendedErrorCode") is 2067 or 1555)
+                return true;
+        }
+
+        return false;
+    }
+
+    private static int? ReadIntProperty(object instance, string propertyName)
+    {
+        var prop = instance.GetType().GetProperty(propertyName);
+        return prop?.GetValue(instance) is int value ? value : null;
     }
 
     /// <inheritdoc />

@@ -197,6 +197,10 @@ namespace BusinessLogic.Services.Implementations
                 payout.MarkPaid(reference, offset, now, seller.BankAccount.Sheba);
                 _unitOfWork.Repository<SellerPayout>().Update(payout);
 
+                // Flush the RowVersion-guarded SellerPayout (and SellerDebt) updates first inside the open transaction
+                // so any concurrent MarkAsPaidAsync fails with DbUpdateConcurrencyException before inserting a duplicate LedgerTransaction.
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+
                 // Batch 51 (FIN-07): پرداخت تسویه در همان تراکنش دفتر ثبت می‌شود (خالص از بانک، کسر از مطالبات).
                 if (_ledgerService is not null)
                     await _ledgerService.PostPayoutPaidAsync(payout, cancellationToken);
@@ -227,11 +231,36 @@ namespace BusinessLogic.Services.Implementations
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
                 throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
             }
+            catch (DbUpdateException ex) when (IsConcurrencyOrUniqueConflict(ex))
+            {
+                await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+                throw new ConflictException("تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.", "CONCURRENCY_CONFLICT");
+            }
             catch
             {
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
                 throw;
             }
+        }
+
+        private static bool IsConcurrencyOrUniqueConflict(Exception ex)
+        {
+            for (var current = ex; current is not null; current = current.InnerException)
+            {
+                var name = current.GetType().Name;
+                if (name == "SqlException" && ReadIntProperty(current, "Number") is 2601 or 2627 or 1205)
+                    return true;
+                if (name == "SqliteException" && ReadIntProperty(current, "SqliteExtendedErrorCode") is 2067 or 1555)
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static int? ReadIntProperty(object instance, string propertyName)
+        {
+            var prop = instance.GetType().GetProperty(propertyName);
+            return prop?.GetValue(instance) is int value ? value : null;
         }
 
         public async Task<SellerPayoutDto> CancelPayoutAsync(int payoutId, CancellationToken cancellationToken = default)
