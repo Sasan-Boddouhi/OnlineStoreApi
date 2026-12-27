@@ -122,6 +122,7 @@ public sealed class HealthEndpointExposureTests : ControllerIntegrationTestBase
         ["PaymentGatewaySettings:MerchantId"] = "00000000-0000-0000-0000-000000000000",
         ["PaymentGatewaySettings:WebhookSecret"] = "prod-webhook-secret-for-tests",
         ["PaymentGatewaySettings:CallbackUrl"] = "https://shop.example.com/payment/callback",
+        ["PaymentGatewaySettings:ReturnTargets:web"] = "https://shop.example.com/payment/callback",
         ["CorsOrigins:0"] = "https://shop.example.com",
         // Batch 46: Production needs a resend cooldown of at least 60 s (the base test factory sets 0).
         ["Otp:ResendCooldownSeconds"] = "120"

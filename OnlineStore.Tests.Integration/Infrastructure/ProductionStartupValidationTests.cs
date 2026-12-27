@@ -26,6 +26,7 @@ public class ProductionStartupValidationTests
         ["PaymentGatewaySettings:WebhookSecret"] = "prod-webhook-secret-for-tests",
         // Batch 40 (SEC-09): در Production آدرس بازگشت باید https و غیر loopback باشد.
         ["PaymentGatewaySettings:CallbackUrl"] = "https://shop.example.com/payment/callback",
+        ["PaymentGatewaySettings:ReturnTargets:web"] = "https://shop.example.com/payment/callback",
         ["CorsOrigins:0"] = "https://shop.example.com",
         // Batch 46: Production needs an HMAC key (the base test factory sets one) and a resend cooldown of at least 60 s
         // (the base test factory sets 0 for ordinary tests).

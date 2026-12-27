@@ -206,14 +206,16 @@ namespace DataLayer.Migrations
                     (SELECT TOP (1) v.[Barcode]
                      FROM [ProductVariant] v
                      WHERE v.[ProductId] = p.[ProductId]
-                     ORDER BY v.[VariantId]);
+                     ORDER BY v.[VariantId])
+                FROM [Product] p;
 
                 UPDATE p
                 SET p.[ImageUrl] =
                     (SELECT TOP (1) pi.[Url]
                      FROM [ProductImage] pi
                      WHERE pi.[ProductId] = p.[ProductId]
-                     ORDER BY CASE WHEN pi.[IsPrimary] = 1 THEN 0 ELSE 1 END, pi.[SortOrder], pi.[ProductImageId]);
+                     ORDER BY CASE WHEN pi.[IsPrimary] = 1 THEN 0 ELSE 1 END, pi.[SortOrder], pi.[ProductImageId])
+                FROM [Product] p;
                 """);
 
             migrationBuilder.CreateIndex(

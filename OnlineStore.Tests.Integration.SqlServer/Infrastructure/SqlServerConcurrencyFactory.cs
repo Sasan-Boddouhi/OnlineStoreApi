@@ -1,6 +1,7 @@
 using Application.Common.Constants;
 using Application.Interfaces;
 using DataLayer.Context;
+using DataLayer.Repositories.Implementations;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
@@ -55,6 +56,7 @@ public sealed class SqlServerConcurrencyFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:DefaultConnection", ConnectionString);
 
         builder.ConfigureAppConfiguration((_, config) =>
         {
@@ -81,6 +83,16 @@ public sealed class SqlServerConcurrencyFactory : WebApplicationFactory<Program>
 
         builder.ConfigureServices(services =>
         {
+            services.RemoveAll<DbContextOptions<AppDbContext>>();
+            services.RemoveAll<AppDbContext>();
+            services.AddDbContext<AppDbContext>((sp, options) =>
+            {
+                options.UseSqlServer(
+                    ConnectionString,
+                    sql => sql.UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery));
+                options.AddInterceptors(sp.GetRequiredService<AuditInterceptor>());
+            });
+
             services.RemoveAll<ICacheService>();
             services.AddSingleton<ICacheService>(_ => new InMemoryTtlCacheService(Clock));
 

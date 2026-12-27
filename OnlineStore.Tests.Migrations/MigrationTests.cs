@@ -843,6 +843,11 @@ VALUES ('B72','Customer','h',0,1,'09127200001','s',0,@now,@now);
 DECLARE @u int = SCOPE_IDENTITY();
 INSERT INTO [Customer] ([UserId],[CreatedOn],[ModifiedOn]) VALUES (@u,@now,@now);
 DECLARE @c int = SCOPE_IDENTITY();
+INSERT INTO [User] (FirstName,LastName,PasswordHash,UserType,IsActive,PhoneNumber,SecurityStamp,FailedLoginAttempts,CreatedOn,ModifiedOn)
+VALUES ('B72','Customer2','h',0,1,'09127200002','s',0,@now,@now);
+DECLARE @u2 int = SCOPE_IDENTITY();
+INSERT INTO [Customer] ([UserId],[CreatedOn],[ModifiedOn]) VALUES (@u2,@now,@now);
+DECLARE @c2 int = SCOPE_IDENTITY();
 INSERT INTO [ProductCategory] ([CategoryName],[IsActive],[CreatedOn],[ModifiedOn])
 VALUES (N'B72 Category',1,@now,@now);
 DECLARE @cat int = SCOPE_IDENTITY();
@@ -864,17 +869,23 @@ DECLARE @l int = SCOPE_IDENTITY();
 INSERT INTO [Order] ([OrderNumber],[OrderDate],[TotalAmount],[Status],[ShippingFullName],[ShippingAddress],[ShippingPhoneNumber],[CustomerId],[CouponQuotaRefunded],[CreatedOn],[ModifiedOn])
 VALUES (N'OSB7200001',@now,100000,3,N'B72',N'Addr',N'09127200001',@c,0,@now,@now);
 DECLARE @o int = SCOPE_IDENTITY();
-INSERT INTO [OrderItem] ([OrderId],[ProductId],[ListingId],[Quantity],[UnitPrice],[TotalPrice],[CreatedOn],[ModifiedOn])
-VALUES (@o,@p,@l,1,100000,100000,@now,@now);
-DECLARE @oi int = SCOPE_IDENTITY();
+INSERT INTO [OrderSellerGroup] ([OrderId],[SellerId],[SubTotal],[CommissionRate],[CommissionAmount],[DiscountAmount],[ShippingCostShare],[ShippingAmount],[PlatformDiscountShare],[SellerPayable],[Status],[CreatedOn],[ModifiedOn])
+VALUES (@o,@s,100000,10,10000,0,0,0,0,90000,3,@now,@now);
+DECLARE @osg int = SCOPE_IDENTITY();
+INSERT INTO [OrderItem] ([OrderId],[OrderSellerGroupId],[ProductId],[ListingId],[Quantity],[UnitPrice],[TotalPrice],[ReturnedQuantity],[CreatedOn],[ModifiedOn])
+VALUES (@o,@osg,@p,@l,1,100000,100000,0,@now,@now);
+DECLARE @oi1 int = SCOPE_IDENTITY();
+INSERT INTO [OrderItem] ([OrderId],[OrderSellerGroupId],[ProductId],[ListingId],[Quantity],[UnitPrice],[TotalPrice],[ReturnedQuantity],[CreatedOn],[ModifiedOn])
+VALUES (@o,@osg,@p,@l,1,100000,100000,0,@now,@now);
+DECLARE @oi2 int = SCOPE_IDENTITY();
 INSERT INTO [ProductReview] ([ProductId],[CustomerId],[OrderItemId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
-VALUES (@p,@c,@oi,5,N'B72 approved',1,@now,@now);
+VALUES (@p,@c,@oi1,5,N'B72 approved',1,@now,@now);
 INSERT INTO [ProductReview] ([ProductId],[CustomerId],[OrderItemId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
-VALUES (@p,@c,@oi,3,N'B72 pending',0,@now,@now);
+VALUES (@p,@c2,@oi2,3,N'B72 pending',0,@now,@now);
 INSERT INTO [SellerReview] ([SellerId],[CustomerId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
 VALUES (@s,@c,5,N'B72 seller approved',1,@now,@now);
 INSERT INTO [SellerReview] ([SellerId],[CustomerId],[Rating],[Comment],[IsApproved],[CreatedOn],[ModifiedOn])
-VALUES (@s,@c,2,N'B72 seller pending',0,@now,@now);
+VALUES (@s,@c2,2,N'B72 seller pending',0,@now,@now);
 INSERT INTO [Coupon] ([Code],[DiscountPercentage],[IsActive],[UsedCount],[CreatedOn],[ModifiedOn])
 VALUES (N'B72-COUPON',10,1,0,@now,@now);
 ";
@@ -1072,19 +1083,19 @@ VALUES ('B71','User','h',0,1,'09127100001','s',0,@now,@now);
 DECLARE @u int = SCOPE_IDENTITY();
 INSERT INTO [Customer] ([UserId],[CreatedOn],[ModifiedOn]) VALUES (@u,@now,@now);
 DECLARE @c int = SCOPE_IDENTITY();
-INSERT INTO [Order] ([OrderDate],[TotalAmount],[Status],[ShippingFullName],[ShippingAddress],[ShippingPhoneNumber],[CustomerId],[CouponQuotaRefunded],[CreatedOn],[ModifiedOn])
-VALUES (@now,100,0,'B71','Addr','09127100001',@c,0,@now,@now);
+INSERT INTO [Order] ([OrderNumber],[OrderDate],[TotalAmount],[Status],[ShippingFullName],[ShippingAddress],[ShippingPhoneNumber],[CustomerId],[CouponQuotaRefunded],[CreatedOn],[ModifiedOn])
+VALUES (N'OSB7100001',@now,100,0,'B71','Addr','09127100001',@c,0,@now,@now);
 DECLARE @o int = SCOPE_IDENTITY();
 INSERT INTO [Invoice] ([OrderId],[InvoiceNumber],[InvoiceDate],[SubTotalAmount],[TaxAmount],[DiscountAmount],[TotalAmount],[Status],[CreatedOn],[ModifiedOn])
 VALUES (@o,'INV-B71',@now,100,0,0,100,0,@now,@now);
 DECLARE @i int = SCOPE_IDENTITY();
-INSERT INTO [Payment] ([Amount],[PaymentDate],[Gateway],[State],[LastStateChangedAtUtc],[InvoiceId],[OrderId],[TransactionId],[CreatedOn],[ModifiedOn])
-VALUES (100,@now,0,2,@now,@i,@o,'B71-TX',@now,@now);
-INSERT INTO [UserSession] ([Id],[UserId],[DeviceId],[CreatedAtUtc],[LastActivityUtc],[AbsoluteExpiryUtc],[Status])
+INSERT INTO [Payment] ([Amount],[PaymentDate],[Gateway],[State],[LastStateChangedAtUtc],[InvoiceId],[OrderId],[TransactionId],[IsActive],[PaymentMethod],[CreatedOn],[ModifiedOn])
+VALUES (100,@now,0,2,@now,@i,@o,'B71-TX',1,0,@now,@now);
+INSERT INTO [UserSessions] ([Id],[UserId],[DeviceId],[CreatedAtUtc],[LastActivityUtc],[AbsoluteExpiryUtc],[Status])
 VALUES (NEWID(),@u,'dev-b71',@now,@now,DATEADD(day,7,@now),1);
-DECLARE @s uniqueidentifier = (SELECT [Id] FROM [UserSession] WHERE [DeviceId] = 'dev-b71');
-INSERT INTO [RefreshToken] ([TokenIdentifier],[SessionId],[UserId],[CreatedAt],[ExpiryDate],[IsRevoked])
-VALUES ('B71-IDENT',@s,@u,@now,DATEADD(day,7,@now),0);
+DECLARE @s uniqueidentifier = (SELECT [Id] FROM [UserSessions] WHERE [DeviceId] = 'dev-b71');
+INSERT INTO [RefreshToken] ([TokenIdentifier],[TokenHash],[FamilyCreatedAt],[AbsoluteExpiry],[SessionId],[UserId],[CreatedAt],[ExpiryDate],[IsRevoked])
+VALUES ('B71-IDENT','legacy-bcrypt-hash',@now,DATEADD(day,30,@now),@s,@u,@now,DATEADD(day,7,@now),0);
 ";
 
     /// <summary>
