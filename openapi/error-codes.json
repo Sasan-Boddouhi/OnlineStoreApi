@@ -1,0 +1,344 @@
+[
+  {
+    "code": "APP_UPDATE_REQUIRED",
+    "status": 426,
+    "message": "نسخهٔ برنامهٔ شما قدیمی است؛ لطفاً به‌روزرسانی کنید.",
+    "type": "urn:onlinestore:error:app-update-required"
+  },
+  {
+    "code": "BANK_TRANSFER_DISABLED",
+    "status": 409,
+    "message": "پرداخت کارت‌به‌کارت در این فروشگاه فعال نیست.",
+    "type": "urn:onlinestore:error:bank-transfer-disabled"
+  },
+  {
+    "code": "BULK_FILTER_REQUIRED",
+    "status": 422,
+    "message": "برای عملیات گروهی، حداقل یک فیلتر الزامی است.",
+    "type": "urn:onlinestore:error:bulk-filter-required"
+  },
+  {
+    "code": "BULK_PRICE_BELOW_MINIMUM",
+    "status": 422,
+    "message": "قیمت جدید کمتر از حداقل مجاز است.",
+    "type": "urn:onlinestore:error:bulk-price-below-minimum"
+  },
+  {
+    "code": "COD_DISABLED",
+    "status": 409,
+    "message": "پرداخت در محل در این فروشگاه فعال نیست.",
+    "type": "urn:onlinestore:error:cod-disabled"
+  },
+  {
+    "code": "CONCURRENCY_CONFLICT",
+    "status": 409,
+    "message": "تغییرات هم‌زمان رخ داده است. لطفاً دوباره تلاش کنید.",
+    "type": "urn:onlinestore:error:concurrency-conflict"
+  },
+  {
+    "code": "COUPON_EXPIRED",
+    "status": 422,
+    "message": "کد تخفیف منقضی شده است.",
+    "type": "urn:onlinestore:error:coupon-expired"
+  },
+  {
+    "code": "COUPON_FIRST_ORDER_ONLY",
+    "status": 422,
+    "message": "این کد تخفیف فقط برای اولین سفارش قابل استفاده است.",
+    "type": "urn:onlinestore:error:coupon-first-order-only"
+  },
+  {
+    "code": "COUPON_LIMIT_REACHED",
+    "status": 422,
+    "message": "ظرفیت استفاده از این کد تخفیف به پایان رسیده است.",
+    "type": "urn:onlinestore:error:coupon-limit-reached"
+  },
+  {
+    "code": "COUPON_MIN_AMOUNT_NOT_MET",
+    "status": 422,
+    "message": "مبلغ سفارش کمتر از حداقل مجاز برای این کد تخفیف است.",
+    "type": "urn:onlinestore:error:coupon-min-amount-not-met"
+  },
+  {
+    "code": "COUPON_NOT_APPLICABLE",
+    "status": 422,
+    "message": "این کد تخفیف شامل کالاهای موجود در سبد خرید شما نمی‌شود.",
+    "type": "urn:onlinestore:error:coupon-not-applicable"
+  },
+  {
+    "code": "COUPON_NOT_STARTED",
+    "status": 422,
+    "message": "این کد تخفیف هنوز فعال نشده است.",
+    "type": "urn:onlinestore:error:coupon-not-started"
+  },
+  {
+    "code": "CURRENT_PASSWORD_INVALID",
+    "status": 400,
+    "message": "رمز عبور فعلی نادرست است.",
+    "type": "urn:onlinestore:error:current-password-invalid"
+  },
+  {
+    "code": "DUPLICATE_PRICE_TIER",
+    "status": 422,
+    "message": "حداقل تعداد در پلکان‌های قیمت نباید تکراری باشد.",
+    "type": "urn:onlinestore:error:duplicate-price-tier"
+  },
+  {
+    "code": "DUPLICATE_RECORD",
+    "status": 409,
+    "message": "رکوردی با همین مشخصات قبلاً ثبت شده است.",
+    "type": "urn:onlinestore:error:duplicate-record"
+  },
+  {
+    "code": "EXCHANGE_RATE_INVALID",
+    "status": 422,
+    "message": "مقدار نرخ ارز نامعتبر است.",
+    "type": "urn:onlinestore:error:exchange-rate-invalid"
+  },
+  {
+    "code": "EXCHANGE_RATE_UNAVAILABLE",
+    "status": 409,
+    "message": "نرخ ارز درخواستی هنوز تنظیم نشده یا در دسترس نیست.",
+    "type": "urn:onlinestore:error:exchange-rate-unavailable"
+  },
+  {
+    "code": "FORBIDDEN",
+    "status": 403,
+    "message": "شما اجازهٔ انجام این عملیات را ندارید.",
+    "type": "urn:onlinestore:error:forbidden"
+  },
+  {
+    "code": "INSUFFICIENT_WALLET_BALANCE",
+    "status": 409,
+    "message": "موجودی کیف پول کافی نیست.",
+    "type": "urn:onlinestore:error:insufficient-wallet-balance"
+  },
+  {
+    "code": "INTERNAL_ERROR",
+    "status": 500,
+    "message": "خطای غیرمنتظره‌ای رخ داد. لطفاً بعداً دوباره تلاش کنید.",
+    "type": "urn:onlinestore:error:internal-error"
+  },
+  {
+    "code": "INVALID_COUPON",
+    "status": 422,
+    "message": "کد تخفیف معتبر نیست.",
+    "type": "urn:onlinestore:error:invalid-coupon"
+  },
+  {
+    "code": "INVALID_QUERY",
+    "status": 400,
+    "message": "پارامترهای فیلتر یا مرتب‌سازی معتبر نیستند.",
+    "type": "urn:onlinestore:error:invalid-query"
+  },
+  {
+    "code": "INVALID_WALLET_AMOUNT",
+    "status": 422,
+    "message": "مبلغ تراکنش کیف پول باید عدد صحیح و معتبر ریال باشد.",
+    "type": "urn:onlinestore:error:invalid-wallet-amount"
+  },
+  {
+    "code": "MARKETPLACE_DISABLED",
+    "status": 409,
+    "message": "حالت مارکت‌پلیس در این فروشگاه غیرفعال است.",
+    "type": "urn:onlinestore:error:marketplace-disabled"
+  },
+  {
+    "code": "METHOD_NOT_ALLOWED",
+    "status": 405,
+    "message": "این متد HTTP برای مسیر درخواستی مجاز نیست.",
+    "type": "urn:onlinestore:error:method-not-allowed"
+  },
+  {
+    "code": "NOT_FOUND",
+    "status": 404,
+    "message": "مورد درخواستی یافت نشد.",
+    "type": "urn:onlinestore:error:not-found"
+  },
+  {
+    "code": "ORDER_NOT_BANK_TRANSFER",
+    "status": 409,
+    "message": "روش پرداخت این سفارش کارت‌به‌کارت نیست.",
+    "type": "urn:onlinestore:error:order-not-bank-transfer"
+  },
+  {
+    "code": "OTP_EXPIRED",
+    "status": 422,
+    "message": "کد تأیید منقضی شده است. کد تازه درخواست کنید.",
+    "type": "urn:onlinestore:error:otp-expired"
+  },
+  {
+    "code": "OTP_INVALID",
+    "status": 422,
+    "message": "کد تأیید نادرست است یا دیگر معتبر نیست.",
+    "type": "urn:onlinestore:error:otp-invalid"
+  },
+  {
+    "code": "OTP_SEND_UNAVAILABLE",
+    "status": 503,
+    "message": "ارسال پیامک تأیید در حال حاضر ممکن نیست. لطفاً بعداً تلاش کنید.",
+    "type": "urn:onlinestore:error:otp-send-unavailable"
+  },
+  {
+    "code": "OTP_TOO_MANY_ATTEMPTS",
+    "status": 429,
+    "message": "تعداد تلاش‌های نادرست بیش از حد مجاز است. کد تازه درخواست کنید.",
+    "type": "urn:onlinestore:error:otp-too-many-attempts"
+  },
+  {
+    "code": "OUTBOX_NOT_FAILED",
+    "status": 409,
+    "message": "فقط پیام‌های ناموفق (Failed) قابل ارسال مجدد هستند.",
+    "type": "urn:onlinestore:error:outbox-not-failed"
+  },
+  {
+    "code": "PAYOUT_NET_CHANGED",
+    "status": 409,
+    "message": "مبلغ خالص تسویه تغییر کرده است؛ فهرست را تازه کنید.",
+    "type": "urn:onlinestore:error:payout-net-changed"
+  },
+  {
+    "code": "PAYOUT_ON_HOLD",
+    "status": 409,
+    "message": "این تسویه هنوز در دورهٔ نگه‌داشت است و قابل پرداخت نیست.",
+    "type": "urn:onlinestore:error:payout-on-hold"
+  },
+  {
+    "code": "PHONE_NOT_VERIFIED",
+    "status": 422,
+    "message": "شماره موبایل تأیید نشده است. ابتدا کد تأیید را وارد کنید.",
+    "type": "urn:onlinestore:error:phone-not-verified"
+  },
+  {
+    "code": "PLATFORM_WAREHOUSE_EXISTS",
+    "status": 409,
+    "message": "انبار پلتفرم از قبل وجود دارد.",
+    "type": "urn:onlinestore:error:platform-warehouse-exists"
+  },
+  {
+    "code": "PROXY_DOMAIN_NOT_ALLOWED",
+    "status": 422,
+    "message": "این دامنه در فهرست فروشگاه‌های مجاز برای سفارش لینکی نیست.",
+    "type": "urn:onlinestore:error:proxy-domain-not-allowed"
+  },
+  {
+    "code": "PROXY_ORDERS_DISABLED",
+    "status": 409,
+    "message": "ماژول خرید با لینک از خارج در این فروشگاه فعال نیست.",
+    "type": "urn:onlinestore:error:proxy-orders-disabled"
+  },
+  {
+    "code": "PROXY_ORDER_INVALID_STATE",
+    "status": 409,
+    "message": "وضعیت فعلی سفارش خرید خارجی اجازهٔ این عملیات را نمی‌دهد.",
+    "type": "urn:onlinestore:error:proxy-order-invalid-state"
+  },
+  {
+    "code": "PROXY_QUOTE_EXPIRED",
+    "status": 409,
+    "message": "مهلت اعتبار پیش‌فاکتور و قفل نرخ ارز به پایان رسیده است؛ لطفاً پیش‌فاکتور تازه دریافت کنید.",
+    "type": "urn:onlinestore:error:proxy-quote-expired"
+  },
+  {
+    "code": "PROXY_URL_INVALID",
+    "status": 422,
+    "message": "نشانی محصول معتبر نیست؛ باید با http یا https شروع شود.",
+    "type": "urn:onlinestore:error:proxy-url-invalid"
+  },
+  {
+    "code": "QUANTITY_INVALID_FOR_UNIT",
+    "status": 422,
+    "message": "مقدار برای واحد این کالا مجاز نیست: کالای عددی فقط عدد صحیح ۱ یا بیشتر، کالای وزنی و حجمی حداکثر دو رقم اعشار.",
+    "type": "urn:onlinestore:error:quantity-invalid-for-unit"
+  },
+  {
+    "code": "RATE_LIMIT_EXCEEDED",
+    "status": 429,
+    "message": "تعداد درخواست‌های شما بیش از حد مجاز است.",
+    "type": "urn:onlinestore:error:rate-limit-exceeded"
+  },
+  {
+    "code": "RESOURCE_IN_USE",
+    "status": 409,
+    "message": "این مورد در بخش‌های دیگر استفاده شده است و قابل حذف نیست.",
+    "type": "urn:onlinestore:error:resource-in-use"
+  },
+  {
+    "code": "ROUTE_NOT_FOUND",
+    "status": 404,
+    "message": "مسیر درخواستی وجود ندارد.",
+    "type": "urn:onlinestore:error:route-not-found"
+  },
+  {
+    "code": "SELLER_BANK_ACCOUNT_REQUIRED",
+    "status": 409,
+    "message": "حساب بانکی فروشنده ثبت یا تأیید نشده است؛ تسویه ممکن نیست.",
+    "type": "urn:onlinestore:error:seller-bank-account-required"
+  },
+  {
+    "code": "SESSION_DEVICE_MISMATCH",
+    "status": 401,
+    "message": "درخواست تازه‌سازی از دستگاه دیگری است؛ نشست باطل شد.",
+    "type": "urn:onlinestore:error:session-device-mismatch"
+  },
+  {
+    "code": "SESSION_NOT_FOUND",
+    "status": 404,
+    "message": "نشست یافت نشد.",
+    "type": "urn:onlinestore:error:session-not-found"
+  },
+  {
+    "code": "SESSION_REVOKED",
+    "status": 401,
+    "message": "نشست شما لغو شده است. لطفاً دوباره وارد شوید.",
+    "type": "urn:onlinestore:error:session-revoked"
+  },
+  {
+    "code": "SHIPPING_METHOD_NOT_AVAILABLE_IN_PROVINCE",
+    "status": 422,
+    "message": "این روش ارسال برای استان انتخاب‌شده در دسترس نیست.",
+    "type": "urn:onlinestore:error:shipping-method-not-available-in-province"
+  },
+  {
+    "code": "TOKEN_EXPIRED",
+    "status": 401,
+    "message": "اعتبار نشست شما به پایان رسیده است. لطفاً توکن را تازه‌سازی کنید.",
+    "type": "urn:onlinestore:error:token-expired"
+  },
+  {
+    "code": "TOKEN_INVALID",
+    "status": 401,
+    "message": "توکن ارسال‌شده معتبر نیست.",
+    "type": "urn:onlinestore:error:token-invalid"
+  },
+  {
+    "code": "TOO_MANY_ATTEMPTS",
+    "status": 429,
+    "message": "تعداد تلاش‌های ناموفق زیاد است. لطفاً پس از چند لحظه دوباره تلاش کنید.",
+    "type": "urn:onlinestore:error:too-many-attempts"
+  },
+  {
+    "code": "UNAUTHENTICATED",
+    "status": 401,
+    "message": "برای دسترسی باید وارد حساب کاربری شوید.",
+    "type": "urn:onlinestore:error:unauthenticated"
+  },
+  {
+    "code": "UNSUPPORTED_MEDIA_TYPE",
+    "status": 415,
+    "message": "نوع محتوای درخواست پشتیبانی نمی‌شود.",
+    "type": "urn:onlinestore:error:unsupported-media-type"
+  },
+  {
+    "code": "USER_IS_SYSTEM",
+    "status": 409,
+    "message": "این حساب سیستمی است و قابل تغییر نیست.",
+    "type": "urn:onlinestore:error:user-is-system"
+  },
+  {
+    "code": "VALIDATION_ERROR",
+    "status": 422,
+    "message": "یک یا چند ورودی معتبر نیست.",
+    "type": "urn:onlinestore:error:validation-error"
+  }
+]

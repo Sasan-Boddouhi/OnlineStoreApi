@@ -1,11 +1,11 @@
-using Application.Entities;
-using Application.Interfaces;
 using Application.Common.Specifications;
+using Application.Entities;
 using Application.Exceptions;
+using Application.Interfaces;
 using AutoMapper;
+using BusinessLogic.DTOs.Address;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
-using BusinessLogic.DTOs.Address;
 
 namespace BusinessLogic.Services.Implementations;
 
@@ -56,11 +56,16 @@ public sealed class AddressService : IAddressService
 
             return _mapper.Map<AddressDto>(address);
         }
+        catch (AppException)
+        {
+            await _unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw;
+        }
         catch (Exception ex)
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             _logger.LogError(ex, "Failed to create address for user {UserId}", userId);
-            throw new BusinessException("خطا در ایجاد آدرس", "ADDRESS_CREATE_ERROR");
+            throw;
         }
     }
 
@@ -78,17 +83,16 @@ public sealed class AddressService : IAddressService
     {
         _logger.LogInformation("Updating address {AddressId} for user {UserId}", addressId, userId);
 
+        var address = await _unitOfWork.Repository<Address>().GetByIdAsync(addressId, cancellationToken);
+        if (address == null)
+            return null;
+
+        if (address.UserId != userId)
+            throw new ForbiddenException("شما مجاز به ویرایش این آدرس نیستید.", "ADDRESS_FORBIDDEN");
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            var address = await _unitOfWork.Repository<Address>().GetByIdAsync(addressId, cancellationToken);
-            if (address == null)
-                return null;
-
-            // Check ownership
-            if (address.UserId != userId)
-                throw new ForbiddenException("شما مجاز به ویرایش این آدرس نیستید.", "ADDRESS_FORBIDDEN");
-
             if (dto.IsDefault)
             {
                 await ResetDefaultAddresses(userId, cancellationToken);
@@ -104,7 +108,7 @@ public sealed class AddressService : IAddressService
 
             return _mapper.Map<AddressDto>(address);
         }
-        catch (AppException)
+        catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
@@ -115,18 +119,41 @@ public sealed class AddressService : IAddressService
     {
         _logger.LogInformation("Deleting address {AddressId} for user {UserId}", addressId, userId);
 
+        // Phase 17 (Batch 113): بررسی وجود، مالکیت و وابستگی انبار پیش از بازکردن تراکنش.
+        var address = await _unitOfWork.Repository<Address>().GetByIdAsync(addressId, cancellationToken);
+        if (address == null)
+            return false;
+
+        if (address.UserId != userId)
+            throw new ForbiddenException("شما مجاز به حذف این آدرس نیستید.", "ADDRESS_FORBIDDEN");
+
+        var warehouseRepo = _unitOfWork.Repository<Warehouse>();
+        if (warehouseRepo is not null && await warehouseRepo.AnyAsync(w => w.AddressId == addressId, cancellationToken))
+            throw new ConflictException("این آدرس به یک انبار متصل است و قابل حذف نیست.", "ADDRESS_IN_USE_BY_WAREHOUSE");
+
+        var wasDefault = address.IsDefault;
+
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
         try
         {
-            var address = await _unitOfWork.Repository<Address>().GetByIdAsync(addressId, cancellationToken);
-            if (address == null)
-                return false;
-
-            // Check ownership
-            if (address.UserId != userId)
-                throw new ForbiddenException("شما مجاز به حذف این آدرس نیستید.", "ADDRESS_FORBIDDEN");
-
             _unitOfWork.Repository<Address>().Delete(address);
+
+            if (wasDefault)
+            {
+                var fallback = await _unitOfWork.Repository<Address>().FirstOrDefaultAsync(
+                    new Spec<Address>()
+                        .Where(a => a.UserId == userId && a.AddressId != addressId)
+                        .OrderByDescending(a => a.AddressId)
+                        .AsTracking(),
+                    cancellationToken);
+
+                if (fallback is not null)
+                {
+                    fallback.IsDefault = true;
+                    _unitOfWork.Repository<Address>().Update(fallback);
+                }
+            }
+
             await _unitOfWork.SaveChangesAsync(cancellationToken);
             await _unitOfWork.CommitTransactionAsync(cancellationToken);
 
@@ -134,7 +161,7 @@ public sealed class AddressService : IAddressService
 
             return true;
         }
-        catch (AppException)
+        catch
         {
             await _unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;

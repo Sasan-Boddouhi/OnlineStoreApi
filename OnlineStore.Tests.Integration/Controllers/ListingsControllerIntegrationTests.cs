@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Listing;
 using DataLayer.Context;
@@ -8,6 +5,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -28,10 +28,10 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             DateOfBirth = "1370/01/01"
         };
 
-        var response = await Client.PostAsJsonAsync("/api/v1/auth/register", registerData);
+        var response = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         response.EnsureSuccessStatusCode();
 
-        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
         var db = GetService<AppDbContext>();
         var user = await db.User.FirstAsync(u => u.PhoneNumber == phone);
 
@@ -54,7 +54,6 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
         var product = new Product
         {
             Name = "P-" + Guid.NewGuid().ToString("N"),
-            Price = 100,
             SubcategoryId = 1,
             Unit = UnitOfMeasurement.Piece
         };
@@ -98,7 +97,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             Status = SellerProductStatus.Active
         };
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto);
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var reloaded = await db.SellerProduct.AsNoTracking().FirstAsync(l => l.ListingId == listing.ListingId);
@@ -132,7 +131,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             Status = SellerProductStatus.Active
         };
 
-        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto);
+        var response = await Client.PutAsJsonAsync($"/api/v1/listings/{listing.ListingId}", updateDto, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
@@ -161,7 +160,7 @@ public class ListingsControllerIntegrationTests : ControllerIntegrationTestBase
             Price = 175
         };
 
-        var response = await Client.PatchAsJsonAsync($"/api/v1/listings/{listing.ListingId}/price", patchDto);
+        var response = await Client.PatchAsJsonAsync($"/api/v1/listings/{listing.ListingId}/price", patchDto, TestJson.Options);
 
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
         var reloaded = await db.SellerProduct.AsNoTracking().FirstAsync(l => l.ListingId == listing.ListingId);

@@ -1,4 +1,4 @@
-﻿using Application.Options;
+using Application.Options;
 using StackExchange.Redis;
 
 namespace Online_Store_Application.Extensions;

@@ -8,7 +8,6 @@ public class PayoutProfile : Profile
 {
     public PayoutProfile()
     {
-        CreateMap<SellerPayout, SellerPayoutDto>()
-            .ForMember(d => d.Status, opt => opt.MapFrom(s => s.Status.ToString()));
+        CreateMap<SellerPayout, SellerPayoutDto>();
     }
 }

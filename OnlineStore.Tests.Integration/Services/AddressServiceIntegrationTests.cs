@@ -25,7 +25,6 @@ public class AddressServiceIntegrationTests : BaseIntegrationTest
             LastName = "Test",
             PhoneNumber = $"0912{new Random().Next(1000000, 9999999)}",
             PasswordHash = "hash",
-            UserType = UserType.Customer,
             SecurityStamp = Guid.NewGuid().ToString()
         };
         DbContext.User.Add(user);
@@ -154,7 +153,8 @@ public class AddressServiceIntegrationTests : BaseIntegrationTest
         updated.IsDefault.Should().BeTrue();
 
         var fromDb = await DbContext.Address.FindAsync(created.AddressId);
-        fromDb.Plaque.Should().Be("99");
+        fromDb.Should().NotBeNull();
+        fromDb!.Plaque.Should().Be("99");
     }
 
     [Fact]

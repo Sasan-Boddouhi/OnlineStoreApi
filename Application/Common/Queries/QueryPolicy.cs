@@ -1,4 +1,4 @@
-﻿
+
 namespace Application.Common.Queries;
 
 public static class QueryPolicy

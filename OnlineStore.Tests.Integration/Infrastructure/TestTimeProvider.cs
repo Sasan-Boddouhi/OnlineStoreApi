@@ -1,4 +1,4 @@
-﻿namespace OnlineStore.Tests.Integration.Infrastructure;
+namespace OnlineStore.Tests.Integration.Infrastructure;
 
 /// <summary>
 /// Phase 9 (R44) — ساعت قابل کنترل برای تست job پاک‌سازی.

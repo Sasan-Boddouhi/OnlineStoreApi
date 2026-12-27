@@ -1,7 +1,7 @@
-﻿using Application.Entities;
+using Application.Entities;
 using AutoMapper;
-using BusinessLogic.DTOs.City;
 using BusinessLogic.Common.Mapping;
+using BusinessLogic.DTOs.City;
 
 namespace BusinessLogic.Profiles;
 

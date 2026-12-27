@@ -19,6 +19,9 @@ namespace OnlineStore.Tests.Unit.Services;
 
 public class AuthServiceTests
 {
+    /// <summary>F-20: اطلاعات اتصالی که کنترلر از خود درخواست HTTP می‌خواند.</summary>
+    private static readonly ClientRequestInfo Client = new("203.0.113.9", "unit-test-agent/1.0");
+
     private readonly Mock<IUnitOfWork> _uowMock;
     private readonly Mock<IJwtTokenService> _jwtMock;
     private readonly Mock<IPasswordHasher> _hasherMock;
@@ -73,8 +76,19 @@ public class AuthServiceTests
             _jwtMock.Object,
             _hasherMock.Object,
             _mapperMock.Object,
-            _loggerMock.Object);
+            _loggerMock.Object,
+            TimeProvider.System,
+            Microsoft.Extensions.Options.Options.Create(new Application.Options.UserSessionOptions()),
+            // Batch 46 (N9): AuthService now needs IOtpService for the verified-phone check at registration.
+            // These tests are about roles, conflicts and tokens, so the verification is accepted here;
+            // the check itself is covered by OtpServiceTests and AuthOtpIntegrationTests.
+            _otpMock.Object,
+            // Batch 47 (SEC-03): the login throttle replaces the stored account lock.
+            _throttleMock.Object);
     }
+
+    private readonly Mock<IOtpService> _otpMock = new();
+    private readonly Mock<ILoginThrottle> _throttleMock = new();
 
     // ---------------------------------------------------------------
     // REGISTER - SUCCESS
@@ -103,7 +117,7 @@ public class AuthServiceTests
 
         _mapperMock.Setup(m => m.Map<UserDto>(It.IsAny<User>())).Returns(new UserDto { PhoneNumber = dto.PhoneNumber });
 
-        var result = await _service.RegisterAsync(dto);
+        var result = await _service.RegisterAsync(dto, Client);
 
         result.Should().NotBeNull();
         result.AccessToken.Should().Be("access");
@@ -114,7 +128,7 @@ public class AuthServiceTests
     // REGISTER - DUPLICATE PHONE
     // ---------------------------------------------------------------
     [Fact]
-    public async Task RegisterAsync_DuplicatePhone_ThrowsBusinessException()
+    public async Task RegisterAsync_DuplicatePhone_ThrowsConflictException()
     {
         var dto = new RegisterDto
         {
@@ -127,18 +141,57 @@ public class AuthServiceTests
         _userRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()))
                      .ReturnsAsync(true);
 
-        Func<Task> act = () => _service.RegisterAsync(dto);
-        await act.Should().ThrowAsync<BusinessException>()
+        Func<Task> act = () => _service.RegisterAsync(dto, Client);
+        // Batch 11b: duplicate phone is a ConflictException (409); it was a BusinessException (400).
+        await act.Should().ThrowAsync<ConflictException>()
                  .WithMessage("*شماره تماس تکراری*");
 
         _uowMock.Verify(u => u.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // ---------------------------------------------------------------
+    // REGISTER - PHONE VERIFICATION (Batch 46)
+    // ---------------------------------------------------------------
+    [Fact]
+    public async Task RegisterAsync_WithoutVerifiedPhone_ThrowsPhoneNotVerified_BeforeLookingUpTheAccount()
+    {
+        var dto = new RegisterDto { PhoneNumber = "+98 912 111 1111", FirstName = "A", LastName = "B", Password = "Strong@123" };
+        _otpMock.Setup(o => o.ConsumeVerificationAsync("09121111111", OtpPurpose.Register, null, It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new UnprocessableEntityException(ErrorCodes.PhoneNotVerified.Message, ErrorCodes.PhoneNotVerified.Code));
+
+        var act = () => _service.RegisterAsync(dto, Client);
+
+        (await act.Should().ThrowAsync<UnprocessableEntityException>()).Which.Code.Should().Be("PHONE_NOT_VERIFIED");
+        _userRepoMock.Verify(r => r.AnyAsync(It.IsAny<Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>()), Times.Never,
+            "no account lookup without a verified phone (no enumeration through register)");
+        _userRepoMock.Verify(r => r.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()), Times.Never);
+        _uowMock.Verify(u => u.RollbackTransactionAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RegisterAsync_WithVerifiedPhone_CreatesAConfirmedUser()
+    {
+        var dto = new RegisterDto { PhoneNumber = "09121111112", FirstName = "A", LastName = "B", Password = "Strong@123", PhoneVerificationToken = "tok" };
+        _userRepoMock.Setup(r => r.AnyAsync(It.IsAny<Expression<Func<User, bool>>>(), It.IsAny<CancellationToken>())).ReturnsAsync(false);
+        _hasherMock.Setup(h => h.Hash(It.IsAny<string>())).Returns("hashed");
+        _jwtMock.Setup(j => j.GenerateRefreshToken()).Returns("refresh_raw");
+        _jwtMock.Setup(j => j.GenerateToken(It.IsAny<List<Claim>>())).Returns("access");
+        _mapperMock.Setup(m => m.Map<UserDto>(It.IsAny<User>())).Returns(new UserDto());
+        User? added = null;
+        _userRepoMock.Setup(r => r.AddAsync(It.IsAny<User>(), It.IsAny<CancellationToken>()))
+            .Callback<User, CancellationToken>((u, _) => added = u).Returns(Task.CompletedTask);
+
+        await _service.RegisterAsync(dto, Client);
+
+        _otpMock.Verify(o => o.ConsumeVerificationAsync("09121111112", OtpPurpose.Register, "tok", It.IsAny<CancellationToken>()), Times.Once);
+        added!.PhoneNumberConfirmed.Should().BeTrue();
+    }
+
+    // ---------------------------------------------------------------
     // RBAC - MULTI ROLE CLAIMS (Phase 1)
     // ---------------------------------------------------------------
     [Fact]
-    public async Task RegisterAsync_UserHasMultipleRoles_EmitsOneRoleClaimPerRole_AdminFirst()
+    public async Task RegisterAsync_UserHasMultipleRoles_EmitsOneRoleClaimPerRole_WithoutRoleRanking()
     {
         var dto = new RegisterDto
         {
@@ -161,7 +214,7 @@ public class AuthServiceTests
             .ReturnsAsync(new List<UserRole>
             {
                 new() { UserId = 1, Role = new Role { Code = "Seller", DisplayName = "Seller" } },
-                new() { UserId = 1, Role = new Role { Code = "Admin", DisplayName = "Admin" } }
+                new() { UserId = 1, Role = new Role { Code = "Manager", DisplayName = "Manager" } }
             });
 
         List<Claim>? captured = null;
@@ -169,13 +222,14 @@ public class AuthServiceTests
                 .Callback<List<Claim>>(claims => captured = claims)
                 .Returns("access");
 
-        await _service.RegisterAsync(dto);
+        await _service.RegisterAsync(dto, Client);
 
         captured.Should().NotBeNull();
         var roleClaims = captured!.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
 
-        roleClaims.Should().BeEquivalentTo(new[] { "Admin", "Seller" });
-        roleClaims[0].Should().Be("Admin", "ترتیب سازگار با EnsureAdmin: Admin/Manager اول");
+        roleClaims.Should().BeEquivalentTo(new[] { "Manager", "Seller" });
+        roleClaims[0].Should().Be("Manager",
+            "Batch 57: نقش‌ها الفبایی‌اند؛ رتبه‌بندی قدیمی Admin/Manager/... حذف شد");
     }
 
     [Fact]
@@ -202,7 +256,7 @@ public class AuthServiceTests
                 .Callback<List<Claim>>(claims => captured = claims)
                 .Returns("access");
 
-        await _service.RegisterAsync(dto);
+        await _service.RegisterAsync(dto, Client);
 
         var roleClaims = captured!.Where(c => c.Type == ClaimTypes.Role).Select(c => c.Value).ToList();
         roleClaims.Should().ContainSingle().Which.Should().Be("Customer");
@@ -222,7 +276,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
 
@@ -241,11 +294,22 @@ public class AuthServiceTests
         _sessionRepoMock.Setup(r => r.ListAsync(It.IsAny<Spec<UserSession>>(), It.IsAny<CancellationToken>()))
                         .ReturnsAsync(new List<UserSession>());
 
-        var result = await _service.LoginAsync(loginDto);
+        UserSession? created = null;
+        _sessionRepoMock.Setup(r => r.AddAsync(It.IsAny<UserSession>(), It.IsAny<CancellationToken>()))
+                        .Callback<UserSession, CancellationToken>((s, _) => created = s)
+                        .Returns(Task.CompletedTask);
+
+        var result = await _service.LoginAsync(loginDto, Client);
 
         result.Should().NotBeNull();
         result!.AccessToken.Should().Be("access");
         result.RefreshToken.Should().Be("refresh_raw");
+
+        // F-20: IP و User-Agent نشست از اتصال می‌آیند، نه از بدنهٔ درخواست.
+        created.Should().NotBeNull();
+        created!.IpAddress.Should().Be(Client.IpAddress);
+        created.UserAgent.Should().Be(Client.UserAgent);
+        created.DeviceId.Should().Be("dev");
     }
 
     // ---------------------------------------------------------------
@@ -262,7 +326,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var loginDto = new LoginDto { PhoneNumber = "09121111111", Password = "123456", DeviceId = "dev" };
@@ -289,7 +352,7 @@ public class AuthServiceTests
 
         // ListAsync برای RefreshTokenEntity قبلاً به صورت خالی تنظیم شده، می‌توانیم همان را نگه داریم
 
-        var result = await _service.LoginAsync(loginDto);
+        var result = await _service.LoginAsync(loginDto, Client);
 
         result.Should().NotBeNull();
         result!.AccessToken.Should().Be("access");
@@ -315,7 +378,6 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var loginDto = new LoginDto { PhoneNumber = "09120000000", Password = "wrong" };
@@ -324,7 +386,7 @@ public class AuthServiceTests
                      .ReturnsAsync(user);
         _hasherMock.Setup(h => h.Verify(loginDto.Password, user.PasswordHash)).Returns(false);
 
-        var result = await _service.LoginAsync(loginDto);
+        var result = await _service.LoginAsync(loginDto, Client);
         result.Should().BeNull();
 
         user.FailedLoginAttempts.Should().Be(1);
@@ -332,10 +394,10 @@ public class AuthServiceTests
     }
 
     // ---------------------------------------------------------------
-    // LOGIN - USER LOCKED OUT
+    // LOGIN - THROTTLE (Batch 47, SEC-03: replaces the 15-minute account lock)
     // ---------------------------------------------------------------
     [Fact]
-    public async Task LoginAsync_UserLockedOut_ThrowsLockedOutException()
+    public async Task Batch47_LoginAsync_WhileThePhoneAndIpAreThrottled_Answers429TooManyAttempts_BeforeCheckingThePassword()
     {
         var user = new User
         {
@@ -345,21 +407,25 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
-            SecurityStamp = "stamp",
-            LockoutEnd = DateTime.UtcNow.AddMinutes(10)
+            SecurityStamp = "stamp"
         };
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
                      .ReturnsAsync(user);
+        // a lock left over from before Batch 47 must not lock the account by itself
+        user.LockoutEnd = DateTime.UtcNow.AddMinutes(10);
+        _throttleMock.Setup(t => t.GetRetryAfter("09120000000", Client.IpAddress)).Returns(TimeSpan.FromSeconds(45));
 
-        var act = async () => await _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "any" });
-        var ex = await act.Should().ThrowAsync<LockedOutException>();
-        ex.Which.StatusCode.Should().Be(403);
-        ex.Which.RemainingSeconds.Should().BeGreaterThan(0);
+        var act = () => _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "correct" }, Client);
+        var ex = await act.Should().ThrowAsync<TooManyRequestsException>();
+
+        ex.Which.StatusCode.Should().Be(429);
+        ex.Which.Code.Should().Be("TOO_MANY_ATTEMPTS");
+        ex.Which.RetryAfterSeconds.Should().Be(45);
+        _hasherMock.Verify(h => h.Verify(It.IsAny<string>(), It.IsAny<string>()), Times.Never, "a throttled request costs no BCrypt work");
     }
 
     [Fact]
-    public async Task LoginAsync_LockoutExpired_ResetsFailedAttemptsAndAllowsLogin()
+    public async Task Batch47_LoginAsync_WrongPassword_CountsOneFailureForTheCanonicalPhoneAndIp()
     {
         var user = new User
         {
@@ -369,10 +435,47 @@ public class AuthServiceTests
             PhoneNumber = "09120000000",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
+            SecurityStamp = "stamp"
+        };
+        _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
+                     .ReturnsAsync(user);
+        _hasherMock.Setup(h => h.Verify(It.IsAny<string>(), user.PasswordHash)).Returns(false);
+
+        // directive 2: the same phone in another format is the same throttle key (shared normaliser).
+        var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "+98 912 000 0000", Password = "wrong" }, Client);
+
+        result.Should().BeNull();
+        _throttleMock.Verify(t => t.RecordFailure("09120000000", Client.IpAddress), Times.Once);
+        _throttleMock.Verify(t => t.RecordSuccess(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Batch47_LoginAsync_UnknownPhone_CountsAFailureToo_AndCostsTheSameHashCheck()
+    {
+        _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
+                     .ReturnsAsync((User?)null);
+
+        var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "09120009999", Password = "wrong" }, Client);
+
+        result.Should().BeNull();
+        _throttleMock.Verify(t => t.RecordFailure("09120009999", Client.IpAddress), Times.Once, "an unknown phone is throttled exactly like a known one");
+        _hasherMock.Verify(h => h.Verify("wrong", It.IsAny<string>()), Times.Once, "same BCrypt work as for a real account");
+    }
+
+    [Fact]
+    public async Task LoginAsync_ALockLeftFromBeforeBatch47_IsClearedByASuccessfulLogin()
+    {
+        var user = new User
+        {
+            UserId = 1,
+            FirstName = "Test",
+            LastName = "User",
+            PhoneNumber = "09120000000",
+            PasswordHash = "hashed",
+            IsActive = true,
             SecurityStamp = "stamp",
             FailedLoginAttempts = 5,
-            LockoutEnd = DateTime.UtcNow.AddMinutes(-5) // Expired 5 min ago
+            LockoutEnd = DateTime.UtcNow.AddMinutes(10) // written by the old rule
         };
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
                      .ReturnsAsync(user);
@@ -382,11 +485,12 @@ public class AuthServiceTests
         _sessionRepoMock.Setup(r => r.ListAsync(It.IsAny<Spec<UserSession>>(), It.IsAny<CancellationToken>()))
                         .ReturnsAsync(new List<UserSession>());
 
-        var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "correct_pass" });
+        var result = await _service.LoginAsync(new LoginDto { PhoneNumber = "09120000000", Password = "correct_pass" }, Client);
 
-        result.Should().NotBeNull();
+        result.Should().NotBeNull("the correct password is no longer refused by a stored lock");
         user.LockoutEnd.Should().BeNull();
         user.FailedLoginAttempts.Should().Be(0);
+        _throttleMock.Verify(t => t.RecordSuccess("09120000000", Client.IpAddress), Times.Once);
     }
 
     // ---------------------------------------------------------------
@@ -398,7 +502,7 @@ public class AuthServiceTests
         _userRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<User>>(), It.IsAny<CancellationToken>()))
                      .ReturnsAsync((User?)null);
 
-        var result = await _service.LoginAsync(new LoginDto());
+        var result = await _service.LoginAsync(new LoginDto(), Client);
         result.Should().BeNull();
     }
 
@@ -418,7 +522,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var session = new UserSession
@@ -433,7 +536,6 @@ public class AuthServiceTests
         var refreshEntity = new RefreshTokenEntity
         {
             TokenIdentifier = identifier,
-            TokenHash = "hashed_refresh",
             IsRevoked = false,
             Session = session,
             SessionId = session.Id,
@@ -452,7 +554,6 @@ public class AuthServiceTests
         mockRefreshRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(refreshEntity);
 
-        _hasherMock.Setup(h => h.Verify(rawToken, refreshEntity.TokenHash)).Returns(true);
         _hasherMock.Setup(h => h.Hash(It.IsAny<string>())).Returns("new_hashed_refresh");
         _jwtMock.Setup(j => j.GenerateToken(It.IsAny<List<Claim>>())).Returns("new_access");
         _jwtMock.Setup(j => j.GenerateRefreshToken()).Returns("new_raw_refresh");
@@ -469,6 +570,59 @@ public class AuthServiceTests
         result!.AccessToken.Should().Be("new_access");
         result.RefreshToken.Should().Be("new_raw_refresh");
         refreshEntity.IsRevoked.Should().BeTrue();
+    }
+
+    /// <summary>
+    /// Batch 71 (SEC-14): شناسهٔ ذخیره‌شدهٔ خراب (Base64 نامعتبر) نباید استثنا بدهد؛
+    /// عدم تطابق ثابت‌زمان حساب می‌شود و مثل امضای نامعتبر، نشست باطل می‌شود.
+    /// </summary>
+    [Fact]
+    public async Task RefreshTokenAsync_CorruptStoredIdentifier_IsRejectedWithoutThrowing()
+    {
+        var rawToken = "valid_raw_refresh";
+        var user = new User
+        {
+            UserId = 1,
+            FirstName = "Test",
+            LastName = "User",
+            PhoneNumber = "09121111111",
+            PasswordHash = "hashed",
+            IsActive = true,
+            SecurityStamp = "stamp"
+        };
+        var session = new UserSession
+        {
+            Id = Guid.NewGuid(),
+            UserId = 1,
+            Status = UserSession.SessionStatus.Active,
+            CreatedAtUtc = DateTime.UtcNow,
+            LastActivityUtc = DateTime.UtcNow,
+            AbsoluteExpiryUtc = DateTime.UtcNow.AddDays(30)
+        };
+        var refreshEntity = new RefreshTokenEntity
+        {
+            Id = 7,
+            TokenIdentifier = "not-a-base64-identifier!",
+            IsRevoked = false,
+            Session = session,
+            SessionId = session.Id,
+            User = user,
+            UserId = user.UserId,
+            ExpiryDate = DateTime.UtcNow.AddDays(7)
+        };
+
+        var mockRefreshRepo = new Mock<IGenericRepository<RefreshTokenEntity>>();
+        mockRefreshRepo.Setup(r => r.ListAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync(new List<RefreshTokenEntity>());
+        mockRefreshRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
+                       .ReturnsAsync(refreshEntity);
+        _uowMock.Setup(u => u.Repository<RefreshTokenEntity>()).Returns(mockRefreshRepo.Object);
+        _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
+
+        var result = await _service.RefreshTokenAsync(rawToken);
+
+        result.Should().BeNull();
+        session.Status.Should().Be(UserSession.SessionStatus.Revoked);
     }
 
     // ---------------------------------------------------------------
@@ -502,7 +656,6 @@ public class AuthServiceTests
             PhoneNumber = "09121111111",
             PasswordHash = "hashed",
             IsActive = true,
-            UserType = UserType.Customer,
             SecurityStamp = "stamp"
         };
         var session = new UserSession
@@ -517,7 +670,6 @@ public class AuthServiceTests
         var refreshEntity = new RefreshTokenEntity
         {
             TokenIdentifier = identifier,
-            TokenHash = "hashed_refresh",
             IsRevoked = true,
             ReplacedByTokenId = null,
             Session = session,
@@ -534,7 +686,6 @@ public class AuthServiceTests
 
         mockRefreshRepo.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<RefreshTokenEntity>>(), It.IsAny<CancellationToken>()))
                        .ReturnsAsync(refreshEntity);
-        _hasherMock.Setup(h => h.Verify(rawToken, refreshEntity.TokenHash)).Returns(true);
 
         var result = await _service.RefreshTokenAsync(rawToken);
         result.Should().BeNull();

@@ -4,7 +4,7 @@ using DataLayer.Repositories.Implementations;
 using Microsoft.EntityFrameworkCore.Storage;
 using System.Collections.Concurrent;
 
-namespace DataLayer.Repositories
+namespace DataLayer.Repositories.Implementations
 {
     public class UnitOfWork : IUnitOfWork
     {
@@ -46,8 +46,9 @@ namespace DataLayer.Repositories
         public async Task BeginTransactionAsync(
             CancellationToken cancellationToken = default)
         {
+            // Batch 91 (F-48): جلوگیری از تراکنش تودرتوی بی‌صدا که در آن Commit/Rollback داخلی، تراکنش بیرونی را می‌بندد.
             if (_transaction != null)
-                return;
+                throw new InvalidOperationException("A database transaction is already in progress on this UnitOfWork.");
 
             _transaction = await _context.Database
                 .BeginTransactionAsync(cancellationToken);

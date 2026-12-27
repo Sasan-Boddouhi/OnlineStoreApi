@@ -1,8 +1,8 @@
-﻿// BusinessLogic/Validators/Users/UpdateUserDtoValidator.cs
-using FluentValidation;
+// BusinessLogic/Validators/Users/UpdateUserDtoValidator.cs
 using BusinessLogic.DTOs.User;
+using BusinessLogic.Validators.Common;
+using FluentValidation;
 using System.Globalization;
-using BusinessLogic.Common.Validation;
 
 namespace BusinessLogic.Validators.Users;
 
@@ -23,7 +23,7 @@ public class UpdateUserDtoValidator : AbstractValidator<UpdateUserDto>
 
         RuleFor(x => x.PhoneNumber)
             .NotEmpty().WithMessage("شماره تماس الزامی است")
-            .Matches(@"^09\d{9}$").WithMessage("شماره موبایل معتبر نیست (مثال: 09123456789)");
+            .MustBeIranianMobile(); // Batch 48b: همان قاعدهٔ مشترک؛ +98… هم پذیرفته و در سرویس نرمال می‌شود
 
         RuleFor(x => x.Email)
             .EmailAddress().When(x => !string.IsNullOrEmpty(x.Email))

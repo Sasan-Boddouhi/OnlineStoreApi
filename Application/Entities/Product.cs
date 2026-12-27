@@ -19,23 +19,53 @@ namespace Application.Entities
         public required string Name { get; set; }
         [MaxLength(250)]
         public string? Description { get; set; }
+
+        // ---------------- Phase 16 (Batch 97): محتوای غنی محصول و سئو ----------------
+
+        [MaxLength(500)]
+        public string? ShortDescription { get; set; }
+
+        public string? FullDescription { get; set; }
+
+        [MaxLength(200)]
+        public string? MetaTitle { get; set; }
+
+        [MaxLength(500)]
+        public string? MetaDescription { get; set; }
+
+        /// <summary>راهنمای سایز (پوشاک) یا مشخصات/جداول JSON دلخواه هر صنف.</summary>
+        public string? SizeGuideOrSpecJson { get; set; }
+
+        /// <summary>متن نرمال‌شدهٔ فارسی برای جست‌وجوی سریع (ی/ک و ارقام یکدست).</summary>
+        [MaxLength(500)]
+        public string? NormalizedSearchText { get; set; }
+
+        /// <summary>
+        /// Batch 61 (S3، S9، PM-02): شناسهٔ یکتای سئو. در ساخت/ویرایش از نام ساخته می‌شود و برای رکوردهای
+        /// قدیمی در مایگریشن پر می‌شود. قیمت، بارکد، تصویر شاخص و تاریخ انقضا دیگر روی محصول نیستند:
+        /// قیمت و موجودی از پیشنهاد فروش، بارکد از واریانت، و تصویر شاخص از گالری خوانده می‌شوند.
+        /// </summary>
         [Required]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal Price { get; set; }
+        [MaxLength(120)]
+        public string Slug { get; set; } = "product-" + Guid.NewGuid().ToString("N")[..12];
 
         [Required]
         public UnitOfMeasurement Unit { get; set; }
-        [MaxLength(20)]
-        public string? Barcode { get; set; }
-        [MaxLength(500)]
-        public string? ImageUrl { get; set; }
-        public DateTime? ExpirationDate { get; set; }
 
-        [Required]
-        public required int SubcategoryId { get; set; }
+        /// <summary>Phase 17 (Batch 115): زیردسته‌بندی کلاسیک اختیاری است تا محصولات بتوانند مستقیم روی درخت ProductCategory قرار بگیرند.</summary>
+        public int? SubcategoryId { get; set; }
 
         [ForeignKey("SubcategoryId")]
-        public virtual ProductSubcategory Subcategory { get; set; } = null!;
+        public virtual ProductSubcategory? Subcategory { get; set; }
+
+        /// <summary>
+        /// Phase 16 (Batch 95): پیوند مستقیم محصول به گرهٔ درخت دسته‌بندی چندسطحی.
+        /// اگر در ساخت محصول ارسال نشود، به‌طور خودکار برابر <c>Subcategory.CategoryId</c> تنظیم می‌شود.
+        /// </summary>
+        public int? CategoryId { get; set; }
+
+        [ForeignKey(nameof(CategoryId))]
+        public virtual ProductCategory? Category { get; set; }
 
         public int? BrandId { get; set; }
 
@@ -53,6 +83,13 @@ namespace Application.Entities
 
         /// <summary>Phase 6: تعریف ویژگی‌های محصول (رنگ، سایز، ...).</summary>
         public virtual ICollection<ProductAttribute> Attributes { get; set; } = new HashSet<ProductAttribute>();
+
+        /// <summary>Phase 16 (Batch 96): مشخصات فنی ساختاریافتهٔ محصول.</summary>
+        public virtual ICollection<ProductSpecValue> SpecValues { get; set; } = new HashSet<ProductSpecValue>();
+
+        /// <summary>Phase 17 (Batch 101): برچسب‌ها و عضویت در کالکشن‌های فروش.</summary>
+        public virtual ICollection<ProductTagLink> TagLinks { get; set; } = new HashSet<ProductTagLink>();
+        public virtual ICollection<ProductCollectionItem> CollectionItems { get; set; } = new HashSet<ProductCollectionItem>();
 
         /// <summary>Phase 7: نظرات تأییدشده مبنای محاسبهٔ میانگین امتیاز هستند.</summary>
         public virtual ICollection<ProductReview> Reviews { get; set; } = new HashSet<ProductReview>();

@@ -1,3 +1,5 @@
+using Application.Entities;
+
 namespace BusinessLogic.DTOs.Product
 {
     public class ProductVariantDto
@@ -8,6 +10,10 @@ namespace BusinessLogic.DTOs.Product
         public string? Sku { get; set; }
         public string? Barcode { get; set; }
         public bool IsActive { get; set; }
+        public int? WeightGrams { get; set; }
+        public decimal? LengthCm { get; set; }
+        public decimal? WidthCm { get; set; }
+        public decimal? HeightCm { get; set; }
         public List<VariantAttributeDto> Attributes { get; set; } = new();
         public List<VariantListingDto> Listings { get; set; } = new();
     }
@@ -18,6 +24,10 @@ namespace BusinessLogic.DTOs.Product
         public int SellerId { get; set; }
         public string SellerStoreName { get; set; } = null!;
         public decimal Price { get; set; }
+        public decimal? CompareAtPrice { get; set; }
+        public int? DiscountPercent { get; set; }
+        public DateTime? SaleStartsAtUtc { get; set; }
+        public DateTime? SaleEndsAtUtc { get; set; }
         public decimal AvailableQuantity { get; set; }
     }
 
@@ -25,7 +35,7 @@ namespace BusinessLogic.DTOs.Product
     {
         public int AttributeId { get; set; }
         public string Name { get; set; } = null!;
-        public string Type { get; set; } = null!;
+        public AttributeType Type { get; set; }
         public string Value { get; set; } = null!;
     }
 }

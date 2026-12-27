@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.Cart
+namespace BusinessLogic.DTOs.Cart
 {
     public class AddCartItemDto
     {

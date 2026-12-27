@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.Media
+namespace BusinessLogic.DTOs.Media
 {
     public class ProductImageDto
     {
@@ -8,5 +8,6 @@
         public string? Alt { get; set; }
         public int SortOrder { get; set; }
         public bool IsPrimary { get; set; }
+        public int? VariantId { get; set; }
     }
 }

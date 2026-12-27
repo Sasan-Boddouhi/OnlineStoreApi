@@ -1,4 +1,4 @@
-﻿using Application.Models.Metrics;
+using Application.Models.Metrics;
 
 namespace Application.Interfaces;
 

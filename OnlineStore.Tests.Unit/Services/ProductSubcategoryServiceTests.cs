@@ -1,4 +1,4 @@
-﻿using System.Linq.Expressions;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Interfaces;
 using AutoMapper;
@@ -7,7 +7,7 @@ using BusinessLogic.Services.Implementations;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
-using Application.Common.Specifications;
+using System.Linq.Expressions;
 
 namespace OnlineStore.Tests.Unit.Services;
 

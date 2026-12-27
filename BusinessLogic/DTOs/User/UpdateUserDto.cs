@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.DTOs.User;
+namespace BusinessLogic.DTOs.User;
 
 public class UpdateUserDto
 {
@@ -10,6 +10,4 @@ public class UpdateUserDto
     public string? DateOfBirth { get; set; }
 
     public string? Email { get; set; }
-
-    public int? EmployeeTypeId { get; set; } 
 }

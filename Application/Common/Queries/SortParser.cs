@@ -1,6 +1,6 @@
-﻿using System.Linq.Expressions;
-using System.Reflection;
 using Application.Common.Queries.Internal;
+using System.Linq.Expressions;
+using System.Reflection;
 
 namespace Application.Common.Queries;
 

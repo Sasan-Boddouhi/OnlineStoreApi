@@ -1,3 +1,5 @@
+using Application.Common.Helpers;
+using Application.Exceptions;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -53,6 +55,7 @@ namespace Application.Entities
         [Column(TypeName = "decimal(18,2)")]
         public decimal UnitPrice { get; set; }
 
+        /// <summary>مقدار × قیمت واحد، گردشده به ریال کامل (Batch 45b، <see cref="RialMoney.LineTotal"/>).</summary>
         [Column(TypeName = "decimal(18,2)")]
         public decimal TotalPrice { get; private set; }
 
@@ -68,8 +71,16 @@ namespace Application.Entities
         [MaxLength(150)]
         public string? SellerStoreName { get; set; }
 
-        [MaxLength(200)]
-        public string? Description { get; set; }
+        /// <summary>
+        /// Batch 64: مقدار مرجوع‌شدهٔ این قلم (تجمعی). مقدار مرجوعی هر درخواست از مقدار سفارش کم می‌شود و
+        /// هیچ قلمی بیش از مقدار خریداری‌شده مرجوع نمی‌شود.
+        /// </summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal ReturnedQuantity { get; private set; }
+
+        /// <summary>مقداری که هنوز قابل مرجوع‌شدن است.</summary>
+        [NotMapped]
+        public decimal RemainingReturnableQuantity => Quantity - ReturnedQuantity;
 
         public virtual ProductReview? Review { get; set; }
 
@@ -77,13 +88,12 @@ namespace Application.Entities
         private OrderItem() { }
 
         // سازنده برای ایجاد OrderItem با محاسبه TotalPrice
-        public OrderItem(int productId, decimal quantity, decimal unitPrice, string? description = null)
+        public OrderItem(int productId, decimal quantity, decimal unitPrice)
         {
             ProductId = productId;
             Quantity = quantity;
             UnitPrice = unitPrice;
-            Description = description;
-            TotalPrice = quantity * unitPrice;
+            TotalPrice = RialMoney.LineTotal(quantity, unitPrice);
         }
 
         // متد به‌روزرسانی مقدار (در صورت نیاز)
@@ -91,7 +101,24 @@ namespace Application.Entities
         {
             if (newQuantity <= 0) throw new ArgumentException("Quantity must be positive.");
             Quantity = newQuantity;
-            TotalPrice = Quantity * UnitPrice;
+            TotalPrice = RialMoney.LineTotal(Quantity, UnitPrice);
+        }
+
+        /// <summary>
+        /// Batch 64: ثبت مرجوعی یک مقدار از این قلم. مقدار باید مثبت و از باقی‌ماندهٔ قابل مرجوع بیشتر نباشد؛
+        /// بنابراین دو درخواست هم‌زمان نمی‌توانند بیش از مقدار خریداری‌شده مرجوع کنند.
+        /// </summary>
+        public void RegisterReturn(decimal quantity)
+        {
+            if (quantity <= 0)
+                throw new BusinessRuleViolationException(
+                    "مقدار مرجوعی باید بزرگ‌تر از صفر باشد.", "RETURN_QUANTITY_INVALID");
+
+            if (ReturnedQuantity + quantity > Quantity)
+                throw new BusinessRuleViolationException(
+                    "مقدار مرجوعی از مقدار خریداری‌شدهٔ این قلم بیشتر است.", "RETURN_QUANTITY_EXCEEDED");
+
+            ReturnedQuantity += quantity;
         }
     }
 }

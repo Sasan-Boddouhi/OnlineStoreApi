@@ -1,4 +1,4 @@
-﻿using Application.Entities;
+using Application.Entities;
 
 namespace BusinessLogic.DTOs.Payment
 {

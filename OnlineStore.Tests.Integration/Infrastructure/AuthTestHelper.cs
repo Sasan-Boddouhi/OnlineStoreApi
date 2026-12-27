@@ -1,5 +1,5 @@
-﻿using System.Net.Http.Json;
 using BusinessLogic.DTOs.Auth;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 
@@ -23,7 +23,7 @@ public class AuthTestHelper
 
         var response = await _client.PostAsJsonAsync("/api/auth/login", login);
 
-        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>();
+        var result = await response.Content.ReadFromJsonAsync<AuthResultDto>(TestJson.Options);
 
         return result!.AccessToken;
     }

@@ -14,20 +14,25 @@ public class CommerceProfile : Profile
         CreateMap<ShippingMethod, ShippingMethodDto>();
         CreateMap<CreateShippingMethodDto, ShippingMethod>()
             .ConfigureDbDestination()
-            .ForMember(d => d.ShippingMethodId, opt => opt.Ignore());
+            .ForMember(d => d.ShippingMethodId, opt => opt.Ignore())
+            .ForMember(d => d.Zones, opt => opt.Ignore());
         CreateMap<UpdateShippingMethodDto, ShippingMethod>()
             .ConfigureDbDestination()
-            .ForMember(d => d.ShippingMethodId, opt => opt.Ignore());
+            .ForMember(d => d.ShippingMethodId, opt => opt.Ignore())
+            .ForMember(d => d.Zones, opt => opt.Ignore());
 
         CreateMap<Coupon, CouponDto>();
+        // Batch 45: FundedBy از API تنظیم نمی‌شود؛ کوپن‌های ساخته‌شده از پنل همیشه پلتفرمی‌اند (N5).
         CreateMap<CreateCouponDto, Coupon>()
             .ConfigureDbDestination()
             .ForMember(d => d.CouponId, opt => opt.Ignore())
-            .ForMember(d => d.UsedCount, opt => opt.Ignore());
+            .ForMember(d => d.UsedCount, opt => opt.Ignore())
+            .ForMember(d => d.FundedBy, opt => opt.Ignore());
         CreateMap<UpdateCouponDto, Coupon>()
             .ConfigureDbDestination()
             .ForMember(d => d.CouponId, opt => opt.Ignore())
-            .ForMember(d => d.UsedCount, opt => opt.Ignore());
+            .ForMember(d => d.UsedCount, opt => opt.Ignore())
+            .ForMember(d => d.FundedBy, opt => opt.Ignore());
 
         CreateMap<Brand, BrandDto>();
         CreateMap<CreateBrandDto, Brand>()

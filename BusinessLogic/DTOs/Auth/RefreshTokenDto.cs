@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
@@ -11,5 +11,8 @@ namespace BusinessLogic.DTOs.Auth
     {
         [Required]
         public string RefreshToken { get; set; } = string.Empty;
+
+        /// <summary>Batch 56: همان DeviceId نشست؛ اگر بفرستید و با نشست نخواند، 401 و نشست باطل می‌شود.</summary>
+        public string? DeviceId { get; set; }
     }
 }

@@ -1,5 +1,5 @@
-﻿using FluentValidation;
 using BusinessLogic.DTOs.ProductSubcategory;
+using FluentValidation;
 
 namespace BusinessLogic.Validators.ProductSubcategories;
 

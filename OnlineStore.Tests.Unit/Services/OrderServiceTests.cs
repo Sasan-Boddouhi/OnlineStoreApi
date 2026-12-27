@@ -1,8 +1,8 @@
-using System.Linq.Expressions;
-using System.Reflection;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Options;
 using AutoMapper;
 using BusinessLogic.DTOs.Order;
 using BusinessLogic.DTOs.OrderItem;
@@ -10,10 +10,10 @@ using BusinessLogic.Services.Implementations;
 using BusinessLogic.Services.Interfaces;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
-using Moq;
-using Application.Common.Specifications;
-using Application.Options;
 using Microsoft.Extensions.Options;
+using Moq;
+using System.Linq.Expressions;
+using System.Reflection;
 
 namespace OnlineStore.Tests.Unit.Services;
 
@@ -21,7 +21,8 @@ public class OrderServiceTests
 {
     private readonly Mock<IUnitOfWork> _uowMock;
     private readonly Mock<IMapper> _mapperMock;
-    private readonly Mock<ILogger<OrderService>> _loggerMock;
+    private readonly Mock<ILogger<OrderQueryService>> _queryLoggerMock;
+    private readonly Mock<ILogger<OrderLifecycleService>> _lifecycleLoggerMock;
     private Mock<IAuditService> _auditMock;
     private readonly Mock<ICurrentUserService> _currentUserMock;
     private readonly Mock<IInventoryService> _inventoryMock;
@@ -37,7 +38,8 @@ public class OrderServiceTests
     {
         _uowMock = new Mock<IUnitOfWork>();
         _mapperMock = new Mock<IMapper>();
-        _loggerMock = new Mock<ILogger<OrderService>>();
+        _queryLoggerMock = new Mock<ILogger<OrderQueryService>>();
+        _lifecycleLoggerMock = new Mock<ILogger<OrderLifecycleService>>();
         _currentUserMock = new Mock<ICurrentUserService>();
         _inventoryMock = new Mock<IInventoryService>();
 
@@ -51,12 +53,16 @@ public class OrderServiceTests
         _uowMock.Setup(u => u.Repository<SellerProduct>()).Returns(_listingRepoMock.Object);
         _uowMock.Setup(u => u.Repository<Seller>()).Returns(_sellerRepoMock.Object);
 
-        // Phase 8: لغو سفارش، پرداخت‌های موفق را Refunded می‌کند.
+        // Batch 41: لغو سفارش از روال مشترک برگرداندن سفارش می‌گذرد که پرداخت‌های سفارش را می‌خواند (پرداخت موفق ⇒ RefundPending).
         _paymentRepoMock = new Mock<IGenericRepository<Payment>>();
         _paymentRepoMock
             .Setup(r => r.ListAsync(It.IsAny<Spec<Payment>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(new List<Payment>());
         _uowMock.Setup(u => u.Repository<Payment>()).Returns(_paymentRepoMock.Object);
+
+        // Batch 74: لغو/برگشت سفارش رسید مرتبط را نیز به‌روزرسانی می‌کند.
+        var invoiceRepoMock = new Mock<IGenericRepository<Invoice>>();
+        _uowMock.Setup(u => u.Repository<Invoice>()).Returns(invoiceRepoMock.Object);
 
         // Phase 9 (R40): لغو سفارش حسابرسی می‌شود.
         _auditMock = new Mock<IAuditService>();
@@ -64,14 +70,29 @@ public class OrderServiceTests
             .Setup(a => a.RecordAsync(It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        _service = new OrderService(
+        var queryService = new OrderQueryService(
             _uowMock.Object,
             _mapperMock.Object,
-            _loggerMock.Object,
+            _queryLoggerMock.Object,
+            _currentUserMock.Object);
+
+        var lifecycleService = new OrderLifecycleService(
+            _uowMock.Object,
+            _mapperMock.Object,
+            _lifecycleLoggerMock.Object,
             _currentUserMock.Object,
             _inventoryMock.Object,
-            _auditMock.Object,
+            new OrderReversalService(
+                _uowMock.Object,
+                _inventoryMock.Object,
+                _auditMock.Object,
+                Mock.Of<ILedgerService>(),
+                TimeProvider.System,
+                Mock.Of<ILogger<OrderReversalService>>()),
+            Mock.Of<ILedgerService>(),
             Options.Create(new CommissionSettings { DefaultRate = 10m }));
+
+        _service = new OrderService(queryService, lifecycleService);
     }
 
     // ---------- Helpers ----------
@@ -141,175 +162,12 @@ public class OrderServiceTests
     public async Task CreateEmptyOrderAsync_CustomerNotFound_ThrowsBusinessException()
     {
         _customerRepoMock.Setup(r => r.GetByIdAsync(1, It.IsAny<CancellationToken>())).ReturnsAsync((Customer?)null);
-        await Assert.ThrowsAsync<BusinessException>(() =>
+        await Assert.ThrowsAsync<NotFoundException>(() =>
             _service.CreateEmptyOrderAsync(1, "Ali", "Addr", "09121111111"));
     }
 
-    // ------------- AddItemToOrderAsync ---------------
-    [Fact]
-    public async Task AddItemToOrderAsync_ValidOrderAndProduct_AddsItemAndReturnsDto()
-    {
-        var order = CreateValidOrder(1, status: OrderStatus.Pending);
-        // Phase 2: قیمت و موجودی از Listing می‌آید، نه از Product.
-        var listing = new SellerProduct
-        {
-            ListingId = 20,
-            SellerId = 1,
-            VariantId = 10,
-            Price = 100,
-            Status = SellerProductStatus.Active
-        };
-
-        SetupOwnedCustomer();
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(order);
-        _listingRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<SellerProduct>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(listing);
-        _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, TotalAmount = 200 });
-
-        var itemDto = new AddOrderItemDto { ListingId = 20, Quantity = 2, Description = "Test" };
-        var result = await _service.AddItemToOrderAsync(1, itemDto);
-
-        result.Should().NotBeNull();
-        result.TotalAmount.Should().Be(200);
-        _orderRepoMock.Verify(r => r.Update(order), Times.Once);
-        _inventoryMock.Verify(
-            i => i.ReserveAsync(20, 2, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task AddItemToOrderAsync_OrderNotFound_ThrowsNotFoundException()
-    {
-        _currentUserMock.Setup(c => c.GetCurrentUserId()).Returns(10);
-        _customerRepoMock
-            .Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Customer>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Customer { CustomerId = 1, UserId = 10 });
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Order?)null);
-
-        await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.AddItemToOrderAsync(999, new AddOrderItemDto()));
-    }
-
-    [Fact]
-    public async Task AddItemToOrderAsync_CustomerProfileMissing_ThrowsNotFoundException()
-    {
-        _currentUserMock.Setup(c => c.GetCurrentUserId()).Returns(10);
-        _customerRepoMock
-            .Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Customer>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Customer?)null);
-
-        await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.AddItemToOrderAsync(1, new AddOrderItemDto { ListingId = 10, Quantity = 1 }));
-    }
-
-    [Fact]
-    public async Task AddItemToOrderAsync_NonOwnedOrder_ThrowsNotFoundException()
-    {
-        SetupForeignOrder();
-
-        await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.AddItemToOrderAsync(1, new AddOrderItemDto { ListingId = 10, Quantity = 1 }));
-
-        _inventoryMock.Verify(
-            i => i.ReserveAsync(It.IsAny<int>(), It.IsAny<decimal>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    [Fact]
-    public async Task AddItemToOrderAsync_OrderNotPending_ThrowsBusinessException()
-    {
-        var order = CreateValidOrder(1, status: OrderStatus.Cancelled);
-        SetupOwnedCustomer();
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(order);
-
-        await Assert.ThrowsAsync<BusinessException>(() =>
-            _service.AddItemToOrderAsync(1, new AddOrderItemDto()));
-    }
-
-    // ------------- RemoveItemFromOrderAsync ---------------
-    [Fact]
-    public async Task RemoveItemFromOrderAsync_ValidItem_RemovesAndReturnsDto()
-    {
-        var order = CreateValidOrder(1);
-        var item = new OrderItem(10, 1, 50, "desc") { OrderItemId = 100, ListingId = 10 };
-        order.AddItem(item);
-
-        SetupOwnedCustomer();
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(order);
-        _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1 });
-
-        var result = await _service.RemoveItemFromOrderAsync(1, 100);
-        result.Should().NotBeNull();
-        _orderRepoMock.Verify(r => r.Update(order), Times.Once);
-        _inventoryMock.Verify(
-            i => i.ReleaseAsync(10, 1, It.IsAny<CancellationToken>()), Times.Once);
-    }
-
-    [Fact]
-    public async Task RemoveItemFromOrderAsync_ItemNotFound_ThrowsBusinessException()
-    {
-        var order = CreateValidOrder(1);
-        SetupOwnedCustomer();
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(order);
-        await Assert.ThrowsAsync<BusinessException>(() =>
-            _service.RemoveItemFromOrderAsync(1, 999));
-    }
-
-    [Fact]
-    public async Task RemoveItemFromOrderAsync_NonOwnedOrder_ThrowsNotFoundException()
-    {
-        SetupForeignOrder();
-
-        await Assert.ThrowsAsync<NotFoundException>(() =>
-            _service.RemoveItemFromOrderAsync(1, 100));
-
-        _inventoryMock.Verify(
-            i => i.ReleaseAsync(It.IsAny<int>(), It.IsAny<decimal>(), It.IsAny<CancellationToken>()),
-            Times.Never);
-    }
-
-    // ------------- ConfirmOrderAsync ---------------
-    [Fact]
-    public async Task ConfirmOrderAsync_ValidOrder_ConfirmsAndReturnsDto()
-    {
-        var order = CreateValidOrder(1, status: OrderStatus.Pending);
-        SetupOwnedCustomer();
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(order);
-        _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = "Confirmed" });
-
-        var result = await _service.ConfirmOrderAsync(1);
-        result.Status.Should().Be("Confirmed");
-        order.Status.Should().NotBe(OrderStatus.Pending);
-    }
-
-    [Fact]
-    public async Task ConfirmOrderAsync_OrderNotFound_ThrowsNotFoundException()
-    {
-        _currentUserMock.Setup(c => c.GetCurrentUserId()).Returns(10);
-        _customerRepoMock
-            .Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Customer>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new Customer { CustomerId = 1, UserId = 10 });
-        _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Order?)null);
-
-        await Assert.ThrowsAsync<NotFoundException>(() => _service.ConfirmOrderAsync(1));
-    }
-
-    [Fact]
-    public async Task ConfirmOrderAsync_NonOwnedOrder_ThrowsNotFoundException()
-    {
-        SetupForeignOrder();
-
-        await Assert.ThrowsAsync<NotFoundException>(() => _service.ConfirmOrderAsync(1));
-    }
+    // Batch 77: 11 unit tests for deleted dead methods AddItemToOrderAsync (5), RemoveItemFromOrderAsync (3),
+    // and ConfirmOrderAsync (3) were removed because those unexposed methods were deleted.
 
     // ------------- CancelOrderAsync ---------------
     [Fact]
@@ -320,10 +178,10 @@ public class OrderServiceTests
         _orderRepoMock.Setup(r => r.FirstOrDefaultAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(order);
         _uowMock.Setup(u => u.SaveChangesAsync(It.IsAny<CancellationToken>())).ReturnsAsync(1);
-        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = "Cancelled" });
+        _mapperMock.Setup(m => m.Map<OrderDto>(order)).Returns(new OrderDto { OrderId = 1, Status = OrderStatus.Cancelled });
 
         var result = await _service.CancelOrderAsync(1);
-        result.Status.Should().Be("Cancelled");
+        result.Status.Should().Be(OrderStatus.Cancelled);
         order.Status.Should().Be(OrderStatus.Cancelled);
     }
 
@@ -348,11 +206,11 @@ public class OrderServiceTests
             .ReturnsAsync(new Customer { CustomerId = 1, UserId = 10 });
         _orderRepoMock.Setup(r => r.ListAsync(It.IsAny<Spec<Order>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(orders);
-        _mapperMock.Setup(m => m.Map<IEnumerable<OrderDto>>(orders))
-            .Returns(orders.Select(o => new OrderDto { OrderId = o.OrderId }));
+        _mapperMock.Setup(m => m.Map<List<OrderDto>>(orders))
+            .Returns(orders.Select(o => new OrderDto { OrderId = o.OrderId }).ToList());
 
         var result = await _service.GetOrdersAsync(10);
-        result.Should().HaveCount(2);
+        result.Items.Should().HaveCount(2);
     }
 
     // ------------- GetOrderDetailsAsync ---------------
@@ -360,7 +218,7 @@ public class OrderServiceTests
     public async Task GetOrderDetailsAsync_OrderExists_ReturnsDetails()
     {
         var order = CreateValidOrder(1);
-        var item = new OrderItem(10, 2, 50, "desc") { OrderItemId = 5 };
+        var item = new OrderItem(10, 2, 50) { OrderItemId = 5 };
         order.AddItem(item);
         order.Invoice = CreateInvoiceWithStatus(InvoiceStatus.Paid);
 
@@ -408,6 +266,6 @@ public class OrderServiceTests
 
         var result = await _service.GetOrdersAsync(999);
 
-        result.Should().BeEmpty();
+        result.Items.Should().BeEmpty();
     }
 }

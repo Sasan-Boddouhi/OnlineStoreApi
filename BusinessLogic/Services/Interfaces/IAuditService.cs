@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.Services.Interfaces;
+namespace BusinessLogic.Services.Interfaces;
 
 /// <summary>
 /// Phase 9 (R40) — ثبت رویدادهای حساس در AuditLog.

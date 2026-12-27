@@ -1,4 +1,4 @@
-﻿using Application.Common.Queries;
+using Application.Common.Queries;
 using Application.Entities;
 using BusinessLogic.DTOs.ProductSubcategory;
 using BusinessLogic.DTOs.Shared;

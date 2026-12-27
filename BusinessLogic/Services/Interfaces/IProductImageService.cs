@@ -1,4 +1,4 @@
-﻿using BusinessLogic.DTOs.Media;
+using BusinessLogic.DTOs.Media;
 
 namespace BusinessLogic.Services.Interfaces
 {
@@ -13,7 +13,8 @@ namespace BusinessLogic.Services.Interfaces
             string contentType,
             string? alt,
             bool isPrimary,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? variantId = null);
 
         /// <summary>ثبت تصویر با URL آماده (وقتی فایل جای دیگری میزبانی می‌شود).</summary>
         Task<ProductImageDto> AddAsync(
@@ -21,7 +22,8 @@ namespace BusinessLogic.Services.Interfaces
             string url,
             string? alt,
             bool isPrimary,
-            CancellationToken cancellationToken = default);
+            CancellationToken cancellationToken = default,
+            int? variantId = null);
 
         /// <summary>حذف تصویر از گالری و از دیسک.</summary>
         Task DeleteAsync(int productId, int imageId, CancellationToken cancellationToken = default);

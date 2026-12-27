@@ -2,9 +2,10 @@ using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Interfaces.Security;
 using AutoMapper;
-using BusinessLogic.DTOs.Role;
 using BusinessLogic.DTOs.Permission;
+using BusinessLogic.DTOs.Role;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -15,15 +16,18 @@ public sealed class RoleService : IRoleService
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILogger<RoleService> _logger;
+    private readonly IRolePermissionCacheService? _rolePermissionCache;
 
     public RoleService(
         IUnitOfWork unitOfWork,
         IMapper mapper,
-        ILogger<RoleService> logger)
+        ILogger<RoleService> logger,
+        IRolePermissionCacheService? rolePermissionCache = null)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _logger = logger;
+        _rolePermissionCache = rolePermissionCache;
     }
 
     public async Task<RoleDto> CreateAsync(CreateRoleDto dto, CancellationToken cancellationToken = default)
@@ -39,7 +43,7 @@ public sealed class RoleService : IRoleService
         var codeExists = await _unitOfWork.Repository<Role>()
             .AnyAsync(r => r.Code == dto.Code, cancellationToken);
         if (codeExists)
-            throw new BusinessException("نقشی با این کد قبلاً وجود دارد.", "ROLE_CODE_DUPLICATE");
+            throw new ConflictException("نقشی با این کد قبلاً وجود دارد.", "ROLE_CODE_DUPLICATE");
 
         var entity = _mapper.Map<Role>(dto);
         entity.IsSystem = false; // Custom roles are never system roles
@@ -62,6 +66,9 @@ public sealed class RoleService : IRoleService
             }
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
+
+        if (_rolePermissionCache is not null)
+            await _rolePermissionCache.InvalidateRoleAsync(entity.Code, cancellationToken);
 
         _logger.LogInformation("Role created with ID: {RoleId}", entity.RoleId);
 
@@ -128,7 +135,7 @@ public sealed class RoleService : IRoleService
 
         // Prevent updating system roles
         if (entity.IsSystem)
-            throw new BusinessException("نقش‌های سیستمی قابل ویرایش نیستند.", "ROLE_SYSTEM_CANNOT_UPDATE");
+            throw new ConflictException("نقش‌های سیستمی قابل ویرایش نیستند.", "ROLE_SYSTEM_CANNOT_UPDATE");
 
         if (string.IsNullOrWhiteSpace(dto.Code))
             throw new BusinessException("کد نقش الزامی است.", "ROLE_CODE_REQUIRED");
@@ -136,9 +143,10 @@ public sealed class RoleService : IRoleService
         var codeExists = await _unitOfWork.Repository<Role>()
             .AnyAsync(r => r.Code == dto.Code && r.RoleId != roleId, cancellationToken);
         if (codeExists)
-            throw new BusinessException("نقشی با این کد قبلاً وجود دارد.", "ROLE_CODE_DUPLICATE");
+            throw new ConflictException("نقشی با این کد قبلاً وجود دارد.", "ROLE_CODE_DUPLICATE");
 
         // Update properties
+        var previousCode = entity.Code;
         entity.Code = dto.Code;
         entity.DisplayName = dto.DisplayName;
         entity.IsActive = dto.IsActive;
@@ -147,7 +155,7 @@ public sealed class RoleService : IRoleService
         // Update permissions
         var existingPerms = await _unitOfWork.Repository<RolePermission>()
             .ListAsync(new Spec<RolePermission>().Where(rp => rp.RoleId == roleId), cancellationToken);
-        
+
         foreach (var ep in existingPerms)
         {
             _unitOfWork.Repository<RolePermission>().Delete(ep);
@@ -170,6 +178,13 @@ public sealed class RoleService : IRoleService
         _unitOfWork.Repository<Role>().Update(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        if (_rolePermissionCache is not null)
+        {
+            await _rolePermissionCache.InvalidateRoleAsync(previousCode, cancellationToken);
+            if (!string.Equals(previousCode, entity.Code, StringComparison.OrdinalIgnoreCase))
+                await _rolePermissionCache.InvalidateRoleAsync(entity.Code, cancellationToken);
+        }
+
         _logger.LogInformation("Role {RoleId} updated", roleId);
 
         return await GetByIdAsync(roleId, cancellationToken);
@@ -185,17 +200,20 @@ public sealed class RoleService : IRoleService
 
         // Prevent deleting system roles
         if (entity.IsSystem)
-            throw new BusinessException("نقش‌های سیستمی قابل حذف نیستند.", "ROLE_SYSTEM_CANNOT_DELETE");
+            throw new ConflictException("نقش‌های سیستمی قابل حذف نیستند.", "ROLE_SYSTEM_CANNOT_DELETE");
 
         // Check if role is assigned to any user
         var hasUsers = await _unitOfWork.Repository<UserRole>()
             .AnyAsync(ur => ur.RoleId == roleId, cancellationToken);
 
         if (hasUsers)
-            throw new BusinessException("این نقش به کاربران تخصیص داده شده و قابل حذف نیست.", "ROLE_HAS_USERS");
+            throw new ConflictException("این نقش به کاربران تخصیص داده شده و قابل حذف نیست.", "ROLE_HAS_USERS");
 
         _unitOfWork.Repository<Role>().Delete(entity);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (_rolePermissionCache is not null)
+            await _rolePermissionCache.InvalidateRoleAsync(entity.Code, cancellationToken);
 
         _logger.LogInformation("Role {RoleId} deleted", roleId);
 

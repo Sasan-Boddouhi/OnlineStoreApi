@@ -1,4 +1,4 @@
-﻿using Application.Common.Specifications;
+using Application.Common.Specifications;
 using Application.Entities;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -23,16 +23,19 @@ namespace BusinessLogic.Services.Implementations
         private readonly IStorageService _storageService;
         private readonly ILogger<ProductImageService> _logger;
         private readonly StorageSettings _storageSettings;
+        private readonly ProductImageUrlOptions _urlOptions;
 
         public ProductImageService(
             IUnitOfWork unitOfWork,
             IStorageService storageService,
             IOptions<StorageSettings> storageSettings,
+            IOptions<ProductImageUrlOptions> urlOptions,
             ILogger<ProductImageService> logger)
         {
             _unitOfWork = unitOfWork;
             _storageService = storageService;
             _storageSettings = storageSettings.Value;
+            _urlOptions = urlOptions.Value;
             _logger = logger;
         }
 
@@ -43,9 +46,12 @@ namespace BusinessLogic.Services.Implementations
             string contentType,
             string? alt,
             bool isPrimary,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? variantId = null)
         {
             await EnsureProductExistsAsync(productId, cancellationToken);
+            if (variantId.HasValue)
+                await EnsureVariantBelongsToProductAsync(productId, variantId.Value, cancellationToken);
 
             if (content.CanSeek && content.Length > _storageSettings.MaxFileSizeBytes)
                 throw new BusinessException(
@@ -56,7 +62,7 @@ namespace BusinessLogic.Services.Implementations
 
             try
             {
-                return await AddAsync(productId, url, alt, isPrimary, cancellationToken);
+                return await RegisterAsync(productId, url, alt, isPrimary, variantId, cancellationToken);
             }
             catch
             {
@@ -71,13 +77,70 @@ namespace BusinessLogic.Services.Implementations
             string url,
             string? alt,
             bool isPrimary,
-            CancellationToken cancellationToken = default)
+            CancellationToken cancellationToken = default,
+            int? variantId = null)
         {
             await EnsureProductExistsAsync(productId, cancellationToken);
+            if (variantId.HasValue)
+                await EnsureVariantBelongsToProductAsync(productId, variantId.Value, cancellationToken);
 
             if (string.IsNullOrWhiteSpace(url))
                 throw new BusinessException("آدرس تصویر الزامی است.", "IMAGE_URL_REQUIRED");
 
+            // Batch 48c: مسیر «ثبت با آدرس» فقط آدرس خارجی مجاز را می‌پذیرد؛ آدرس محلی آپلود از RegisterAsync می‌گذرد.
+            EnsureExternalUrlAllowed(url.Trim());
+
+            return await RegisterAsync(productId, url, alt, isPrimary, variantId, cancellationToken);
+        }
+
+        /// <summary>
+        /// آدرس باید مطلق و https باشد، user-info و پورت غیرپیش‌فرض نداشته باشد و میزبانش (IdnHost، بدون حساسیت به حروف،
+        /// مطابقت دقیق) در <see cref="ProductImageUrlOptions.AllowedExternalHosts"/> باشد.
+        /// </summary>
+        private void EnsureExternalUrlAllowed(string url)
+        {
+            if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)
+                || uri.Scheme != Uri.UriSchemeHttps
+                || string.IsNullOrEmpty(uri.Host))
+                throw new UnprocessableEntityException(
+                    "آدرس تصویر باید یک آدرس مطلق با پروتکل https باشد.", "VALIDATION_ERROR");
+
+            if (!string.IsNullOrEmpty(uri.UserInfo))
+                throw new UnprocessableEntityException(
+                    "آدرس تصویر نباید شامل نام کاربری یا گذرواژه باشد.", "IMAGE_HOST_NOT_ALLOWED");
+
+            if (!uri.IsDefaultPort)
+                throw new UnprocessableEntityException(
+                    "آدرس تصویر باید از پورت پیش‌فرض https استفاده کند.", "IMAGE_HOST_NOT_ALLOWED");
+
+            var allowed = (_urlOptions.AllowedExternalHosts ?? [])
+                .Where(ProductImageUrlOptions.IsValidHost)
+                .Select(h => new Uri("https://" + h).IdnHost);
+
+            if (!allowed.Contains(uri.IdnHost, StringComparer.OrdinalIgnoreCase))
+                throw new UnprocessableEntityException(
+                    "میزبان این آدرس تصویر مجاز نیست.", "IMAGE_HOST_NOT_ALLOWED");
+        }
+
+        /// <summary>آدرس محلی تولیدشده توسط همین سرور: <c>{PublicBaseUrl}/{نام‌فایل}</c> بدون هیچ زیرمسیر.</summary>
+        private bool IsLocalUploadUrl(string url)
+        {
+            var prefix = _storageSettings.PublicBaseUrl.TrimEnd('/') + "/";
+            if (!url.StartsWith(prefix, StringComparison.Ordinal))
+                return false;
+
+            var name = url[prefix.Length..];
+            return name.Length > 0 && name.IndexOfAny(['/', '\\', '?', '#', ':']) < 0 && name != "." && name != "..";
+        }
+
+        private async Task<ProductImageDto> RegisterAsync(
+            int productId,
+            string url,
+            string? alt,
+            bool isPrimary,
+            int? variantId,
+            CancellationToken cancellationToken)
+        {
             var existing = await LoadImagesAsync(productId, tracking: true, cancellationToken);
 
             if (existing.Count >= MaxImagesPerProduct)
@@ -97,7 +160,8 @@ namespace BusinessLogic.Services.Implementations
                 Url = url.Trim(),
                 Alt = alt,
                 SortOrder = existing.Count == 0 ? 0 : existing.Max(i => i.SortOrder) + 1,
-                IsPrimary = makePrimary
+                IsPrimary = makePrimary,
+                VariantId = variantId
             };
 
             await _unitOfWork.Repository<ProductImage>().AddAsync(image, cancellationToken);
@@ -130,7 +194,26 @@ namespace BusinessLogic.Services.Implementations
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
-            await _storageService.DeleteAsync(image.Url, cancellationToken);
+            // Batch 48c / Phase 17 (Batch 113): اگر تصویر هنوز در سابقهٔ سفارش‌ها یا رکورد دیگری ارجاع دارد، فایل دیسک حفظ می‌شود.
+            if (IsLocalUploadUrl(image.Url))
+            {
+                var orderItemRepo = _unitOfWork.Repository<OrderItem>();
+                var usedInOrders = orderItemRepo is not null
+                    && await orderItemRepo.AnyAsync(oi => oi.ProductImageUrl == image.Url, cancellationToken);
+                var usedElsewhere = await _unitOfWork.Repository<ProductImage>()
+                    .AnyAsync(i => i.Url == image.Url, cancellationToken);
+
+                if (usedInOrders || usedElsewhere)
+                {
+                    _logger.LogInformation(
+                        "Disk file for image {ImageId} ({Url}) retained because it is referenced by historical orders or another image",
+                        imageId, image.Url);
+                }
+                else
+                {
+                    await _storageService.DeleteAsync(image.Url, cancellationToken);
+                }
+            }
 
             _logger.LogInformation("Image {ImageId} removed from product {ProductId}", imageId, productId);
         }
@@ -148,6 +231,14 @@ namespace BusinessLogic.Services.Implementations
             var product = await _unitOfWork.Repository<Product>().GetByIdAsync(productId, cancellationToken);
             if (product is null)
                 throw new NotFoundException("محصول یافت نشد.", "PRODUCT_NOT_FOUND");
+        }
+
+        private async Task EnsureVariantBelongsToProductAsync(int productId, int variantId, CancellationToken cancellationToken)
+        {
+            var exists = await _unitOfWork.Repository<ProductVariant>()
+                .AnyAsync(v => v.VariantId == variantId && v.ProductId == productId, cancellationToken);
+            if (!exists)
+                throw new NotFoundException("تنوع محصول یافت نشد.", "VARIANT_NOT_FOUND");
         }
 
         private async Task<List<ProductImage>> LoadImagesAsync(
@@ -183,7 +274,8 @@ namespace BusinessLogic.Services.Implementations
             Url = image.Url,
             Alt = image.Alt,
             SortOrder = image.SortOrder,
-            IsPrimary = image.IsPrimary
+            IsPrimary = image.IsPrimary,
+            VariantId = image.VariantId
         };
     }
 }

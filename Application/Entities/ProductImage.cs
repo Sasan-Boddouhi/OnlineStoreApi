@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Application.Entities
@@ -33,5 +33,11 @@ namespace Application.Entities
         public int SortOrder { get; set; }
 
         public bool IsPrimary { get; set; }
+
+        /// <summary>Phase 16 (Batch 97): اتصال اختیاری تصویر به یک واریانت خاص (مثلاً رنگ مشکی/قرمز).</summary>
+        public int? VariantId { get; set; }
+
+        [ForeignKey(nameof(VariantId))]
+        public virtual ProductVariant? Variant { get; set; }
     }
 }

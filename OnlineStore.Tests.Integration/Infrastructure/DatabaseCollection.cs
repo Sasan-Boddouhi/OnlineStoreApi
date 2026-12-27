@@ -1,4 +1,4 @@
-﻿using OnlineStore.Tests.Integration.Infrastructure;
+using OnlineStore.Tests.Integration.Infrastructure;
 using Xunit;
 
 namespace OnlineStore.Tests.Integration.Fixtures;

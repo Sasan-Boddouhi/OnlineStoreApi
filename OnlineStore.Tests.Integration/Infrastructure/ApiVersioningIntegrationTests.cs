@@ -1,8 +1,8 @@
+using FluentAssertions;
+using OnlineStore.Tests.Integration.Fixtures;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using FluentAssertions;
-using OnlineStore.Tests.Integration.Fixtures;
 
 namespace OnlineStore.Tests.Integration.Infrastructure;
 
@@ -46,7 +46,7 @@ public class ApiVersioningIntegrationTests : BaseIntegrationTest
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var document = await response.Content.ReadFromJsonAsync<JsonDocument>();
+        var document = await response.Content.ReadFromJsonAsync<JsonDocument>(TestJson.Options);
         document.Should().NotBeNull();
 
         var paths = document!.RootElement.GetProperty("paths");

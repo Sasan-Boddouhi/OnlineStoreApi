@@ -1,7 +1,6 @@
 using Application.Common.Queries;
 using Application.Entities;
 using Application.Exceptions;
-using Application.Features.Users.CreateUser;
 using BusinessLogic.DTOs.Address;
 using BusinessLogic.DTOs.Role;
 using BusinessLogic.DTOs.Shared;
@@ -10,7 +9,6 @@ using BusinessLogic.Services.Interfaces;
 using BusinessLogic.Specifications.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using MediatR;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
@@ -24,7 +22,6 @@ using Asp.Versioning;
 public class UsersController : ControllerBase
 {
     private readonly IUserService _userService;
-    private readonly ISender _sender;
     private readonly ILogger<UsersController> _logger;
 
     private static readonly QueryParseContext<User> QueryContext = new()
@@ -39,12 +36,10 @@ public class UsersController : ControllerBase
     public UsersController(
         IUserService userService,
         IAddressService addressService,
-        ISender sender,
         ILogger<UsersController> logger)
     {
         _userService = userService;
         _addressService = addressService;
-        _sender = sender;
         _logger = logger;
     }
 
@@ -56,26 +51,19 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> GetUsers(
+    public async Task<ActionResult<PagedResult<UserDto>>> GetUsers(
         [FromQuery] string? filter,
         [FromQuery] string? sort,
         [FromQuery] int pageNumber = 1,
-        [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
     {
         var parseResult = StringQueryParser.TryParse<User>(
             filter, sort, QueryContext, pageNumber, pageSize);
 
         if (!parseResult.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query syntax",
-                Detail = string.Join("; ", parseResult.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = parseResult.Errors.Select(e => new { e.Code, e.Message, e.Target });
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query syntax", parseResult.Errors);
         }
 
         var normalized = QueryPolicy.Normalize(parseResult.Value!, QueryContext);
@@ -83,18 +71,10 @@ public class UsersController : ControllerBase
 
         if (!validation.Success)
         {
-            var problem = new ProblemDetails
-            {
-                Status = StatusCodes.Status400BadRequest,
-                Title = "Invalid query values",
-                Detail = string.Join("; ", validation.Errors.Select(e => e.Message)),
-                Instance = HttpContext.Request.Path
-            };
-            problem.Extensions["errors"] = validation.Errors.Select(e => new { e.Code, e.Message, e.Target });
-            return BadRequest(problem);
+            return QueryProblem.Create(HttpContext, "Invalid query values", validation.Errors);
         }
 
-        var result = await _userService.GetByQueryAsync(validation.Value!);
+        var result = await _userService.GetByQueryAsync(validation.Value!, cancellationToken);
         return Ok(result);
     }
 
@@ -106,9 +86,12 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetUserById(int id, [FromQuery] bool includeRoles = false)
+    public async Task<ActionResult<UserDto>> GetUserById(
+        int id,
+        [FromQuery] bool includeRoles = false,
+        CancellationToken cancellationToken = default)
     {
-        var user = await _userService.GetByIdAsync(id, includeRoles);
+        var user = await _userService.GetByIdAsync(id, includeRoles, cancellationToken);
         if (user == null) return NotFound();
         return Ok(user);
     }
@@ -121,41 +104,13 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> CreateUser([FromBody] CreateUserDto dto)
+    public async Task<ActionResult<UserDto>> CreateUser(
+        [FromBody] CreateUserDto dto,
+        CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
-
-        var userId = await _sender.Send(
-            new CreateUserCommand(
-                dto.FirstName,
-                dto.LastName,
-                dto.PhoneNumber,
-                dto.Password,
-                dto.Email,
-                dto.DateOfBirth,
-                dto.Addresses?
-                    .Select(a => new CreateUserAddressCommand(
-                        a.CityId,
-                        a.Plaque,
-                        a.Unit,
-                        a.PostalCode,
-                        a.RecipientFirstName,
-                        a.RecipientLastName,
-                        a.ExtraDescription,
-                        a.IsDefault))
-                    .ToList()));
-
-        var created = await _userService.GetByIdAsync(
-            userId,
-            includeRoles: true);
-
-        if (created is null)
-        {
-            throw new BusinessException(
-                "خطا در ایجاد کاربر",
-                "USER_CREATION_FAILED");
-        }
+        var created = await _userService.CreateAsync(dto, cancellationToken);
 
         return CreatedAtAction(
             nameof(GetUserById),
@@ -171,9 +126,8 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateUserProfileDto dto, CancellationToken cancellationToken)
+    public async Task<ActionResult<UserProfileDto>> UpdateMyProfile([FromBody] UpdateUserProfileDto dto, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
@@ -185,7 +139,7 @@ public class UsersController : ControllerBase
     }
 
     // PUT: api/users/{id}
-    /// <summary>ویرایش مشخصات کاربر توسط ادمین.</summary>
+    /// <summary>ویرایش مشخصات کاربر توسط ادمین. حساب مدیر ارشد را فقط مدیر ارشد ویرایش می‌کند (403 ADMIN_CANNOT_MODIFY_SUPERADMIN)؛ موبایل یا ایمیل تکراری 409.</summary>
     [Authorize(Policy = "AdminOnly")]
     [HttpPut("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -193,8 +147,12 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> UpdateUser(int id, [FromBody] UpdateUserDto dto)
+    public async Task<ActionResult> UpdateUser(
+        int id,
+        [FromBody] UpdateUserDto dto,
+        CancellationToken cancellationToken)
     {
         if (id != dto.UserId)
             return BadRequest(new ProblemDetails
@@ -204,15 +162,17 @@ public class UsersController : ControllerBase
                 Detail = "ID mismatch",
                 Instance = HttpContext.Request.Path
             });
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
-        var updated = await _userService.UpdateAsync(dto);
+        var updated = await _userService.UpdateAsync(dto, cancellationToken);
         if (updated == null) return NotFound();
         return NoContent();
     }
 
     // PATCH: api/users/{id}
-    /// <summary>تغییر وضعیت فعال بودن کاربر توسط ادمین.</summary>
+    /// <summary>
+    /// تغییر وضعیت فعال بودن کاربر توسط ادمین. غیرفعال‌سازی همهٔ نشست‌های کاربر را باطل می‌کند (Batch 11).
+    /// 409 CANNOT_DEACTIVATE_SELF / LAST_SUPERADMIN؛ 403 ADMIN_CANNOT_MODIFY_SUPERADMIN.
+    /// </summary>
     [Authorize(Policy = "AdminOnly")]
     [HttpPatch("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -220,7 +180,11 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> PatchUserStatus(int id, [FromBody] UpdateUserStatusDto dto)
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> PatchUserStatus(
+        int id,
+        [FromBody] UpdateUserStatusDto dto,
+        CancellationToken cancellationToken)
     {
         if (id != dto.UserId)
             return BadRequest(new ProblemDetails
@@ -231,54 +195,50 @@ public class UsersController : ControllerBase
                 Instance = HttpContext.Request.Path
             });
 
-        var result = await _userService.SetActiveStatusAsync(id, dto.IsActive);
+        var result = await _userService.SetActiveStatusAsync(id, dto.IsActive, cancellationToken);
         if (!result) return NotFound();
         return NoContent();
     }
 
     // DELETE: api/users/{id}
-    /// <summary>حذف کاربر توسط ادمین.</summary>
+    /// <summary>
+    /// «حذف» کاربر توسط ادمین: از Batch 11 حذف نرم است (غیرفعال‌سازی + باطل کردن همهٔ نشست‌ها)؛
+    /// سفارش‌ها و سوابق کاربر می‌مانند. همان گاردهای غیرفعال‌سازی اعمال می‌شود.
+    /// </summary>
     [Authorize(Policy = "AdminOnly")]
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteUser(int id)
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> DeleteUser(int id, CancellationToken cancellationToken)
     {
-        var deleted = await _userService.DeleteAsync(id);
+        var deleted = await _userService.DeleteAsync(id, cancellationToken);
         if (!deleted) return NotFound();
         return NoContent();
     }
 
     // PUT: api/users/{id}/roles
-    /// <summary>تخصیص نقش به کاربر توسط ادمین.</summary>
+    /// <summary>
+    /// تخصیص نقش به کاربر توسط ادمین. نقش‌های مدیر ارشد را فقط مدیر ارشد تغییر می‌دهد (403) و
+    /// آخرین مدیر ارشد فعال تنزل نمی‌یابد (409 LAST_SUPERADMIN).
+    /// </summary>
     [Authorize(Policy = "AdminOnly")]
     [HttpPut("{id:int}/roles")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> AssignRoles(int id, [FromBody] AssignRolesDto dto)
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> AssignRoles(
+        int id,
+        [FromBody] AssignRolesDto dto,
+        CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid)
-            return BadRequest(ModelState);
 
-        await _userService.AssignRolesAsync(id, dto.RoleIds);
+        await _userService.AssignRolesAsync(id, dto.RoleIds, cancellationToken);
         return NoContent();
-    }
-
-    // GET: api/users/roles
-    /// <summary>دریافت نقش‌ها بر اساس نوع کاربر توسط ادمین.</summary>
-    [Authorize(Policy = "AdminOnly")]
-    [HttpGet("roles")]
-    [ProducesResponseType(typeof(IEnumerable<string>), StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<string>>> GetRoles([FromQuery] string? userType, CancellationToken cancellationToken)
-    {
-        var roles = await _userService.GetRolesAsync(userType, cancellationToken);
-        return Ok(roles);
     }
 
     // ==================== Address Endpoints ====================
@@ -289,13 +249,13 @@ public class UsersController : ControllerBase
     [HttpGet("me/addresses")]
     [ProducesResponseType(typeof(IEnumerable<AddressDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> GetMyAddresses()
+    public async Task<ActionResult<IEnumerable<AddressDto>>> GetMyAddresses(CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var addresses = await _addressService.GetAllAsync(userId);
+        var addresses = await _addressService.GetAllAsync(userId, cancellationToken);
         return Ok(addresses);
     }
 
@@ -307,15 +267,16 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> CreateMyAddress([FromBody] CreateAddressDto dto)
+    public async Task<ActionResult<AddressDto>> CreateMyAddress(
+        [FromBody] CreateAddressDto dto,
+        CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var address = await _addressService.CreateAsync(userId, dto);
+        var address = await _addressService.CreateAsync(userId, dto, cancellationToken);
         return CreatedAtAction(nameof(GetMyAddresses), new { }, address);
     }
 
@@ -328,15 +289,17 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status422UnprocessableEntity)]
-    public async Task<IActionResult> UpdateMyAddress(int addressId, [FromBody] UpdateAddressDto dto)
+    public async Task<ActionResult<AddressDto>> UpdateMyAddress(
+        int addressId,
+        [FromBody] UpdateAddressDto dto,
+        CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return BadRequest(ModelState);
 
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var address = await _addressService.UpdateAsync(userId, addressId, dto);
+        var address = await _addressService.UpdateAsync(userId, addressId, dto, cancellationToken);
         if (address == null) return NotFound();
         return Ok(address);
     }
@@ -348,13 +311,13 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> DeleteMyAddress(int addressId)
+    public async Task<ActionResult> DeleteMyAddress(int addressId, CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var deleted = await _addressService.DeleteAsync(userId, addressId);
+        var deleted = await _addressService.DeleteAsync(userId, addressId, cancellationToken);
         if (!deleted) return NotFound();
         return NoContent();
     }
@@ -366,13 +329,13 @@ public class UsersController : ControllerBase
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetMyProfile()
+    public async Task<ActionResult<UserDto>> GetMyProfile(CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirstValue(JwtRegisteredClaimNames.Sub) ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized();
 
-        var user = await _userService.GetByIdAsync(userId, includeRoles: true);
+        var user = await _userService.GetByIdAsync(userId, includeRoles: true, cancellationToken);
         if (user == null) return NotFound();
         return Ok(user);
     }

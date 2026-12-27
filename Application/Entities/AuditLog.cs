@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace Application.Entities
@@ -15,7 +15,7 @@ namespace Application.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
         public long AuditLogId { get; set; }
 
-        public DateTime OccurredOnUtc { get; set; } = DateTime.UtcNow;
+        public DateTime OccurredOnUtc { get; set; }
 
         /// <summary>کاربر انجام‌دهنده؛ null یعنی عملیات سیستمی/پس‌زمینه.</summary>
         public int? UserId { get; set; }

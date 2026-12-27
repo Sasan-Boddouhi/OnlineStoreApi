@@ -1,4 +1,6 @@
-﻿namespace BusinessLogic.DTOs.Listing
+using Application.Entities;
+
+namespace BusinessLogic.DTOs.Listing
 {
     public class SellerProductDto
     {
@@ -7,6 +9,9 @@
         public int VariantId { get; set; }
         public int ProductId { get; set; }
         public decimal Price { get; set; }
-        public string Status { get; set; } = null!;
+        public decimal? CompareAtPrice { get; set; }
+        public DateTime? SaleStartsAtUtc { get; set; }
+        public DateTime? SaleEndsAtUtc { get; set; }
+        public SellerProductStatus Status { get; set; }
     }
 }

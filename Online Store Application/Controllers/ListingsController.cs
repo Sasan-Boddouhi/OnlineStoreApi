@@ -1,12 +1,15 @@
-using System.Security.Claims;
+using Application.Common.Constants;
 using Application.Exceptions;
 using Application.Interfaces;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Listing;
 using BusinessLogic.DTOs.Product;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Online_Store_Application.Extensions;
+using System.Security.Claims;
 
 namespace Online_Store_Application.Controllers;
 
@@ -21,15 +24,18 @@ public class ListingsController : ControllerBase
 {
     private readonly ISellerService _sellerService;
     private readonly IInventoryService _inventoryService;
+    private readonly IPriceTierService _priceTierService;
     private readonly ICurrentUserService _currentUserService;
 
     public ListingsController(
         ISellerService sellerService,
         IInventoryService inventoryService,
+        IPriceTierService priceTierService,
         ICurrentUserService currentUserService)
     {
         _sellerService = sellerService;
         _inventoryService = inventoryService;
+        _priceTierService = priceTierService;
         _currentUserService = currentUserService;
     }
 
@@ -56,11 +62,13 @@ public class ListingsController : ControllerBase
     /// <summary>دریافت فهرست پیشنهادهای فروش.</summary>
     [HttpGet]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(IEnumerable<SellerProductDto>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<IEnumerable<SellerProductDto>>> GetAll(
+    [ProducesResponseType(typeof(PagedResult<SellerProductDto>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<SellerProductDto>>> GetAll(
         [FromQuery] int? sellerId,
-        CancellationToken cancellationToken)
-        => Ok(await _sellerService.GetListingsAsync(sellerId, cancellationToken));
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _sellerService.GetListingsAsync(sellerId, pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت مشخصات یک پیشنهاد فروش بر اساس شناسه.</summary>
     [HttpGet("{id:int}")]
@@ -90,13 +98,14 @@ public class ListingsController : ControllerBase
         [FromBody] CreateSellerProductDto dto,
         CancellationToken cancellationToken)
     {
-        if (!User.IsInRole("Admin") && !User.IsInRole("SuperAdmin"))
+        if (!await _currentUserService.HasPermissionAsync(PermissionCodes.SellerManage, cancellationToken))
         {
             var sellerId = await GetCurrentSellerIdAsync(cancellationToken);
             dto.SellerId = sellerId;
         }
 
         var created = await _sellerService.CreateListingAsync(dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return CreatedAtAction(nameof(GetById), new { id = created.ListingId }, created);
     }
 
@@ -108,13 +117,14 @@ public class ListingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(
+    public async Task<ActionResult> Update(
         int id,
         [FromBody] UpdateSellerProductDto dto,
         CancellationToken cancellationToken)
     {
         var sellerId = await GetCurrentSellerIdAsync(cancellationToken);
         await _sellerService.UpdateListingAsync(sellerId, id, dto, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -125,7 +135,7 @@ public class ListingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(
+    public async Task<ActionResult> Delete(
         int id,
         CancellationToken cancellationToken)
     {
@@ -134,6 +144,7 @@ public class ListingsController : ControllerBase
         if (!success)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -145,7 +156,7 @@ public class ListingsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> UpdatePrice(
+    public async Task<ActionResult> UpdatePrice(
         int id,
         [FromBody] UpdateListingPriceRequest request,
         CancellationToken cancellationToken)
@@ -155,6 +166,7 @@ public class ListingsController : ControllerBase
         if (updated is null)
             return NotFound();
 
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
         return NoContent();
     }
 
@@ -178,6 +190,37 @@ public class ListingsController : ControllerBase
         int id,
         [FromBody] AddStockDto dto,
         CancellationToken cancellationToken)
-        => Ok(await _inventoryService.AddStockAsync(
-            id, dto.WarehouseId, dto.Quantity, cancellationToken));
+    {
+        var result = await _inventoryService.AddStockAsync(id, dto.WarehouseId, dto.Quantity, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
+
+    /// <summary>Phase 17 (Batch 103): دریافت پلکان‌های قیمت عمده‌فروشی یک پیشنهاد فروش.</summary>
+    [HttpGet("{id:int}/price-tiers")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(IReadOnlyList<PriceTierDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<IReadOnlyList<PriceTierDto>>> GetPriceTiers(
+        int id,
+        CancellationToken cancellationToken)
+        => Ok(await _priceTierService.GetByListingIdAsync(id, cancellationToken));
+
+    /// <summary>Phase 17 (Batch 103): جایگزینی کامل پلکان‌های قیمت عمده‌فروشی یک پیشنهاد فروش (مالک/ادمین).</summary>
+    [HttpPut("{id:int}/price-tiers")]
+    [Authorize]
+    [ProducesResponseType(typeof(IReadOnlyList<PriceTierDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status422UnprocessableEntity)]
+    public async Task<ActionResult<IReadOnlyList<PriceTierDto>>> ReplacePriceTiers(
+        int id,
+        [FromBody] ReplacePriceTiersRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _priceTierService.ReplaceForListingAsync(id, request, cancellationToken);
+        await this.EvictOutputCacheTagAsync(OutputCacheTags.Products, cancellationToken);
+        return Ok(result);
+    }
 }

@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using Application.Entities;
 using BusinessLogic.DTOs.Payment;
 using DataLayer.Context;
@@ -8,6 +5,9 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using OnlineStore.Tests.Integration.Fixtures;
 using OnlineStore.Tests.Integration.Infrastructure;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 
 namespace OnlineStore.Tests.Integration.Controllers;
 
@@ -54,13 +54,13 @@ public class PaymentsControllerIntegrationTests : ControllerIntegrationTestBase
             OrderId = order.OrderId,
             InvoiceId = invoice.InvoiceId,
             Amount = 100,
-            PaymentMethod = PaymentMethod.CreditCard,
             Gateway = PaymentGatewayType.Manual,
             State = PaymentState.Initiated,
             TransactionId = "AUTH-" + Guid.NewGuid().ToString("N")[..8]
         };
-        payment.TransitionTo(PaymentState.Pending);
-        payment.TransitionTo(PaymentState.Succeeded);
+        var now = DateTime.UtcNow;
+        payment.TransitionTo(PaymentState.Pending, now);
+        payment.TransitionTo(PaymentState.Succeeded, now);
         db.Payment.Add(payment);
         await db.SaveChangesAsync();
 
@@ -92,9 +92,9 @@ public class PaymentsControllerIntegrationTests : ControllerIntegrationTestBase
             DeviceId = "device-other-customer",
             DateOfBirth = "1370/01/01"
         };
-        var regRes = await Client.PostAsJsonAsync("/api/v1/auth/register", registerData);
+        var regRes = await Client.PostRegisterWithVerifiedPhoneAsync(Factory, registerData);
         regRes.EnsureSuccessStatusCode();
-        var auth = await regRes.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>();
+        var auth = await regRes.Content.ReadFromJsonAsync<BusinessLogic.DTOs.Auth.AuthResultDto>(TestJson.Options);
 
         Client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth!.AccessToken);
 

@@ -102,7 +102,7 @@ Declared in `Application/Diagnostics/OnlineStoreMetrics.cs`:
 | `auth.refresh.reuse_detected` | Counter | — |
 | `auth.register.success` | Counter | — |
 
-Failure reasons: `user_not_found`, `invalid_password`, `account_locked`.
+Failure reasons: `user_not_found`, `invalid_password`, `throttled` (Batch 47: login is throttled per phone and IP; the account lock and its `account_locked` reason are gone).
 
 **OnlineStore.Cache**
 

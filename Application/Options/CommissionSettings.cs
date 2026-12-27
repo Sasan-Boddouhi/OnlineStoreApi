@@ -1,4 +1,4 @@
-﻿namespace Application.Options
+namespace Application.Options
 {
     /// <summary>
     /// Phase 3 — تنظیمات کمیسیون پلتفرم.

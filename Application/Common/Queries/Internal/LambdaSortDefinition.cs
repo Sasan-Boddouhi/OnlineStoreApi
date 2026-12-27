@@ -1,4 +1,4 @@
-﻿// Application/Common/Queries/Internal/LambdaSortDefinition.cs
+// Application/Common/Queries/Internal/LambdaSortDefinition.cs
 using System.Linq.Expressions;
 
 namespace Application.Common.Queries.Internal;

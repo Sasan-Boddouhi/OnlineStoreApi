@@ -1,4 +1,4 @@
-﻿namespace BusinessLogic.Services.Interfaces;
+namespace BusinessLogic.Services.Interfaces;
 
 /// <summary>
 /// Phase 9 (R33) — بازمحاسبهٔ کش امتیاز.

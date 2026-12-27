@@ -1,4 +1,4 @@
-﻿namespace Application.Common.Queries;
+namespace Application.Common.Queries;
 
 public sealed class ParseResult<T>
 {

@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using System.Collections;
 
 namespace BusinessLogic.Common.Mapping;

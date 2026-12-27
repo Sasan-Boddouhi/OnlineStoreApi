@@ -3,8 +3,7 @@ using BusinessLogic.DTOs.ProductCategory;
 namespace BusinessLogic.Services.Interfaces;
 
 /// <summary>
-/// قرارداد دسته‌بندی محصول (Phase 0).
-/// پیش از این، این interface خالی بود و متدهای ProductCategoryService از هیچ مسیری قابل فراخوانی نبودند.
+/// قرارداد دسته‌بندی محصول (Phase 0 / Phase 16 Batch 95: درخت چندسطحی + اسلاگ سئو).
 /// </summary>
 public interface IProductCategoryService
 {
@@ -14,6 +13,10 @@ public interface IProductCategoryService
 
     Task<ProductCategoryDto?> GetByIdAsync(
         int id,
+        CancellationToken cancellationToken = default);
+
+    Task<ProductCategoryDto?> GetBySlugAsync(
+        string slug,
         CancellationToken cancellationToken = default);
 
     Task<IEnumerable<ProductCategoryDto>> GetAllAsync(

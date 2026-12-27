@@ -34,6 +34,22 @@ namespace Application.Entities
 
         public bool IsActive { get; set; } = true;
 
+        // ---------------- Phase 16 (Batch 97): وزن و ابعاد بسته برای محاسبهٔ حمل و نمایش فنی ----------------
+
+        public int? WeightGrams { get; set; }
+
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? LengthCm { get; set; }
+
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? WidthCm { get; set; }
+
+        [Column(TypeName = "decimal(10,2)")]
+        public decimal? HeightCm { get; set; }
+
+        /// <summary>تصاویر اختصاصی این واریانت (مثلاً تصاویر هر رنگ لباس).</summary>
+        public virtual ICollection<ProductImage> Images { get; set; } = new HashSet<ProductImage>();
+
         /// <summary>پیشنهادهای فروش این واریانت.</summary>
         public virtual ICollection<SellerProduct> Listings { get; set; } = new HashSet<SellerProduct>();
 

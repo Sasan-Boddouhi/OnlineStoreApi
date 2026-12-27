@@ -1,4 +1,4 @@
-﻿using DataLayer.Context;
+using DataLayer.Context;
 using Microsoft.EntityFrameworkCore;
 
 namespace Online_Store_Application.Services;

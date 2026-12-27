@@ -11,6 +11,13 @@ public class InitiatePaymentRequestValidator : AbstractValidator<InitiatePayment
             .GreaterThan(0).WithMessage("شناسه سفارش باید بزرگتر از صفر باشد.");
 
         RuleFor(x => x.IdempotencyKey)
-            .MaximumLength(256).WithMessage("کلید یکتایی نباید بیش از ۲۵۶ کاراکتر باشد.");
+            .MaximumLength(64).WithMessage("کلید یکتایی نباید بیش از ۶۴ کاراکتر باشد.");
+
+        // Batch 56 (N17): فقط نوع کلاینت پذیرفته می‌شود؛ آدرس بازگشت از تنظیمات انتخاب می‌شود.
+        RuleFor(x => x.ReturnTarget)
+            .Must(target => string.IsNullOrWhiteSpace(target)
+                            || new[] { "web", "android", "ios" }
+                                .Contains(target.Trim(), StringComparer.OrdinalIgnoreCase))
+            .WithMessage("نوع کلاینت بازگشت باید web، android یا ios باشد.");
     }
 }

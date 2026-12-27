@@ -1,12 +1,13 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Asp.Versioning;
 using BusinessLogic.DTOs.Coupon;
+using BusinessLogic.DTOs.Shared;
 using BusinessLogic.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Online_Store_Application.Controllers;
 
@@ -25,11 +26,14 @@ public class CouponsController : ControllerBase
 
     /// <summary>دریافت تمام کدهای تخفیف (مخصوص ادمین).</summary>
     [HttpGet]
-    [ProducesResponseType(typeof(IEnumerable<CouponDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(PagedResult<CouponDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    public async Task<ActionResult<IEnumerable<CouponDto>>> GetAll(CancellationToken cancellationToken)
-        => Ok(await _couponService.GetAllAsync(cancellationToken));
+    public async Task<ActionResult<PagedResult<CouponDto>>> GetAll(
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _couponService.GetAllAsync(pageNumber, pageSize, cancellationToken));
 
     /// <summary>دریافت مشخصات کوپن بر اساس شناسه (مخصوص ادمین).</summary>
     [HttpGet("{id:int}")]
@@ -42,6 +46,19 @@ public class CouponsController : ControllerBase
         var result = await _couponService.GetByIdAsync(id, cancellationToken);
         return result == null ? NotFound() : Ok(result);
     }
+
+    /// <summary>Batch 66 — مصرف کوپن: سفارش‌هایی که این کد را استفاده کرده‌اند (جدیدترین اول).</summary>
+    [HttpGet("{id:int}/usage")]
+    [ProducesResponseType(typeof(PagedResult<CouponUsageDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PagedResult<CouponUsageDto>>> GetUsage(
+        int id,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+        => Ok(await _couponService.GetUsageAsync(id, pageNumber, pageSize, cancellationToken));
 
     /// <summary>ایجاد کد تخفیف جدید توسط ادمین.</summary>
     [HttpPost]
@@ -74,7 +91,7 @@ public class CouponsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    public async Task<ActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _couponService.DeleteAsync(id, cancellationToken);
         return deleted ? NoContent() : NotFound();
